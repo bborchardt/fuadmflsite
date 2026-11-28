@@ -1557,6 +1557,12 @@ html.fuad-app { --fuad-home-bar: max(0px, env(safe-area-inset-bottom, 0px) - 6px
 
 .fuad-sheet-actions:empty { display: none; }
 
+/* a button, where the sheet's other actions are links */
+.fuad-install .fuad-button { width: 100%; border: 0; font-family: inherit; font-size: inherit; cursor: pointer; }
+
+/* Safari's Share icon, as the step names it */
+.fuad-share-icon { vertical-align: -2px; }
+
 .fuad-layer .fuad-button {
     flex: 1;
     min-height: 46px;

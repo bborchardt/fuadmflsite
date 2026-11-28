@@ -62,9 +62,79 @@ export function linkWebApp(doc, {context, wordmark, iconBase, browser = globalTh
     // full screen on iPhones before iOS 26, which may not read the manifest
     meta(doc, "apple-mobile-web-app-capable", "yes");
     meta(doc, "mobile-web-app-capable", "yes");
-    // Chrome's own install bar on Android; its menu still installs
-    browser.addEventListener("beforeinstallprompt", (event) => event.preventDefault());
+    // Chrome's own install bar on Android is held back, and its offer kept for the team sheet's Install
+    // app (wireInstall); its menu still installs
+    browser.addEventListener("beforeinstallprompt", (event) => {
+        event.preventDefault();
+        installOffer = event;
+        installChanged.forEach((run) => run());
+    });
+    browser.addEventListener("appinstalled", () => {
+        installOffer = null;
+        installChanged.forEach((run) => run());
+    });
     fitApp(doc, browser);
+}
+
+// Chrome's offer to install the app, which it makes only while the app isn't installed; it may come
+// after the page has drawn
+let installOffer = null;
+const installChanged = new Set();
+
+// The team sheet's way to the app (ui/frame.js): Install app opens Chrome's own install dialog, while
+// Chrome offers it; on an iPhone's Safari, which gives a page no way to start Add to Home Screen nor
+// says whether the app is there, Add to Home Screen shows the step. Nothing inside the app, nor in
+// another browser.
+export function installMarkup() {
+    return `
+        <div class="fuad-install" hidden>
+            <button type="button" class="fuad-button fuad-button-quiet" aria-expanded="false"></button>
+            <p class="fuad-sheet-note fuad-muted" hidden>Tap Share ${SHARE_ICON}, then Add to Home Screen.</p>
+        </div>`;
+}
+
+const SHARE_ICON = '<svg class="fuad-share-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="(the square with an arrow)"><path d="M12 3v12M8 7l4-4 4 4"></path><path d="M8 11H6a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-2"></path></svg>';
+
+export function wireInstall(block, browser = globalThis) {
+    if (!block) {
+        return;
+    }
+    const button = block.querySelector("button");
+    const step = block.querySelector("p");
+    // only iOS has navigator.standalone: false in the browser, true in the app
+    if (browser.navigator && browser.navigator.standalone === false) {
+        button.textContent = "Add to Home Screen";
+        block.hidden = false;
+        button.addEventListener("click", () => {
+            step.hidden = !step.hidden;
+            button.setAttribute("aria-expanded", String(!step.hidden));
+        });
+        return;
+    }
+    button.textContent = "Install app";
+    button.removeAttribute("aria-expanded");
+    const show = () => {
+        block.hidden = !installOffer;
+    };
+    show();
+    installChanged.add(show);
+    button.addEventListener("click", async () => {
+        const offer = installOffer;
+        if (!offer) {
+            return;
+        }
+        try {
+            await offer.prompt();
+            // Chrome offers an event once: a declined one comes again on a later page
+            await offer.userChoice;
+        } catch (error) {
+            console.warn("[fuad] couldn't offer to install the app:", error);
+        }
+        if (installOffer === offer) {
+            installOffer = null;
+        }
+        installChanged.forEach((run) => run());
+    });
 }
 
 // An iPhone's app draws down to the screen's edge, under the home bar, but gives the page the home
