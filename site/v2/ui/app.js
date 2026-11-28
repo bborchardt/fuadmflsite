@@ -29,7 +29,7 @@ export function pageContext(location = window.location) {
     };
 }
 
-async function loadLeague({season, leagueId}) {
+export async function loadLeague({season, leagueId}) {
     const host = window.location.origin;
     const options = {fetchImpl: pageFetch, check: strict};
     const league = (type, params) => fetchExport(exportUrl(host, season, type, {L: leagueId, ...params}), type, {...options, init: {cache: "no-store"}});
