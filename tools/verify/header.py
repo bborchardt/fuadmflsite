@@ -25,6 +25,8 @@ from screens import HOST, INIT, LEAGUE, NOW, REPO, Mfl, Site, build_working_copy
 
 HEADER = (REPO / "mfl" / "message-header.html").read_text()
 OFFER = '<script>window.fuadBeta = {version: "VERSION", feedback: "https://example.com/feedback", teams: ["0001"]};</script>\n'
+# the offer line the header itself has, if any, which a case's own replaces
+OFFERED = re.compile(r"^<script>window\.fuadBeta = .*</script>\n", re.M)
 # the saved pages' header: from its comment to the script tag that loads a version
 SAVED = re.compile(r"<!-- FUAD league code.*?fuad\.js\"[^>]*></script>", re.S)
 
@@ -123,10 +125,12 @@ def header(main="v1", offer=True, teams=None, older="v1"):
     swapped = text.replace('var OLDER = "v1";', f'var OLDER = {json.dumps(older)};')
     assert swapped != text or older == "v1", "OLDER not found in the header"
     text = swapped
-    first = text.index("<script>")
     line = OFFER.replace("VERSION", "v2" if offer is True else str(offer)) if offer else ""
     if teams is not None:
         line = line.replace('teams: ["0001"]', f"teams: {json.dumps(teams)}")
+    if OFFERED.search(text):
+        return OFFERED.sub(lambda _: line, text, count=1)
+    first = text.index("<script>")
     return text[:first] + line + text[first:]
 
 

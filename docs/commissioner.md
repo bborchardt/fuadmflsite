@@ -25,13 +25,9 @@ To paste one:
 1. Open the file on GitHub, on `master`, and copy all of it.
 2. In MFL, League › Setup › Messages Setup: open that message, replace its text with what you copied,
    and save.
-3. For the header: the beta offer line (see Betas and versions) is only in MFL's copy, not the repo's.
-   Copy it from the live header before replacing, and put it back on the line the comment
-   `<!-- a beta offer, if any, goes here (docs/commissioner.md: Offer a beta) -->` marks; leaving it out ends the
-   beta.
-4. When more than one file changed, paste the tab messages first and the header last. The header
+3. When more than one file changed, paste the tab messages first and the header last. The header
    loads code that looks for the tabs' messages, so the tabs need to be in place before it.
-5. Reload the league's home page and check that the site loads and the changed tab looks right.
+4. Reload the league's home page and check that the site loads and the changed tab looks right.
    For the header, open it again in Messages Setup and check that it still ends as the file does,
    with `if (!fuadLoad.capable) { window.fuadBeta = null; }` and then `</script>`: MFL doesn't say
    how long a message may be.
@@ -44,7 +40,8 @@ The header's `MAIN` (in `mfl/message-header.html`) names the version everyone ge
 another version to some or all members; they switch to it themselves from the invitation on the
 home page (League Alerts in v1, Home in v2), and can switch back.
 
-- **Offer a beta:** in MFL's header, on the line the beta-offer comment marks, add:
+- **Offer a beta:** in `mfl/message-header.html`, through a pull request, put this on the line after
+  the comment `<!-- the beta offer, if any (docs/commissioner.md: Offer a beta) -->`, then paste the header:
   ```html
   <script>window.fuadBeta = {version: "v2", feedback: "<link to a feedback thread>", teams: ["0001"]};</script>
   ```
@@ -53,7 +50,8 @@ home page (League Alerts in v1, Home in v2), and can switch back.
     in. Leave `teams` out to offer it to everyone, the commissioner (0000) included.
   - A member left out keeps the choice they made, so you can be in the beta as your team without
     being in it as the commissioner.
-- **End a beta:** delete the line. Members in it go back to `MAIN`, with nothing for them to do.
+- **End a beta:** delete that line the same way, then paste the header. Members in it go back to
+  `MAIN`, with nothing for them to do.
 - **Try a version yourself, without offering it:** add `?fuadPreview=v2` to any league page's
   address. It lasts in your browser only, until `?fuadPreview=off`.
 - **Make a version the default:** change `MAIN` in `mfl/message-header.html` through a pull request,
@@ -186,8 +184,9 @@ week 12's kickoff.
   doing on MFL. Check the "Publish site" workflow under Actions: a failed run can be re-run from its
   page ("Re-run failed jobs" deploys again what was built), and a GitHub outage clears on its own.
 - **The beta fails to load or start:** that member gets `MAIN` instead, with a bar that leads out of
-  the beta. To take the beta down for everyone, delete its offer line from MFL's header (Betas and
-  versions).
+  the beta. To take the beta down for everyone at once, delete its offer line from MFL's header, then
+  from `mfl/message-header.html` through a pull request, so the next paste doesn't bring it back
+  (Betas and versions).
 - **An "MFL check" flag** is one of two kinds:
   - **One ending "Nothing to do if the next run reads it":** MFL didn't give that page, feed or
     export this morning (an error, a refusal, its home page, the network). It needs nothing if the
