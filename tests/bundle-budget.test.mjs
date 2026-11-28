@@ -20,5 +20,5 @@ test("the bundle is within its budget, and one over it fails", (t) => {
     assert.equal(weigh(dist, bundle - 1).over, true);
     const run = spawnSync(process.execPath, [fileURLToPath(new URL("../tools/bundle-budget.mjs", import.meta.url)), dist], {encoding: "utf8"});
     assert.equal(run.status, 0);
-    assert.match(run.stdout, /^v2\/fuad\.js: [\d.]+ KB gzipped, budget 200 KB\n/);
+    assert.match(run.stdout, new RegExp(`^v2/fuad\\.js: [\\d.]+ KB gzipped, budget ${BUDGET_KB} KB\n`));
 });

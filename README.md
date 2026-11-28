@@ -73,7 +73,7 @@ A second league can try the site with no code change, and any setting can be tri
   times the bundle, `--no-lookbehind` makes a `new RegExp` with a lookbehind throw, as on iPhones before iOS 16.4.
 - `uv run --no-project --with playwright python tools/verify/header.py --built` loads saved pages with
   `mfl/message-header.html` as their header, in Chromium and WebKit, through each beta, fallback and
-  failure case, before the commissioner pastes it; `speed.py --header` times it.
+  failure case, before the commissioner pastes it; `speed.py` times it, with that header by default.
 - `uv run --no-project --with playwright python tools/verify/pages.py` loads every page the capture
   bookmark or the daily job's "Save pages" saved (`tests/fixtures/pages/`, each season stage's in `stages/`, with the test
   league's exports, which `tests/stage-exports.test.mjs` reads), as the guest, a member or the commissioner got it, with
