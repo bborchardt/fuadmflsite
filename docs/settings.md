@@ -16,7 +16,7 @@ franchises its own.
 
 A league that isn't listed is a test league. It runs without a change to the code: its commissioner
 pastes the site's header running v2, as its `MAIN` or a beta its members join (v1 has no settings), and
-it has the defaults, with the wordmark "MFL". One line in its header, above the `<!-- a beta offer` comment, changes any
+it has the defaults, with the wordmark "MFL". One line in its header, above the `<!-- the beta offer` comment, changes any
 setting:
 
 ```html

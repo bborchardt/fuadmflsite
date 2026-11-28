@@ -26,8 +26,7 @@ from AGENTS.md.
 - Daily job: repository variables in UPPER_SNAKE; a chore writes only on `apply`. A flag fails the
   run and says what to do by hand. A flag that hands work back names MFL's own page for it, not one
   of the site's tabs.
-- MFL pastes: the whole file from master, tab messages first, header last (not yet: the header's
-  beta offer line, kept by hand, #324).
+- MFL pastes: the whole file from master, tab messages first, header last.
 - Dev CLI: Python argparse tools run through uv; `--built`, `--base`, `--ref`, and `--only` as a
   comma list.
 
