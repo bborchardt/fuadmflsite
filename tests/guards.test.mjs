@@ -4,7 +4,7 @@
 
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {readFileSync, readdirSync} from "node:fs";
+import {existsSync, readFileSync, readdirSync} from "node:fs";
 import {dirname, join} from "node:path";
 import {fileURLToPath, pathToFileURL} from "node:url";
 import {LIB_FILES, libKey} from "../jobs/chore-context.mjs";
@@ -138,4 +138,20 @@ test("the lint refuses a request to MFL in v2's ui/ that skips page-fetch.js, fe
     const ask = "Ask MFL through ui/page-fetch.js";
     assert.deepEqual(await messages(code, "site/v2/ui/probe.js"), [ask, ask, "ES2022 .at() is forbidden", ask, ask]);
     assert.deepEqual(await messages(code, "site/v2/ui/page-fetch.js"), ["ES2022 .at() is forbidden"]);
+});
+
+// The stylesheet holds the first paint, so it reaches nothing outside the site (REVIEW.md: Performance),
+// and a font it names that isn't published would draw that weight in the system font, silently
+test("each version's stylesheet names only its own files, and each is there", () => {
+    for (const version of versions) {
+        const css = readFileSync(join(root, "site", version, "fuad.css"), "utf8");
+        assert.doesNotMatch(css, /@import/, `site/${version}/fuad.css imports a stylesheet`);
+        for (const [, raw] of css.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g)) {
+            if (raw.startsWith("data:")) {
+                continue;
+            }
+            assert.doesNotMatch(raw, /^(\w+:|\/)/, `site/${version}/fuad.css names ${raw}, outside the site`);
+            assert.ok(existsSync(join(root, "site", version, raw)), `site/${version}/fuad.css names ${raw}, which isn't there`);
+        }
+    }
 });

@@ -49,7 +49,13 @@ Why the league site and the daily job work the way they do. MFL's own behavior i
 - **Published as few files as possible:** on a slow phone the wait is mostly round trips, one per
   level of imports, so GitHub Pages gets v2 bundled into one minified `fuad.js` (its on-demand
   parts still run only when asked for) and a minified `fuad.css`, built by `tools/build.mjs` in the
-  publish workflow; a stale cache then re-checks one file. v1 is published as written.
+  publish workflow; a stale cache then re-checks one file. v1 is published as written. CI fails a
+  `fuad.js` over its budget, gzipped (`tools/bundle-budget.mjs`), which also reports `fuad.css`'s.
+- **v2's fonts are its own:** Barlow and Barlow Condensed (SIL OFL) are published in `site/v2/fonts/`,
+  latin and latin-ext as Google serves them, the latin-ext files loaded only for a character in them.
+  `fuad.css` holds the first paint, so an `@import` of Google's stylesheet held it on a connection
+  to Google; fonts on Pages draw with `swap`, in the system font until they arrive. They're
+  downloaded again after each deploy, as every Pages file is, where Google's were kept a year.
 - **One folder per version, pinned per season.** MFL keeps each season's site and copies the
   messages forward at renewal, so a past season keeps the version, and the rules, it was played
   under. Rule changes and visible redesigns get a new version; small fixes go in place. A version
@@ -179,7 +185,7 @@ Items marked *(to do)* are the plan, not yet built.
   | `tests/guards.test.mjs` | Regex lookbehind (needs 16.4) in `site/` and `mfl/` | Anything else |
   | `header.py` (Chromium, WebKit) | The header loading, falling back and covering as it should; a browser below the minimum (no `WeakRef`, or no `:where()`) getting `OLDER`; the device rows; the header placed in a member's home page tab too, running once | Old engines: below the minimum is simulated |
   | `pages.py`, `requests.py` | Which screen takes each MFL page, a member's own home page layout included; v2 asking MFL for more; v2 reading from anywhere but MFL and Pages, but GitHub's runs on the commissioner's pages | How it looks; what MFL's own modules do under v2, as their scripts aren't saved |
-  | `layout.py`: WebKit at 320, 360, 375, 390, 412 and 440 upright, 780 to 1280, and the app sideways; Chromium and Firefox at 360 and 1280 | Squeezed, offscreen, clipped or overlapping parts, and a control mostly past the edge of a box that scrolls sideways (`cut`), in v2's screens, the message board's pages it restyles and the moves fallen back to MFL's page; a row's text off its middle (`offcentre`); heights left wrong after the phone turns | Old engines; whether it looks good; Android's text scaling (iOS's page zoom is a narrower width, which 320 stands for). Drawn in Barlow, served by the harness (`tools/verify/fonts/`), so a Mac and CI measure what members see |
+  | `layout.py`: WebKit at 320, 360, 375, 390, 412 and 440 upright, 780 to 1280, and the app sideways; Chromium and Firefox at 360 and 1280 | Squeezed, offscreen, clipped or overlapping parts, and a control mostly past the edge of a box that scrolls sideways (`cut`), in v2's screens, the message board's pages it restyles and the moves fallen back to MFL's page; a row's text off its middle (`offcentre`); heights left wrong after the phone turns | Old engines; whether it looks good; Android's text scaling (iOS's page zoom is a narrower width, which 320 stands for). Drawn in Barlow, v2's own (`site/v2/fonts/`; for a ref from before, the harness's copy of Google's, `tools/verify/fonts/`), so a Mac and CI measure what members see |
   | `layout.py --minimum` (WebKit at 320, 390 and 1280) | A page that needs an extra: the stylesheet drawn as a browser at the minimum reads it, what it marks as newer taken out as such a browser drops it (`tools/minimum-css.mjs`) | Newer CSS that isn't marked (the lint's to catch); what an old engine draws differently, not just lacks |
 
   Playwright's engines are current ones, so no automated check draws as an old Safari does: the
