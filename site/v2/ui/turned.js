@@ -3,7 +3,17 @@
 // `selector` names under `root` are laid out afresh then, the page kept where it was scrolled to.
 export function relayoutWhenTurned(root, selector) {
     let width = window.innerWidth;
-    window.addEventListener("resize", () => {
+    let shown = root.isConnected;
+    window.addEventListener("resize", function relayout() {
+        // a view drawn again in a new element (Lineup on the home page) leaves this one for good; one
+        // not yet in the page will be
+        if (!root.isConnected) {
+            if (shown) {
+                window.removeEventListener("resize", relayout);
+            }
+            return;
+        }
+        shown = true;
         if (window.innerWidth === width) {
             return;
         }

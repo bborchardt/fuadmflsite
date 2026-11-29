@@ -110,9 +110,9 @@ SCREENS = {
     # Sunday 10 a.m. CT, then 12:10 p.m., the pair locked at 11:55
     "lineup-backups": (f"/2026/lineup?L={LEAGUE}", {"settings": BACKUPS_ON, "now": "2026-10-18T15:00:00Z"}),
     "lineup-backups-locked": (f"/2026/lineup?L={LEAGUE}", {"settings": BACKUPS_ON, "now": "2026-10-18T17:10:00Z"}),
-    # the same four on the home page (`#lineup`), drawn from MFL's lineup page fetched there, with the
-    # switch that turns it on (nav.js rebuiltFor) in the address
-    **{f"{name}-here": (f"/2026/home/{LEAGUE}?fuadInPage=on#lineup", swaps) for name, swaps in [
+    # the same four on the home page (`#lineup`), drawn from MFL's lineup page fetched there, as a
+    # member's Lineup is
+    **{f"{name}-here": (f"/2026/home/{LEAGUE}#lineup", swaps) for name, swaps in [
         ("lineup", {}), ("lineup-locked", {"page:lineup": "lineup-locked.html", "now": "2026-10-18T16:33:38Z"}),
         ("lineup-backups", {"settings": BACKUPS_ON, "now": "2026-10-18T15:00:00Z"}),
         ("lineup-backups-locked", {"settings": BACKUPS_ON, "now": "2026-10-18T17:10:00Z"})]},

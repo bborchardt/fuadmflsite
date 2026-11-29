@@ -198,19 +198,9 @@ test("a view that couldn't load offers MFL's page it replaces as Basic view, whi
     assert.match(source, /!link\.hasAttribute\("data-fuad-basic"\) && ownHref\(/);
 });
 
-test("in-page Lineup's switch is kept, then comes out of the address, its # and other params kept", async () => {
-    const {inPageStored} = await import("../site/v2/ui/nav.js");
-    const items = new Map();
-    const replaced = [];
-    const browser = (search) => ({
-        location: {pathname: "/2026/home/48571", search, hash: "#lineup"},
-        localStorage: {getItem: (key) => (items.has(key) ? items.get(key) : null), setItem: (key, value) => items.set(key, value), removeItem: (key) => items.delete(key)},
-        history: {state: null, replaceState: (state, title, url) => replaced.push(url)}
-    });
-    assert.equal(inPageStored(browser("?fuadInPage=on&X=1")), "lineup");
-    assert.deepEqual(replaced, ["/2026/home/48571?X=1#lineup"]);
-    assert.equal(inPageStored(browser("")), "lineup");
-    assert.equal(replaced.length, 1);
-    assert.equal(inPageStored(browser("?fuadInPage=off")), null);
-    assert.deepEqual(replaced, ["/2026/home/48571?X=1#lineup", "/2026/home/48571#lineup"]);
+test("a member's Lineup is drawn on the home page; the commissioner's and a logged-out one stay MFL's", async () => {
+    const {rebuiltFor} = await import("../site/v2/ui/nav.js");
+    assert.ok(rebuiltFor("0001").includes("Lineup"));
+    assert.ok(!rebuiltFor("0000").includes("Lineup"));
+    assert.ok(!rebuiltFor(null).includes("Lineup"));
 });
