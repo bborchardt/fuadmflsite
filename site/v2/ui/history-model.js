@@ -3,7 +3,7 @@
 // years together through the commissioner's historical franchise links, which it doesn't publish.
 // No drawing or fetching here, so each can be checked against saved pages.
 
-import {text} from "./player-page.js";
+import {text} from "./html.js";
 import settings from "../lib/settings.js";
 
 // Franchise numbers MFL moved when teams left: `was`, up to and including `through`, is today's `now`

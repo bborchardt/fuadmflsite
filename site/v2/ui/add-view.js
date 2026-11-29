@@ -13,7 +13,6 @@ import {esc} from "./html.js";
 import {placeholders} from "./panel.js";
 import {CHECK, alertLine} from "./moves.js";
 import {STAR} from "./watch.js";
-import {contractYears} from "./rosters-model.js";
 import {
     addBlock,
     blockedText,
@@ -29,7 +28,7 @@ import {
     usedDrops
 } from "./add-model.js";
 import {LENGTHS, changeTone, dropGroups, projection, signed, surname, usedTone} from "./moves-model.js";
-import {money} from "./format.js";
+import {contractYears, money} from "./format.js";
 
 const NOTICE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v5M12 16.5v.5"></path></svg>';
 const PLUS = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>';
@@ -81,7 +80,7 @@ export function statusMarkup(state) {
     const parts = [];
     if (state.done) {
         const failed = state.done.failed;
-        parts.push(`<div class="fuad-add-status${failed ? " fuad-add-status-warn" : ""}" role="status"><span class="fuad-add-status-line">${failed ? NOTICE : CHECK}<span>${esc(state.done.text)}</span></span>${failed && state.done.line ? `<button type="button" class="fuad-cta" data-act="post-now"${state.busy ? " disabled" : ""}>Post it now</button>` : ""}</div>`);
+        parts.push(`<div class="fuad-add-status${failed ? " fuad-add-status-warn" : ""}" role="${failed ? "alert" : "status"}"><span class="fuad-add-status-line">${failed ? NOTICE : CHECK}<span>${esc(state.done.text)}</span></span>${failed && state.done.line ? `<button type="button" class="fuad-cta" data-act="post-now"${state.busy ? " disabled" : ""}>Post it now</button>` : ""}</div>`);
     }
     if (state.error && !state.compose) {
         parts.push(alertLine(state.error));

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {roundPlaces} from "../site/v2/lib/rounds.js";
 import {resolveSettings} from "../site/v2/lib/settings.js";
 import data from "../site/v2/lib/settings-data.js";
-import settings from "../site/v2/lib/settings.js";
+import {withSettings} from "./fixtures/settings.mjs";
 import {roundCard} from "../site/v2/ui/league-model.js";
 import {SIMULATIONS, advanceChances} from "../site/v2/ui/live-scoring.js";
 
@@ -101,15 +101,7 @@ test("the rounds setting: weeks and headToHead, and advance on a ranked round be
 const side = (id, score, {done = false, totals = null, projected = null, playing = 0, toPlay = 0} = {}) =>
     ({id, score, done, started: true, playing, toPlay, projected, totals});
 const flat = (value) => new Array(SIMULATIONS).fill(value);
-const withRounds = (run) => {
-    const before = settings.playoffs.rounds;
-    settings.playoffs.rounds = ROUNDS;
-    try {
-        run();
-    } finally {
-        settings.playoffs.rounds = before;
-    }
-};
+const withRounds = (run) => withSettings({"playoffs.rounds": ROUNDS}, run);
 
 test("Scores' round card: week 15's four by score, the cutoff after two, each one's chance to advance", () => withRounds(() => {
     const cards = [
@@ -147,8 +139,8 @@ test("Scores' round card: none outside a ranked round, or when a round's team ha
     const cards = [{teams: [side("0011", 1), side("0009", 2)]}, {teams: [side("0006", 3), side("0001", 4)]}];
     assert.equal(roundCard(cards, {week: 14, weeks: WEEKS, ytd: season(), seeds: SEEDS}), null);
     assert.equal(roundCard(cards.slice(0, 1), {week: 17, weeks: WEEKS, ytd: season(), seeds: SEEDS}), null);
-    settings.playoffs.rounds = [{weeks: 1, headToHead: true}, {weeks: 2, headToHead: false}];
-    assert.equal(roundCard(cards, {week: 15, weeks: WEEKS, ytd: season(), seeds: SEEDS}), null);
+    withSettings({"playoffs.rounds": [{weeks: 1, headToHead: true}, {weeks: 2, headToHead: false}]}, () =>
+        assert.equal(roundCard(cards, {week: 15, weeks: WEEKS, ytd: season(), seeds: SEEDS}), null));
 }));
 
 test("chances to advance: each simulated finish counted, a tie to the team listed first", () => {

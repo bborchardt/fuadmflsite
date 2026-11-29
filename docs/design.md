@@ -205,8 +205,8 @@ Items marked *(to do)* are the plan, not yet built.
   - before a version becomes the header's, and after any header change: the screens in the oldest
     Safari members' reports show, in Xcode's simulator (served by the screen harness *(to do)*), or on
     an iPhone that old
-  - a visible change: `screens.py compare` and `layout.py --shots`, read by a person, since a check
-    sees broken, not ugly
+  - a visible change: `screens.py compare` and `layout.py --shots`, since a check sees broken, not
+    ugly: run by whoever makes the change, the screenshots before and after shown to the commissioner
   - a change to the app's manifest or launch: installing it on Android, in the Android SDK's emulator
     with a Google Play image and a Google account (`adb` reaches Chrome's DevTools for
     `Page.getInstallabilityErrors`), and on an iPhone
@@ -505,8 +505,10 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
 
 ## League rules the code relies on
 
-They're in `lib/rules.js` and `lib/violations.js`, with the league's numbers in `settings.json`
-(docs/settings.md); the numbers below are this league's. A rule change means a new version.
+The rules the daily job shares are in `lib/rules.js` and `lib/violations.js`; those only the screens
+check are in each feature's `ui/*-model.js` (Moves' in `add-model.js`, `drop-model.js`,
+`trades-model.js` and `ir-model.js`, League's in `league-model.js`). The league's numbers are in
+`settings.json` (docs/settings.md); the numbers below are this league's. A rule change means a new version.
 
 - **Salary cap:** $300, counting adjustments and drop penalties not yet charged. Cap used counts
   this season's drafted rookies whose length is still due, though bylaw 4.6 counts them only once

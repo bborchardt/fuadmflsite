@@ -28,8 +28,16 @@ export function iconSources(league, asArray) {
     return sources;
 }
 
+// the formats an owner's picture is made into a still from: what browsers show as a team icon. Others
+// (SVG, HEIF, TIFF…) would take bytes from anywhere through sharp's less used decoders.
+export const ICON_FORMATS = new Set(["jpeg", "png", "gif", "webp"]);
+
 // the picture's first frame, centred and cropped square, as WebP (iOS 14 shows it)
 export async function stillIcon(bytes) {
+    const {format} = await sharp(bytes, {limitInputPixels: MAX_INPUT_PIXELS}).metadata();
+    if (!ICON_FORMATS.has(format)) {
+        throw new Error(`the picture is ${format || "not one sharp knows"}, which the job doesn't make a still of`);
+    }
     return sharp(bytes, {pages: 1, limitInputPixels: MAX_INPUT_PIXELS})
         .rotate()
         .resize(ICON_PIXELS, ICON_PIXELS, {fit: "cover", position: "centre"})
@@ -133,13 +141,15 @@ export async function updateIcons({sources, dataDir, userAgent, fetchImpl = fetc
 // The chore: the stills of the team icons v2's lists show. A picture that can't be read is only
 // logged: it's its owner's, and the team's still stays as it was.
 export async function run(ctx, {league}) {
-    const {lib, dryRun, dataDir, repo, repoName, log, choreLog} = ctx;
+    const {lib, session, dryRun, dataDir, repo, repoName, log, choreLog} = ctx;
     const {asArray} = lib.mfl;
     const names = new Map(asArray(((league || {}).franchises || {}).franchise).map((team) => [team.id, team.name]));
     const named = (teams) => teams.map((team) => names.get(team) || team).join(", ");
     const sources = iconSources(league, asArray);
     const {written, removed, failed, knownChanged} = await updateIcons({
-        sources, dataDir, userAgent: `${repoName || "league-site"}-icons${repo ? ` (github.com/${repo})` : ""}`, write: !dryRun
+        sources, dataDir, userAgent: `${repoName || "league-site"}-icons${repo ? ` (github.com/${repo})` : ""}`, write: !dryRun,
+        // a picture on MFL's servers counts in the run's requests to MFL
+        fetchImpl: session.countedFetch()
     });
     if (written.length) {
         choreLog(`${dryRun ? "Dry run: would update" : "Updated"} the team icons of ${named(written)}.`);

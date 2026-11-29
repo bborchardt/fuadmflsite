@@ -3,7 +3,7 @@
 // fetching here, so it can be checked against saved pages.
 
 import {displayName} from "../lib/mfl.js";
-import {text} from "./player-page.js";
+import {text} from "./html.js";
 import {LENGTH_PATTERN} from "./moves-model.js";
 
 // "Add Marks, Woody HOU RB for $5.00 and drop None"

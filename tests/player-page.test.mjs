@@ -1,7 +1,8 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {holderOf, ownerOf, readArticle, readPlayerPage, text} from "../site/v2/ui/player-page.js";
+import {holderOf, ownerOf, readArticle, readPlayerPage} from "../site/v2/ui/player-page.js";
+import {text} from "../site/v2/ui/html.js";
 import {clock} from "../site/v2/ui/format.js";
 
 const fixture = (name) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8");

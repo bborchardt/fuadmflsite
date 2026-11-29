@@ -11,8 +11,7 @@ import {
 } from "./moves.js";
 import {changeTone, signed, surname, teamState, usedTone} from "./moves-model.js";
 import {checkDrop, dropRows, readRoster} from "./drop-model.js";
-import {money} from "./format.js";
-import {contractYears} from "./rosters-model.js";
+import {contractYears, money} from "./format.js";
 import {replaceEntry} from "./dialog.js";
 
 const FLASH_KEY = "fuad.dropFlash";

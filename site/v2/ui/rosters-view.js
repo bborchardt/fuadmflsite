@@ -5,8 +5,8 @@ import {FRANCHISE_PLAYER_COUNT, POSITIONS, ROOKIE_RANKED, ROSTER_MAX, SALARY_CAP
 import {esc} from "./html.js";
 import {STAR} from "./watch.js";
 import {historyLine, titles, versusLine} from "./history-model.js";
-import {contractYears, drafted, scalePicks, scaleRange, scaleText} from "./rosters-model.js";
-import {figure, money} from "./format.js";
+import {drafted, scalePicks, scaleRange, scaleText} from "./rosters-model.js";
+import {contractYears, figure, money} from "./format.js";
 import {teamPicturesMarkup, withIcon} from "./team-pictures.js";
 
 const pts = (value) => figure(value, 1);

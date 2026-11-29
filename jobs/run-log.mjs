@@ -38,16 +38,18 @@ export function runLog({onAttention = () => {}, print = (line) => console.log(li
         print(`::error title=Daily chores need attention::${text.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A")}`);
     }
 
-    // `switches`: what each chore's switch does, a line of the summary
-    function writeSummary({file, dryRun, switches}) {
+    // `switches`: what each chore's switch does, a line of the summary; `requests`: how many the run
+    // sent MFL, the last line, so a chore that reads more shows from one day to the next
+    function writeSummary({file, dryRun, switches, requests = null}) {
         if (!file) {
             return;
         }
         const outcome = attention.length ? "Needs attention" : "OK";
         const lines = entries.length ? entries.map((entry) => `- ${entry}`).join("\n") : "Nothing to do.";
         const notes = [...dryRunNotes, switches].map((note) => `${note}\n\n`).join("");
+        const load = requests === null ? "" : `\n${requests} request${requests === 1 ? "" : "s"} to MFL.\n`;
         try {
-            appendFileSync(file, `## Daily chores${dryRun ? " (dry run)" : ""}: ${outcome}\n\n${notes}${lines}\n`);
+            appendFileSync(file, `## Daily chores${dryRun ? " (dry run)" : ""}: ${outcome}\n\n${notes}${lines}\n${load}`);
         } catch (error) {
             // the summary is a convenience; the chore log already has everything
             log(`Couldn't write the run summary: ${error.message}`);

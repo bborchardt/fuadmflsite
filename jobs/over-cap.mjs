@@ -7,45 +7,39 @@ export const RECENT_MOVE_DAYS = 7;
 // longer lists, like the commissioner loading a whole roster, are summed up as a count
 const MAX_NAMES = 5;
 
-const ids = (list) => String(list || "").split(",").filter((id) => id && id !== "0000");
-
-// IR moves and league-wide events don't change a salary, so they're left out.
-export function recentMoves(transactions, franchiseId, {players, franchises, since, timeZone}) {
+// IR moves and league-wide events don't change a salary, so they're left out. `sidesOf` is lib's
+// transactionSides (lib/mfl.js), which reads MFL's layout of each move.
+export function recentMoves(transactions, franchiseId, {players, franchises, since, timeZone, sidesOf}) {
     const name = (id) => id.startsWith("FP_") || id.startsWith("DP_")
         ? "a draft pick"
         : (players.get(id) || {fullName: `player ${id}`}).fullName;
-    const names = (list) => ids(list).length > MAX_NAMES
-        ? `${ids(list).length} players`
-        : ids(list).map(name).join(", ");
+    const names = (list) => list.length > MAX_NAMES
+        ? `${list.length} players`
+        : list.map(name).join(", ");
     const sides = (added, dropped) => [
         names(added) && `added ${names(added)}`,
         names(dropped) && `dropped ${names(dropped)}`
     ].filter(Boolean).join(", ");
     const describe = (transaction) => {
         const date = dropDate(Number(transaction.timestamp), timeZone);
+        const {added, dropped, bid, gave} = sidesOf(transaction);
         switch (transaction.type) {
-        case "FREE_AGENT": {
-            const [added, dropped] = String(transaction.transaction).split("|");
+        case "FREE_AGENT":
             return `${date} free agent: ${sides(added, dropped)}`;
-        }
         case "WAIVER":
-            return `${date} waiver: ${sides(transaction.added, transaction.dropped)}`;
+            return `${date} waiver: ${sides(added, dropped)}`;
         case "BBID_WAIVER": {
-            // "added,|bid|dropped,"
-            const [added, bid, dropped] = String(transaction.transaction).split("|");
             const won = `won ${names(added)} for $${bid}`;
             return `${date} blind bid: ${names(dropped) ? `${won}, dropped ${names(dropped)}` : won}`;
         }
-        case "LOAD_ROSTERS": {
-            const [added, dropped] = String(transaction.transaction).split("|");
+        case "LOAD_ROSTERS":
             return `${date} commissioner: ${sides(added, dropped)}`;
-        }
         case "TRADE": {
             const first = transaction.franchise === franchiseId;
             const other = franchises.get(first ? transaction.franchise2 : transaction.franchise);
-            const got = names(first ? transaction.franchise2_gave_up : transaction.franchise1_gave_up) || "nothing";
-            const gave = names(first ? transaction.franchise1_gave_up : transaction.franchise2_gave_up) || "nothing";
-            return `${date} trade with ${other ? other.teamName.trim() : "another team"}: got ${got}; gave ${gave}`;
+            const got = names(first ? gave.franchise2 : gave.franchise1) || "nothing";
+            const given = names(first ? gave.franchise1 : gave.franchise2) || "nothing";
+            return `${date} trade with ${other ? other.teamName.trim() : "another team"}: got ${got}; gave ${given}`;
         }
         default:
             return null;
@@ -60,29 +54,24 @@ export function recentMoves(transactions, franchiseId, {players, franchises, sin
 }
 
 // players only, not draft picks
-const playerCount = (list) => ids(list).filter((id) => !id.startsWith("FP_") && !id.startsWith("DP_")).length;
+const playerCount = (list) => list.filter((id) => !id.startsWith("FP_") && !id.startsWith("DP_")).length;
 
 // The team's newest move since `since` that left it with more players, if that was a trade: the
 // bylaws (10) allow going over 30 in one, until the team gets back. Commissioner loads aren't moves.
-export function tradeOverRoster(transactions, franchiseId, since) {
+// `sidesOf` as recentMoves'.
+export function tradeOverRoster(transactions, franchiseId, since, sidesOf) {
     const gain = (transaction) => {
+        const {added, dropped, activated, deactivated, gave} = sidesOf(transaction);
         switch (transaction.type) {
-        case "FREE_AGENT": {
-            const [added, dropped] = String(transaction.transaction).split("|");
-            return playerCount(added) - playerCount(dropped);
-        }
+        case "FREE_AGENT":
         case "WAIVER":
-            return playerCount(transaction.added) - playerCount(transaction.dropped);
-        case "IR":
-            return playerCount(transaction.activated) - playerCount(transaction.deactivated);
-        case "BBID_WAIVER": {
-            const [added, , dropped] = String(transaction.transaction).split("|");
+        case "BBID_WAIVER":
             return playerCount(added) - playerCount(dropped);
-        }
+        case "IR":
+            return playerCount(activated) - playerCount(deactivated);
         case "TRADE": {
             const first = transaction.franchise === franchiseId;
-            return playerCount(first ? transaction.franchise2_gave_up : transaction.franchise1_gave_up)
-                - playerCount(first ? transaction.franchise1_gave_up : transaction.franchise2_gave_up);
+            return playerCount(first ? gave.franchise2 : gave.franchise1) - playerCount(first ? gave.franchise1 : gave.franchise2);
         }
         default:
             return 0;
@@ -131,6 +120,7 @@ export function leagueRules(ctx, {players, built, cutDown, penalties, transactio
     const {OVER_AFTER_TRADE_HOURS, ROSTER_MAX} = lib.rules;
     const {ruleViolations} = lib.violations;
     const {TIME_ZONE} = lib.zone;
+    const {transactionSides} = lib.mfl;
     const overRoster = new Set();
     if (built.seasonOver === null) {
         return overRoster;
@@ -141,9 +131,9 @@ export function leagueRules(ctx, {players, built, cutDown, penalties, transactio
         let text = violation.text;
         if (violation.kind === "roster-over") {
             overRoster.add(violation.franchiseId);
-            const moves = recentMoves(transactions, violation.franchiseId, {players, franchises: built.franchises, since, timeZone: TIME_ZONE});
+            const moves = recentMoves(transactions, violation.franchiseId, {players, franchises: built.franchises, since, timeZone: TIME_ZONE, sidesOf: transactionSides});
             const held = penalties.filter((penalty) => penalty.franchiseId === violation.franchiseId).map((penalty) => penalty.explanation);
-            text = overRosterMessage({text, max: ROSTER_MAX, graceHours: OVER_AFTER_TRADE_HOURS, moves, held, trade: tradeOverRoster(transactions, violation.franchiseId, since), timeZone: TIME_ZONE});
+            text = overRosterMessage({text, max: ROSTER_MAX, graceHours: OVER_AFTER_TRADE_HOURS, moves, held, trade: tradeOverRoster(transactions, violation.franchiseId, since, transactionSides), timeZone: TIME_ZONE});
         }
         needsAttention(`League rules: ${text}`);
     }
@@ -159,6 +149,7 @@ export function overCap(ctx, {players, built, penalties, transactions}) {
     const {SALARY_CAP} = lib.rules;
     const {overOnlyByRookies} = lib.league;
     const {TIME_ZONE} = lib.zone;
+    const {transactionSides} = lib.mfl;
     const since = now.getTime() / 1000 - RECENT_MOVE_DAYS * 86400;
     const over = new Set();
     let excused = 0;
@@ -178,7 +169,7 @@ export function overCap(ctx, {players, built, penalties, transactions}) {
             teamName: built.franchises.get(franchiseId).teamName,
             total,
             cap: SALARY_CAP,
-            moves: recentMoves(transactions, franchiseId, {players, franchises: built.franchises, since, timeZone: TIME_ZONE}),
+            moves: recentMoves(transactions, franchiseId, {players, franchises: built.franchises, since, timeZone: TIME_ZONE, sidesOf: transactionSides}),
             held: penalties.filter((penalty) => penalty.franchiseId === franchiseId).map((penalty) => penalty.explanation)
         })}`);
     }

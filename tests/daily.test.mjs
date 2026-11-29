@@ -125,6 +125,10 @@ test("an ordinary day without the login: penalties only logged, nothing posted, 
     assert.match(result.summary, /^## Daily chores: OK\n\nChore switches: DROP_PENALTIES log only \(unset\), CONTRACT_YEARS log only \(unset\), PAYOUTS log only \(unset\), RFA_SALARIES log only \(unset\), BACKUP_STARTERS off \(unset\)\.\n\n- DROP_PENALTIES isn't "apply": would charge \$1 to Alpha/);
     assert.doesNotMatch(result.summary + result.choreLog, /Dry run/);
     assert.doesNotMatch(result.stdout, /::error/);
+    // the run's load on MFL, its last line
+    const sent = result.requests.filter((request) => new URL(request.url).hostname.endsWith("myfantasyleague.com")).length;
+    assert.ok(sent > 0);
+    assert.ok(result.summary.endsWith(`\n${sent} requests to MFL.\n`), result.summary);
 });
 
 test("a switch the job doesn't know fails the run, as a mistyped apply would only log; apply, log or unset doesn't", () => {
@@ -452,16 +456,16 @@ test("contract years: what can't be read is left for the commissioner, never gue
     const result = run({scenario: {exports: withAdds(league(), {post: "Olave: 3 years\nOlave: 4 years"}), waivers: waiversPage("")}, env: {...LOGIN, CONTRACT_YEARS: "apply"}});
     assert.equal(result.status, 1);
     const entries = contractEntries(result);
-    assert.ok(entries.some((entry) => /^Contract years: Chris Olave: .*Left for the commissioner\.$/.test(entry)), entries.join("\n"));
+    assert.ok(entries.some((entry) => /^Contract years: Chris Olave: .*Set the years on MFL's Edit Player Salaries and Contracts page\.$/.test(entry)), entries.join("\n"));
     assert.ok(!imports(result).some((data) => /id="300"/.test(data.DATA)));
     const hedged = run({scenario: {exports: withAdds(league(), {post: "Olave: 3 or 4 years"}), waivers: waiversPage("")}, env: {...LOGIN, CONTRACT_YEARS: "apply"}});
-    assert.ok(contractEntries(hedged).some((entry) => /^Contract years: Chris Olave: .*more than one length\. Left for the commissioner\.$/.test(entry)),
+    assert.ok(contractEntries(hedged).some((entry) => /^Contract years: Chris Olave: .*more than one length\. Set the years on MFL's Edit Player Salaries and Contracts page\.$/.test(entry)),
         contractEntries(hedged).join("\n"));
     assert.ok(!imports(hedged).some((data) => /id="300"/.test(data.DATA)));
     // a bid without a comment takes the default length
     assert.ok(entries.includes("Set Jaylen Waddle to 1 year (no length stated: the default)."), entries.join("\n"));
     const missing = run({scenario: {exports: withAdds(league()), waivers: '<a href="#">Logout</a><table class="report"><tr><th>Original Waiver Request</th></tr></table>'}, env: LOGIN});
-    assert.ok(missing.entries.includes("Contract years: Jaylen Waddle: its blind bid isn't on MFL's processed waivers page, so its comment couldn't be read. Left for the commissioner."), missing.entries.join("\n"));
+    assert.ok(missing.entries.includes("Contract years: Jaylen Waddle: its blind bid isn't on MFL's processed waivers page, so its comment couldn't be read. Set the years on MFL's Edit Player Salaries and Contracts page."), missing.entries.join("\n"));
 });
 
 test("contract years: held for a team over the cap, and none set without the login or a readable bids page", () => {
@@ -540,7 +544,7 @@ test("payouts: all-play and the places once the championship week is final, or a
     const noPot = run({scenario: {exports: {...exports, accounting: weeklyPaid}}, env: LOGIN, now: after});
     assert.equal(noPot.status, 1);
     assert.deepEqual(payoutEntries(noPot), [
-        "Payouts: the places can't be recorded: the accounting has no league-wide entries, so there's no pot to split. Left for the commissioner.",
+        "Payouts: the places can't be recorded: the accounting has no league-wide entries, so there's no pot to split. Record them on MFL's Edit Accounting Records page.",
         "PAYOUTS isn't \"apply\": would record \"All-play (9-4-1)\" $3.75 to Alpha."
     ]);
 });
@@ -777,6 +781,10 @@ test("the team icons' stills are made, committed and published, from wherever th
     const asked = first.requests.filter((request) => request.url in pictures);
     assert.equal(asked.length, 2);
     assert.ok(asked.every((request) => request.cookie === null && request.userAgent === "fuadmflsite-icons (github.com/bborchardt/fuadmflsite)"));
+    // the picture on MFL's servers counts in the run's requests to MFL; the one elsewhere doesn't
+    const toMfl = first.requests.filter((request) => new URL(request.url).hostname.endsWith("myfantasyleague.com"));
+    assert.ok(toMfl.some((request) => request.url.endsWith("icon0001.png")));
+    assert.ok(first.summary.endsWith(`\n${toMfl.length} requests to MFL.\n`), first.summary);
 
     // the next day, with the still published: nothing to do
     const still = readFileSync(join(first.dataDir, "data", "icons", "0001.webp"));
@@ -881,7 +889,7 @@ test("offseason lengths: read from the form's posts only, flagged past the cut-d
 
     const dry = run({scenario: {exports}, env: LOGIN, now: draftWeek});
     assert.deepEqual(lengthEntries(dry), [
-        "Contract lengths: Beta posted lengths without the form, which the job doesn't read: \"B0 - 2 years\". Set them by hand, or ask them to use the form.",
+        "Contract lengths: Beta posted lengths without the form, which the job doesn't read: \"B0 - 2 years\". Set them on MFL's Edit Player Salaries and Contracts page, or ask them to use the form.",
         "CONTRACT_YEARS isn't \"apply\": would set A0 Player (Alpha) to 3 years (the form).",
         "CONTRACT_YEARS isn't \"apply\": would set A1 Player (Alpha) to 1 year (the form)."
     ]);
@@ -896,8 +904,8 @@ test("offseason lengths: read from the form's posts only, flagged past the cut-d
 
     // past the cut-down, what's missing is flagged, for the late penalty
     const late = run({scenario: {exports}, env: LOGIN, now: "2026-09-09T12:00:00Z"});
-    assert.ok(late.entries.includes("Contract lengths: Alpha has 1 player(s) without a length since the cut-down date: A2 Player. Charge the late penalty by hand (bylaw 12.6)."));
-    assert.ok(late.entries.includes("Contract lengths: Beta has 1 player(s) without a length since the cut-down date: B0 Player. Charge the late penalty by hand (bylaw 12.6)."));
+    assert.ok(late.entries.includes("Contract lengths: Alpha has 1 player(s) without a length since the cut-down date: A2 Player. Charge the late penalty on MFL's Edit Salary Adjustments page (bylaw 12.6)."));
+    assert.ok(late.entries.includes("Contract lengths: Beta has 1 player(s) without a length since the cut-down date: B0 Player. Charge the late penalty on MFL's Edit Salary Adjustments page (bylaw 12.6)."));
 
     // from week 1's kickoff, 1 year for what's missing
     const kicked = run({scenario: {exports}, env: LOGIN, now: "2026-09-11T12:00:00Z"});

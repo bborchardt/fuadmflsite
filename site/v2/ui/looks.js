@@ -112,6 +112,7 @@ export function looksMarkup(looks, current, id = "fuad-looks-label") {
                 ${looks.map((look) => `<button type="button" data-look="${esc(look.id)}" aria-pressed="${look === current}"><span class="fuad-look-swatch" data-fuad-look="${esc(look.id)}" aria-hidden="true"></span><span>${esc(look.name)}</span></button>`).join("")}
             </div>
             <p class="fuad-looks-status fuad-muted" role="status"></p>
+            <p class="fuad-looks-status fuad-looks-failed" role="alert"></p>
         </div>` : "";
 }
 
@@ -149,7 +150,10 @@ export function wireLooks(group, context, current) {
     }
     const doc = group.ownerDocument;
     const buttons = [...group.querySelectorAll("button[data-look]")];
-    const status = group.querySelector(".fuad-looks-status");
+    const status = group.querySelector('.fuad-looks-status[role="status"]');
+    // a failure is its own line, an alert from the start: a line whose role changed isn't always
+    // read out (VoiceOver)
+    const failed = group.querySelector('.fuad-looks-status[role="alert"]');
     let shown = current;
     let saved = current === LOOKS[0] ? null : current;
     const show = (look) => {
@@ -178,7 +182,7 @@ export function wireLooks(group, context, current) {
         buttons.forEach((each) => {
             each.disabled = true;
         });
-        status.classList.remove("fuad-looks-failed");
+        failed.textContent = "";
         status.textContent = "Saving…";
         try {
             await saveLook(context, look);
@@ -198,8 +202,8 @@ export function wireLooks(group, context, current) {
             console.warn("[fuad] couldn't save the look:", error);
             shown = before;
             show(before);
-            status.classList.add("fuad-looks-failed");
-            status.textContent = error.status === 429 ? "Server is busy. Try again in a few seconds."
+            status.textContent = "";
+            failed.textContent = error.status === 429 ? "Server is busy. Try again in a few seconds."
                 : error.noForm ? "Couldn’t open the skin settings. Reload and try again." : "Couldn’t save your look. Try again.";
         } finally {
             buttons.forEach((each) => {

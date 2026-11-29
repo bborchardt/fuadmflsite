@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import {mkdirSync, writeFileSync, readFileSync} from "node:fs";
 import {join} from "node:path";
 import {cleanUp, testContext} from "./fixtures/chore-context.mjs";
+import {DOLLAR_PAYOUTS, withSettings} from "./fixtures/settings.mjs";
 import {runLog} from "../jobs/run-log.mjs";
 import * as dropPenalties from "../jobs/drop-penalties.mjs";
 import * as contractYears from "../jobs/contract-years.mjs";
@@ -80,6 +81,19 @@ test("contract lengths and RFA salaries wait for the season's start to be known,
     assert.equal(lengths.requests.length + rfas.requests.length, 0);
 });
 
+test("RFA salaries and contract years: a season whose start couldn't be read (MFL's schedule unread) sets none", async () => {
+    const rfas = testContext({config: {apply: {rfaSalaries: true}}});
+    assert.deepEqual(await rfaSalaries.run(rfas.ctx, {built: {}}), []);
+    assert.deepEqual(rfas.printed, ["The season's start isn't known; RFA salaries skipped."]);
+    assert.equal(rfas.requests.length, 0);
+    // Olave's add isn't taken as owing its length within the hour, so it isn't decided, nor held
+    const years = testContext({config: {apply: {contractYears: true}}});
+    await contractYears.run(years.ctx, {...added, built: {franchises: new Map()}}, new Set(["0002"]));
+    assert.deepEqual(years.run.entries, []);
+    assert.ok(years.printed.includes("No added players are waiting for contract years."), years.printed.join("\n"));
+    assert.equal(years.requests.length, 0);
+});
+
 test("RFA salaries: a league with no site last season has none; what the chore set before isn't set again", async () => {
     const none = testContext({exports: {rosters: 404}});
     assert.deepEqual(await rfaSalaries.run(none.ctx, {built: {started: false}, rosters: {}, transactions: [], playerNames: new Map()}), []);
@@ -134,6 +148,26 @@ test("payouts: a week whose backups are still to go in waits, and the weeks befo
     assert.ok(run.entries.length > 0, printed.join("\n"));
     assert.deepEqual(run.entries.filter((entry) => !/^PAYOUTS isn't "apply": would record ".*Week 1\b/i.test(entry)), []);
 });
+
+test("payouts: once the regular season is final, a league paying division winners reads the standings for them", () => withSettings(DOLLAR_PAYOUTS, async () => {
+    const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8"));
+    const regular = fixture("weekly-results-ytd-2025.json").allWeeklyResults.weeklyResults.filter((week) => Number(week.week) <= 14);
+    const {ctx, run, requests} = testContext({exports: {
+        "weeklyResults:YTD": {weeklyResults: regular},
+        // week 15 has kicked off, so week 14's scores are final
+        "nflSchedule:15": {matchup: [{kickoff: at("2026-10-01T17:00:00Z")}]},
+        accounting: {},
+        leagueStandings: fixture("league-standings.json").leagueStandings,
+        league: fixture("league-settings.json").league
+    }});
+    const built = {weeks: {playoffsStart: 15, championship: 17}, franchises: new Map()};
+    await payouts.run(ctx, {built}, Infinity);
+    assert.ok(requests.some((request) => /TYPE=leagueStandings/.test(request.url)));
+    assert.deepEqual(run.entries.filter((entry) => /Division Champ/.test(entry)), [
+        'PAYOUTS isn\'t "apply": would record "Division Champ" $100.00 to 0004.',
+        'PAYOUTS isn\'t "apply": would record "Division Champ" $100.00 to 0005.'
+    ]);
+}));
 
 test("the franchise snapshot isn't taken again once it's on league-data", async () => {
     const {ctx, printed, requests} = testContext();

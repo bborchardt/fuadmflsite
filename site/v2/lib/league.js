@@ -1,6 +1,6 @@
 // The league model from MFL exports, with no DOM or fetching, so the page and the daily job share it.
 
-import {asArray, displayName} from "./mfl.js";
+import {asArray, displayName, transactionSides} from "./mfl.js";
 import {SALARY_CAP, capPenalty, netCapSpace, seasonWeeks} from "./rules.js";
 import settings from "./settings.js";
 
@@ -124,22 +124,15 @@ export function buildLeague({players, league, salaryAdjustments, rosters, transa
                 });
             }
         };
-        const ids = (list) => String(list || "").split(",").filter(Boolean);
         for (const transaction of asArray(transactions.transaction)) {
-            if (transaction.type === "FREE_AGENT") {
-                const [adds, drops] = String(transaction.transaction).split("|");
-                ids(adds).forEach((id) => record(id, transaction, true));
-                ids(drops).forEach((id) => record(id, transaction, false));
-            } else if (transaction.type === "WAIVER") {
-                ids(transaction.added).forEach((id) => record(id, transaction, true));
-                ids(transaction.dropped).forEach((id) => record(id, transaction, false));
+            const {added, dropped} = transactionSides(transaction);
+            if (transaction.type === "FREE_AGENT" || transaction.type === "WAIVER") {
+                added.forEach((id) => record(id, transaction, true));
+                dropped.forEach((id) => record(id, transaction, false));
             } else if (transaction.type === "BBID_WAIVER") {
-                // "added,|bid|dropped," -- only the first player on each side counts
-                const [added, , dropped] = String(transaction.transaction).split("|");
-                record(ids(added)[0], transaction, true);
-                if (dropped !== "0000") {
-                    record(ids(dropped)[0], transaction, false);
-                }
+                // only the first player on each side counts
+                record(added[0], transaction, true);
+                record(dropped[0], transaction, false);
             }
         }
         for (const player of players.values()) {

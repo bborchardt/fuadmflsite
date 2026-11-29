@@ -43,10 +43,12 @@ A second league can try the site with no code change, and any setting can be tri
 - `uv run --no-project --with playwright python tools/verify/verify.py compare --local v1` renders the
   live league page with and without your working copy and compares every area.
 - `uv run --no-project --with playwright python tools/verify/screens.py compare` uses v2's screens,
-  the message board's included, loaded from pages saved from the clone league with no MFL requests, on master and on your working
+  the message board's included, loaded from pages saved from the clone league, on master and on your working
   copy, and lists every step whose HTML or moves to MFL differ, and every move whose message doesn't
   match how MFL answered it (lands, fails, refuses, lags, can't be reached); `--built` uses the
-  working copy as Pages publishes it, and `check` checks the messages alone.
+  working copy as Pages publishes it, and `check` checks the messages alone. It asks MFL for nothing but
+  the skin stylesheets the fallback screens use, fetched once into `tools/verify/mfl-skins/`, as
+  `skins.py` fetches them; `layout.py` draws those screens too, and `speed.py` does when you name one.
 - `uv run --no-project --with playwright python tools/verify/layout.py` draws the same screens in
   WebKit at phones' widths from 320 to 440, just past where the desktop layout starts, an iPhone's app
   turned sideways, 1024px and a desktop's, and lists text squeezed to a few letters a line, anything
@@ -94,7 +96,7 @@ A second league can try the site with no code change, and any setting can be tri
 |---|---|
 | `site/v<N>/` | One version of the site: `fuad.js` (entry point), `loader.js` (which version runs), `fuad.css` |
 | `site/v<N>/lib/` | League rules and logic, shared with the daily job |
-| `site/v<N>/ui/` | The Main, Contracts, Commish and Links features; in v2 also the frame (sections, site menu, team sheet) and the player popup |
+| `site/v<N>/ui/` | v1: League Alerts on the Main tab, and the Contracts, Commish and Links tabs. v2: its sections (Home, Lineup, League, Moves, Rosters), the frame (site menu, team sheet) and the player popup |
 | `mfl/` | What goes in MFL's home page messages |
 | `site/capture/` | A bookmark that saves MFL's pages as the viewer gets them, private details taken out, for tests |
 | `jobs/` | The daily job (`.github/workflows/daily.yml` runs `jobs/daily.mjs`) |

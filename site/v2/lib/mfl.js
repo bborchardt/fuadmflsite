@@ -43,6 +43,36 @@ export function salariesImportXml(players) {
 
 export const nflCode = (team) => NFL_CODES[team] || team;
 
+// a list of ids in a `transactions` entry, spaces around each taken off, "0000" (MFL's none, as a bid
+// with no drop) left out; draft picks (FP_…, DP_…) are kept
+export const transactionIds = (list) => String(list || "").split(",").map((id) => id.trim()).filter((id) => id && id !== "0000");
+
+// A `transactions` entry's sides, as id lists: FREE_AGENT and LOAD_ROSTERS (the commissioner's) write
+// "added,|dropped,", BBID_WAIVER "added,|bid|dropped,", WAIVER and IR their own fields, and TRADE what
+// each side gave up. {added, dropped, bid (its text, null if none), activated, deactivated (IR's off
+// and on), gave: {franchise1, franchise2}}, every list empty for a type not here. What a move counts
+// for (the first player only, IR or not) is each caller's.
+export function transactionSides(transaction) {
+    const sides = {added: [], dropped: [], bid: null, activated: [], deactivated: [], gave: {franchise1: [], franchise2: []}};
+    const entry = transaction || {};
+    const parts = String(entry.transaction || "").split("|");
+    switch (entry.type) {
+    case "FREE_AGENT":
+    case "LOAD_ROSTERS":
+        return {...sides, added: transactionIds(parts[0]), dropped: transactionIds(parts[1])};
+    case "BBID_WAIVER":
+        return {...sides, added: transactionIds(parts[0]), bid: parts.length > 1 ? parts[1] : null, dropped: transactionIds(parts[2])};
+    case "WAIVER":
+        return {...sides, added: transactionIds(entry.added), dropped: transactionIds(entry.dropped)};
+    case "IR":
+        return {...sides, activated: transactionIds(entry.activated), deactivated: transactionIds(entry.deactivated)};
+    case "TRADE":
+        return {...sides, gave: {franchise1: transactionIds(entry.franchise1_gave_up), franchise2: transactionIds(entry.franchise2_gave_up)}};
+    default:
+        return sides;
+    }
+}
+
 // league-independent exports (players, injuries, nflSchedule) live on the api host
 // the section an export's answer comes in: its type, but the year to date's weekly results come
 // back as `allWeeklyResults`

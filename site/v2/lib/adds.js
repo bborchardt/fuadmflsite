@@ -1,7 +1,7 @@
 // Adds waiting for a contract length. Shared by League Alerts and the daily job.
 
 import settings from "./settings.js";
-import {asArray} from "./mfl.js";
+import {asArray, transactionSides} from "./mfl.js";
 
 // league rule: a free agent or waiver add's length must be posted within this long of the add
 export const CONTRACT_WINDOW_HOURS = settings.contracts.postWithinHours;
@@ -17,26 +17,10 @@ export function windowClosed(add, now) {
 }
 
 const ADD_TYPES = new Set(["FREE_AGENT", "WAIVER", "BBID_WAIVER"]);
-const ids = (list) => String(list || "").split(",").filter((id) => id && id !== "0000");
-
+// who a move brings to a team, or takes off one: a trade's players count as added on both sides
 function moves(transaction) {
-    switch (transaction.type) {
-    case "FREE_AGENT":
-    case "LOAD_ROSTERS": {
-        const [added, dropped] = String(transaction.transaction || "").split("|");
-        return {added: ids(added), dropped: ids(dropped)};
-    }
-    case "WAIVER":
-        return {added: ids(transaction.added), dropped: ids(transaction.dropped)};
-    case "BBID_WAIVER": {
-        const [added, , dropped] = String(transaction.transaction || "").split("|");
-        return {added: ids(added), dropped: ids(dropped)};
-    }
-    case "TRADE":
-        return {added: [...ids(transaction.franchise1_gave_up), ...ids(transaction.franchise2_gave_up)], dropped: []};
-    default:
-        return {added: [], dropped: []};
-    }
+    const {added, dropped, gave} = transactionSides(transaction);
+    return transaction.type === "TRADE" ? {added: [...gave.franchise1, ...gave.franchise2], dropped: []} : {added, dropped};
 }
 
 // 0 years and last moved by the team's own add: that leaves out RFAs after the rollover, drafted

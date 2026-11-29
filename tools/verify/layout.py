@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Look for broken layout in v2's screens at the widths members' screens have, without asking MFL anything.
+"""Look for broken layout in v2's screens at the widths members' screens have, asking MFL only for its
+skin stylesheets.
 
     uv run --no-project --with playwright python tools/verify/layout.py [--only scores,home] [--built | --ref REF]
         [--engine webkit|chromium|firefox] [--widths 320,phone,desktop] [--minimum] [--shots DIR]
@@ -238,6 +239,19 @@ def launch(p, engine):
     return p.webkit.launch()
 
 
+def settled_heights(page, gap=150, tries=20):
+    """HEIGHTS once two readings `gap` ms apart agree: a page still laying out after it turned, as a
+    slow CI machine's sometimes is past a fixed wait, isn't taken for one that kept its old heights."""
+    last = page.evaluate(HEIGHTS)
+    for _ in range(tries):
+        page.wait_for_timeout(gap)
+        heights = page.evaluate(HEIGHTS)
+        if heights == last:
+            break
+        last = heights
+    return last
+
+
 def measure_screen(browser, site, name, width, shots, engine="webkit"):
     w, h, first, app = WIDTHS[width]
     out = []
@@ -262,8 +276,7 @@ def measure_screen(browser, site, name, width, shots, engine="webkit"):
     page.set_viewport_size({"width": w, "height": h})
     # a view that redraws for the new width (Scores' lineups) has done so, so only layout differs
     screens.settle(page)
-    page.wait_for_timeout(300)
-    turned = page.evaluate(HEIGHTS)
+    turned = settled_heights(page)
     page.evaluate(RELAYOUT)
     fresh = page.evaluate(HEIGHTS)
     differ = sorted(int(i) for i in fresh if i in turned and abs(turned[i][0] - fresh[i][0]) > 2)

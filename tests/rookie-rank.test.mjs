@@ -1,27 +1,19 @@
 // A rookie scale whose first picks are set by salary rank (rookieScale.firstPickFromRank,
 // docs/settings.md): each position's first pick is paid the salary at its rank at the trade deadline
-// before the draft, as the bylaw read before 2026. Run under a test league's settings line in a child
-// process, as lib/settings.js resolves the league once, on import.
+// before the draft, as the bylaw read before 2026. Run under a test league's settings line
+// (tests/fixtures/settings.mjs underSettings), as lib/rules.js fixes the scale on import.
 
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {execFileSync} from "node:child_process";
 import {readFileSync} from "node:fs";
 import {resolveSettings} from "../site/v2/lib/settings.js";
+import {underSettings} from "./fixtures/settings.mjs";
 
 const RANKS = {QB: 15, RB: 20, WR: 35, TE: 15, PK: 15};
 const file = JSON.parse(readFileSync(new URL("../site/v2/settings.json", import.meta.url), "utf8"));
 
 // what `script` (a module body, `out` its result) gives under a ranked scale
-function ranked(script) {
-    const body = `globalThis.window = {location: {pathname: "/", search: ""}}; let out; ${script}; console.log(JSON.stringify(out));`;
-    const text = execFileSync(process.execPath, ["--input-type=module", "-e", body], {
-        cwd: new URL("..", import.meta.url),
-        env: {...process.env, MFL_LEAGUE_ID: "99999", DRY_RUN: "true", MFL_SETTINGS: JSON.stringify({rookieScale: {firstPickFromRank: RANKS}})},
-        encoding: "utf8"
-    });
-    return JSON.parse(text.trim().split("\n").pop());
-}
+const ranked = (script) => underSettings({rookieScale: {firstPickFromRank: RANKS}}, script);
 
 // a position's salaries, highest first: `count` of them from `top` down by 1
 const salaries = (top, count) => Array.from({length: count}, (_, i) => ({fullName: `P${i + 1}`, salary: top - i}));

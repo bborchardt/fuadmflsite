@@ -4,7 +4,7 @@
 // page itself, so anything v2 can't read leaves MFL's page as it is.
 
 import {keepHere, keptHere} from "./kept.js";
-import {displayName, exportUrl, fetchExport} from "../lib/mfl.js";
+import {displayName, exportUrl, fetchExport, transactionSides} from "../lib/mfl.js";
 import {playersFromExport} from "../lib/league.js";
 import {mflTime} from "../lib/zone.js";
 import {esc} from "./html.js";
@@ -165,7 +165,7 @@ async function voided(context, period, list, players_) {
     const wins = new Set([].concat(found && found.transaction || [])
         .filter((transaction) => transaction.type === "BBID_WAIVER" && Number(transaction.timestamp) === Number(period))
         .map((transaction) => {
-            const player = known.get(String(transaction.transaction || "").split("|")[0].split(",")[0]);
+            const player = known.get(transactionSides(transaction).added[0]);
             return player ? `${transaction.franchise}|${player.fullName}` : null;
         }).filter(Boolean));
     return new Set(list.filter((player) => player.won && !wins.has(`${player.won.team}|${displayName(player.name)}`)).map((player) => player.name));

@@ -12,7 +12,7 @@ const MAX_PAYOUTS_PER_RUN = 30;
 export async function run(ctx, {built}, backupsOpenFrom) {
     const {lib, loggedIn, dryRun, now, season, host, leagueId, log, choreLog, needsAttention, wouldPrefix, fetchFrom, exportOptions, mflImport} = ctx;
     const {asArray, weekKickoff} = lib.mfl;
-    const {ALL_PLAY_TOP, DIVISION_PRIZE, divisionWinners, latestScoredWeek, missingPayouts, placeBrackets, playoffPlaces, unpaidPlaces} = lib.payouts;
+    const {divisionWinners, latestScoredWeek, missingPayouts, placeBrackets, playoffPlaces, payoutSettings, unpaidPlaces} = lib.payouts;
     const {placesWithoutSeeds} = lib.rounds;
     const {default: settings} = lib.settings;
     const applyPayouts = ctx.apply.payouts;
@@ -62,15 +62,16 @@ export async function run(ctx, {built}, backupsOpenFrom) {
     // season is over
     let divisions = [];
     let standingsOrder = [];
-    const byStandings = ALL_PLAY_TOP.length && settings.playoffs.allPlayTiesBy === "standings";
-    if (finalWeek >= lastRegular && (DIVISION_PRIZE > 0 || byStandings)) {
+    const pay = payoutSettings();
+    const byStandings = pay.top.length > 0 && settings.playoffs.allPlayTiesBy === "standings";
+    if (finalWeek >= lastRegular && (pay.division > 0 || byStandings)) {
         const [standing, league] = await Promise.all([fetchFrom(host, "leagueStandings", {L: leagueId}), fetchFrom(host, "league", {L: leagueId})]);
         divisions = divisionWinners(standing, league);
         standingsOrder = asArray(standing.franchise).map((team) => team.id);
     }
     const {records, problem} = missingPayouts({accounting, weeklyResults, lastRegularWeek: lastRegular, endWeek, finalWeek, places, placesProblem, divisions, standingsOrder});
     if (problem) {
-        needsAttention(`Payouts: the places can't be recorded: ${problem}. Left for the commissioner.`);
+        needsAttention(`Payouts: the places can't be recorded: ${problem}. Record them on MFL's Edit Accounting Records page.`);
     }
     if (!records.length) {
         log("No payouts to record.");

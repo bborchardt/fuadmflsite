@@ -128,6 +128,7 @@ export function widthMarkup(on) {
         <div class="fuad-width">
             <label class="fuad-width-switch"><span>Full width</span><input type="checkbox" role="switch"${on ? " checked" : ""}></label>
             <p class="fuad-looks-status fuad-muted" role="status"></p>
+            <p class="fuad-looks-status fuad-looks-failed" role="alert"></p>
         </div>`;
 }
 
@@ -140,7 +141,10 @@ export function wireWidth(group, context) {
     }
     const doc = group.ownerDocument;
     const input = group.querySelector("input");
-    const status = group.querySelector(".fuad-looks-status");
+    const status = group.querySelector('.fuad-looks-status[role="status"]');
+    // a failure is its own line, an alert from the start: a line whose role changed isn't always
+    // read out (VoiceOver)
+    const failed = group.querySelector('.fuad-looks-status[role="alert"]');
     const show = (on) => {
         input.checked = on;
         doc.body.classList.toggle("full-width", on);
@@ -149,7 +153,7 @@ export function wireWidth(group, context) {
         const on = input.checked;
         show(on);
         input.disabled = true;
-        status.classList.remove("fuad-looks-failed");
+        failed.textContent = "";
         status.textContent = "Saving…";
         const keep = () => doc.querySelectorAll('form[name="customize"] input[name^="USE_FULL_WIDTH"]').forEach((radio) => {
             radio.checked = radio.value === (on ? "Yes" : "No");
@@ -166,8 +170,8 @@ export function wireWidth(group, context) {
             }
             console.warn("[fuad] couldn't save Full width:", error);
             show(!on);
-            status.classList.add("fuad-looks-failed");
-            status.textContent = error.status === 429 ? "Server is busy. Try again in a few seconds."
+            status.textContent = "";
+            failed.textContent = error.status === 429 ? "Server is busy. Try again in a few seconds."
                 : error.noForm ? "Couldn’t open the display settings. Reload and try again." : "Couldn’t save Full width. Try again.";
         } finally {
             input.disabled = false;

@@ -25,6 +25,9 @@ export const oneLineTimes = (text) => String(text).replace(/\b(\d{1,2}:\d{2}) ([
 
 // a contract's length: "1 yr", "3 yrs"
 export const yearsText = (years) => `${years} yr${years === 1 ? "" : "s"}`;
+// a rostered player's years as every view writes them: "2 yrs", the commissioner's "RFA" (no salary
+// shown), or "length due" (draft day or an add's hour; lib/league.js markContracts)
+export const contractYears = (player) => (player.years > 0 ? yearsText(player.years) : player.lengthDue ? "length due" : "RFA");
 
 // "Thu Oct 8"
 export const dayText = (seconds) => new Date(seconds * 1000).toLocaleDateString("en-US", {weekday: "short", month: "short", day: "numeric", timeZone: TIME_ZONE}).replace(",", "");

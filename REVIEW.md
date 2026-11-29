@@ -24,8 +24,8 @@ from AGENTS.md.
   interface for forks and test leagues, documented in docs/settings.md. Keys and their meanings stay
   stable; a change that would break an existing league's settings needs a new key or a new version.
 - Daily job: repository variables in UPPER_SNAKE; a chore writes only on `apply`. A flag fails the
-  run and says what to do by hand. A flag that hands work back names MFL's own page for it, not one
-  of the site's tabs.
+  run and says what to do by hand, sending the commissioner to MFL rather than to one of the site's
+  tabs.
 - MFL pastes: the whole file from master, tab messages first, header last.
 - Dev CLI: Python argparse tools run through uv; `--built`, `--base`, `--ref`, and `--only` as a
   comma list.
@@ -65,7 +65,9 @@ from AGENTS.md.
 ## Complexity budget
 - Defending against outside change at MFL (readers that return null, shape checks, saved pages,
   fallbacks) is accepted cost.
-- A settings mode for another league is welcome, with tests for each mode. It stays in lib/ where
+- A settings mode for another league is welcome, with tests for each mode, run under it through
+  `tests/fixtures/settings.mjs` (`withSettings` for what's read when called, `underSettings` for
+  what lib/ fixes on import). It stays in lib/ where
   it can, so ui/ reads computed results rather than branching on the mode.
 - The old-device minimum (ES2020, one bundled file) is a fixed constraint.
 - New runtime dependencies are rare (today jsdom and sharp).
@@ -101,8 +103,9 @@ from AGENTS.md.
   changes; screens, phases, speed and skins are run by hand.
 - TZ pinned, no network, no skipped tests.
 - The highest-risk code is the job's writes to MFL. Each condition that decides a write has a test
-  that fails without it, and each deadline or limit that decides one is tested at its edge. The
-  per-run caps are exempt: a slip there only makes the job refuse to write.
+  that fails without it, and each deadline or limit that decides one is tested on each side of it,
+  not necessarily at the exact second. The per-run caps are exempt: a slip there only makes the job
+  refuse to write.
 - Each outside service the job uses has a test for it being unreachable.
 
 ## Documentation
@@ -117,6 +120,12 @@ from AGENTS.md.
   Comments give the why only.
 
 ## Accepted decisions
+- Reviews report real problems: something that breaks, writes wrong data, misleads a member or the
+  commissioner into a wrong action, or costs real time. The wording of the job's flags and messages
+  (whether one names MFL's exact page) and a doc sentence that is imprecise without leading anyone
+  into a wrong change or action aren't findings. Dismisses the flags in jobs/backup-starters.mjs
+  (lineup not set), jobs/drop-penalties.mjs (unpriced drops) and jobs/payouts.mjs (the per-run cap)
+  naming no page, and docs/design.md's sentence on which lib/ files hold the rules.
 - Settings modes for leagues not listed in settings.json (forks, test leagues) are accepted, each
   covered by tests, while supporting forks is a goal. Dismisses the complexity finding on
   `playoffs.rounds`, `allPlayTop`/`placeAmounts`, `rookieScale.firstPickFromRank` and
@@ -139,8 +148,11 @@ from AGENTS.md.
 - The morning check (jobs/mfl-check.mjs) loads the version's ui/ readers, so it catches an MFL
   change to a page or feed before a member meets it, judged by the same code members' browsers run.
   (design.md: Outside change)
-- A write to MFL is made once per run, never retried: a write that timed out may have landed, so
-  the next run re-reads MFL and does only what's still due. A failed write waits for that run.
+- An import to MFL is sent once per run, never retried: one that timed out may have landed, so the
+  next run re-reads MFL and does only what's still due. A failed import waits for that run. A
+  commissioner's form (Submit Lineup, Recalculate Standings) that MFL turns away is asked again
+  after a wait, as a form posted twice comes to the same (jobs/mfl-session.mjs `REFUSAL_WAITS_MS`);
+  a form whose repeat would do harm passes `waits: []`, as the import does.
 - The Moves fallback line keeps its own wording ("Error loading cap and roster data. Rule checks are
   disabled; …", Reload Page): a warning that the rule checks are off, louder on purpose than v2's
   routine failures. (site/v2/ui/moves.js: `FALLBACK_TEXT`; the commissioner's wording)

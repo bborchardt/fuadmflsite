@@ -234,7 +234,7 @@ export function installPopup({context, franchiseId, teamHref}) {
                 ${member ? `<button type="button" class="fuad-watch" aria-pressed="false" aria-label="Watch" hidden>${STAR}</button>` : ""}
                 <button type="button" class="fuad-close" data-close aria-label="Close">${CLOSE_ICON}</button>
             </div>
-            <p class="fuad-meta fuad-watch-note" role="status"></p>
+            <p class="fuad-meta fuad-watch-note" role="alert"></p>
             <div class="fuad-popup-body"></div>
         </section>`;
         const close = openDialog(layer, {opener, history: true});

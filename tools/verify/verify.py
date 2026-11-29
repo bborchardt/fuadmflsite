@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Check a version of the league code against the live league site, in a real browser.
 
-    uv run --no-project --with playwright python tools/verify/verify.py compare [--local v2]
-    uv run --no-project --with playwright python tools/verify/verify.py phases  [--local v2]
+    uv run --no-project --with playwright python tools/verify/verify.py compare [--local v1]
+    uv run --no-project --with playwright python tools/verify/verify.py phases  [--local v1]
 
 compare  Renders the live league home page twice: as published, and with the version the
          header message loads replaced by files from this working copy (site/<local>/,
@@ -11,8 +11,8 @@ compare  Renders the live league home page twice: as published, and with the ver
          as commissioner, Links) and reports differences, JavaScript errors and load times.
          Before a release that should look the same, expect "no differences". For a version
          that changes the page on purpose, read the differences as a review list. These are
-         v1's areas: v2 draws none of them (its screens are checked by screens.py), so neither
-         command finishes with --local v2.
+         v1's areas: v2 draws none of them (its screens are checked by screens.py), so both
+         commands refuse any version but v1, the header's included.
 
 phases   Renders the working copy with the browser clock set to dates in each franchise
          salary phase (before week 1, live, after the deadline) plus a season whose NFL
@@ -72,6 +72,13 @@ def header_version(html):
     return match.group(1)
 
 
+def v1_only(local):
+    """Stops before a run that couldn't finish: only v1 draws the areas these commands read."""
+    if local != "v1":
+        sys.exit(f"{local} draws none of v1's areas, so neither command finishes with it: use --local v1, "
+                 "and screens.py for v2's screens.")
+
+
 def serve_local(local):
     """Route handler: answer requests for the header's version with files from site/<local>/."""
     def handle(route):
@@ -125,6 +132,7 @@ def compare(args):
         version = header_version(probe.content())
         probe.close()
         local = args.local or version
+        v1_only(local)
         print(f"Comparing the published {version} with the working copy's site/{local}/ on {url}\n")
         differences = 0
         for grouped in (False, True):
@@ -164,6 +172,7 @@ def phases(args):
         version = header_version(probe.content())
         probe.close()
         local = args.local or version
+        v1_only(local)
         print(f"Franchise phases for site/{local}/ on {url}\n")
         for name, when, no_schedule in cases:
             clock = datetime.datetime.fromisoformat(when)
@@ -181,10 +190,12 @@ def phases(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=["compare", "phases"])
-    parser.add_argument("--local", help="version folder in this working copy to test, e.g. v2 (default: the header's version)")
+    parser.add_argument("--local", help="version folder in this working copy to test: v1, the only one these areas are in (default: the header's version)")
     parser.add_argument("--season", default=str(datetime.date.today().year), help="league season in the URL")
     parser.add_argument("--league", default="48571")
     args = parser.parse_args()
+    if args.local:
+        v1_only(args.local)
     {"compare": compare, "phases": phases}[args.command](args)
 
 

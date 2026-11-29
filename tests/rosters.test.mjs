@@ -10,8 +10,9 @@ import leagueSettings from "../site/v2/lib/settings.js";
 import {playoffPicture, standings} from "../site/v2/ui/league-model.js";
 import {
     boardPicksOf, boardSummary, byeWeeks, draftBoard, draftOrder, drafted, filterPlayers, penaltiesOf, pickNumbers, picksOf, picksSummary, playerPool,
-    contractYears, playoffFinish, pointsById, scalePicks, scaleRange, scaleText, sortPlayers, teamSheets
+    playoffFinish, pointsById, scalePicks, scaleRange, scaleText, sortPlayers, teamSheets
 } from "../site/v2/ui/rosters-model.js";
+import {contractYears} from "../site/v2/ui/format.js";
 
 const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8"));
 

@@ -6,19 +6,13 @@
 import settings from "./settings.js";
 import {asArray, numberOf} from "./mfl.js";
 
-export const WEEKLY_PRIZE = settings.payouts.weeklyHighScore;
-// a league has one of each pair (lib/settings.js EITHER)
-export const ALL_PLAY_RATE = settings.payouts.allPlayPerGameOver500 || 0;
-export const ALL_PLAY_TOP = settings.payouts.allPlayTop || [];
-export const PRIZE_SHARES = settings.payouts.places || null;
-export const PLACE_AMOUNTS = settings.payouts.placeAmounts || null;
-export const PLACE_COUNT = (PLACE_AMOUNTS || PRIZE_SHARES).length;
-export const DIVISION_PRIZE = settings.payouts.divisionWinner || 0;
-// the same, as the settings are when asked (tests change them)
-const now = () => {
+// The payouts as the settings are when asked: a mode's tests change them (tests/fixtures/settings.mjs),
+// so nothing here is fixed on import. A league has one of each pair (lib/settings.js EITHER).
+export const payoutSettings = () => {
     const {weeklyHighScore, allPlayPerGameOver500 = 0, allPlayTop = [], places = null, placeAmounts = null, divisionWinner = 0} = settings.payouts;
     return {weekly: weeklyHighScore, rate: allPlayPerGameOver500, top: allPlayTop, shares: places, amounts: placeAmounts, count: (placeAmounts || places).length, division: divisionWinner};
 };
+const now = payoutSettings;
 
 // to the cent, as MFL keeps salaries ($0.01 for a player whose contract has run out)
 export const cents = (amount) => Math.round(amount * 100) / 100;

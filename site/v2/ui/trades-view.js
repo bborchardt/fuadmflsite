@@ -15,12 +15,11 @@ import {esc} from "./html.js";
 import {placeholders} from "./panel.js";
 import {alertLine, capTone, doneLine} from "./moves.js";
 import {teamState} from "./moves-model.js";
-import {contractYears} from "./rosters-model.js";
 import {
     assetList, assetView, bidsAfter, blockReason, zoneParts, expiresText, expiryChoices, kickoffText, lockedText, offersOf, pickGroups, pickedSummary,
     rosterNotices, throughGames, tradeEffect
 } from "./trades-model.js";
-import {money, dayText, whenText} from "./format.js";
+import {contractYears, dayText, money, whenText} from "./format.js";
 
 const BACK = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>';
 
