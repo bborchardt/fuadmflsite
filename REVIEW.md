@@ -24,8 +24,8 @@ from AGENTS.md.
   interface for forks and test leagues, documented in docs/settings.md. Keys and their meanings stay
   stable; a change that would break an existing league's settings needs a new key or a new version.
 - Daily job: repository variables in UPPER_SNAKE; a chore writes only on `apply`. A flag fails the
-  run and says what to do by hand. A flag that hands work back names MFL's own page for it, not one
-  of the site's tabs.
+  run and says what to do by hand, sending the commissioner to MFL rather than to one of the site's
+  tabs.
 - MFL pastes: the whole file from master, tab messages first, header last.
 - Dev CLI: Python argparse tools run through uv; `--built`, `--base`, `--ref`, and `--only` as a
   comma list.
@@ -120,6 +120,12 @@ from AGENTS.md.
   Comments give the why only.
 
 ## Accepted decisions
+- Reviews report real problems: something that breaks, writes wrong data, misleads a member or the
+  commissioner into a wrong action, or costs real time. The wording of the job's flags and messages
+  (whether one names MFL's exact page) and a doc sentence that is imprecise without leading anyone
+  into a wrong change or action aren't findings. Dismisses the flags in jobs/backup-starters.mjs
+  (lineup not set), jobs/drop-penalties.mjs (unpriced drops) and jobs/payouts.mjs (the per-run cap)
+  naming no page, and docs/design.md's sentence on which lib/ files hold the rules.
 - Settings modes for leagues not listed in settings.json (forks, test leagues) are accepted, each
   covered by tests, while supporting forks is a goal. Dismisses the complexity finding on
   `playoffs.rounds`, `allPlayTop`/`placeAmounts`, `rookieScale.firstPickFromRank` and

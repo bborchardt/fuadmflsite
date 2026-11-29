@@ -20,8 +20,11 @@ docs/design.md and docs/mfl.md explain why things are as they are; MFL behaves i
   newer than the minimum may only add to a page that works without it (`@supports`, a feature check),
   with a lint disable comment saying why; the lint (ESLint's compat, stylelint) finds most, not all.
 - Every change is checked as Devices says for its kind, the hand checks included: CI's checks don't
-  draw as an old Safari does, nor see whether a page looks good. Say in the pull request which hand
-  checks were done, or why none applied.
+  draw as an old Safari does, nor see whether a page looks good. Run those checks yourself (the
+  harnesses in tools/verify, screenshots before and after) and show the commissioner the screenshots
+  where a person has to look, rather than handing them a manual check. Ask them only for what you
+  can't do (a real device, MFL's live commissioner pages), and say why. Say in the pull request
+  which checks were done, or why none applied.
 - Members' browsers keep what v2 loaded across deploys (`site/v2/ui/store.js`). A panel's saved copy
   that its render throws on is loaded afresh, but a `cached()` value is used as found until it
   expires (a year for a bid run): a change to the shape one holds changes its key too, which

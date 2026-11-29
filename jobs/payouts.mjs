@@ -71,7 +71,7 @@ export async function run(ctx, {built}, backupsOpenFrom) {
     }
     const {records, problem} = missingPayouts({accounting, weeklyResults, lastRegularWeek: lastRegular, endWeek, finalWeek, places, placesProblem, divisions, standingsOrder});
     if (problem) {
-        needsAttention(`Payouts: the places can't be recorded: ${problem}. Record them on MFL's Accounting Report page.`);
+        needsAttention(`Payouts: the places can't be recorded: ${problem}. Record them on MFL's Edit Accounting Records page.`);
     }
     if (!records.length) {
         log("No payouts to record.");

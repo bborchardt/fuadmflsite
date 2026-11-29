@@ -200,8 +200,8 @@ Items marked *(to do)* are the plan, not yet built.
   - before a version becomes the header's, and after any header change: the screens in the oldest
     Safari members' reports show, in Xcode's simulator (served by the screen harness *(to do)*), or on
     an iPhone that old
-  - a visible change: `screens.py compare` and `layout.py --shots`, read by a person, since a check
-    sees broken, not ugly
+  - a visible change: `screens.py compare` and `layout.py --shots`, since a check sees broken, not
+    ugly: run by whoever makes the change, the screenshots before and after shown to the commissioner
   - a change to the app's manifest or launch: installing it on Android, in the Android SDK's emulator
     with a Google Play image and a Google account (`adb` reaches Chrome's DevTools for
     `Page.getInstallabilityErrors`), and on an iPhone

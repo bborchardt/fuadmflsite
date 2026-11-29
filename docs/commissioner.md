@@ -110,7 +110,7 @@ gets it recorded twice.
 
 - **A flag:** anything it can't decide, or a rule problem, fails the run on purpose, so GitHub emails
   you. Open the run from the email: its summary lists what it did and what needs you. Then fix it in
-  MFL by hand, on the page the flag names. The summary's last line is how many requests the run sent
+  MFL by hand. The summary's last line is how many requests the run sent
   MFL: a count that grows from one day to the next means a chore reads more than it did.
 - **Run it now:** Actions › Daily chores › Run workflow, unticking **Dry run**. Left ticked, it only
   reports what it would do, on the run's summary page, and can try another league or settings: fill

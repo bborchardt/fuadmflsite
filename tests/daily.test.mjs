@@ -544,7 +544,7 @@ test("payouts: all-play and the places once the championship week is final, or a
     const noPot = run({scenario: {exports: {...exports, accounting: weeklyPaid}}, env: LOGIN, now: after});
     assert.equal(noPot.status, 1);
     assert.deepEqual(payoutEntries(noPot), [
-        "Payouts: the places can't be recorded: the accounting has no league-wide entries, so there's no pot to split. Record them on MFL's Accounting Report page.",
+        "Payouts: the places can't be recorded: the accounting has no league-wide entries, so there's no pot to split. Record them on MFL's Edit Accounting Records page.",
         "PAYOUTS isn't \"apply\": would record \"All-play (9-4-1)\" $3.75 to Alpha."
     ]);
 });
