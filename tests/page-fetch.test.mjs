@@ -12,6 +12,7 @@ test("exports that rarely change are kept for a day or an hour; what a move chan
     assert.equal(keepFor(api("nflSchedule", "&W=6"), options()), 24 * 60 * MINUTE);
     assert.equal(keepFor(league("league"), options()), 24 * 60 * MINUTE);
     assert.equal(keepFor(league("calendar"), options()), 24 * 60 * MINUTE);
+    assert.equal(keepFor(league("schedule"), options()), 24 * 60 * MINUTE);
     assert.equal(keepFor(league("weeklyResults"), options()), 60 * MINUTE);
     for (const type of ["rosters", "transactions", "salaryAdjustments", "freeAgents", "pendingWaivers", "pendingTrades", "messageBoard"]) {
         assert.equal(keepFor(league(type), options()), 2 * MINUTE, type);

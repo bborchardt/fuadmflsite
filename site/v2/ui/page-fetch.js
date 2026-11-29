@@ -39,6 +39,8 @@ export function keepFor(url, {liveWeek, gameDay}) {
         case "nflSchedule":
         case "league":
         case "calendar":
+        // the season's matchups, which Scores waits on before it draws
+        case "schedule":
             return DAY;
         // for display only: Moves' checks ask MFL fresh, and a move made in v2 clears them (`forget`)
         case "rosters":
