@@ -28,14 +28,17 @@ const now = () => Math.floor(Date.now() / 1000);
 const stop = (text) => (/[.!?]$/.test(text) ? text : `${text}.`);
 
 // The week's games and the deadline, from the NFL schedule (kept a day): the kickoffs of this week
-// and next, each NFL team's this week, and the deadline's kickoff
-async function loadGames(context, calendar) {
+// and next, each NFL team's this week, and the deadline's kickoff. Asked for with the moves' data,
+// which none of it needs: the calendar, for the deadline's week, is the read Moves makes (pageFetch
+// shares it).
+async function loadGames(context) {
     const week = Number(window.liveScoringWeek) || 0;
     const schedule = (w) => fetchExport(exportUrl(API_BASE, context.season, "nflSchedule", {W: w}), "nflSchedule", {fetchImpl: pageFetch, check: strict}).catch(unlessChanged(null));
+    const calendar = fetchExport(exportUrl(window.location.origin, context.season, "calendar", {L: context.leagueId}), "calendar", {fetchImpl: pageFetch, check: strict}).catch(unlessChanged(null));
     const [thisWeek, nextWeek, deadline] = await Promise.all([
         week ? schedule(week) : null,
         week ? schedule(week + 1) : null,
-        kickoffAt(context.season, deadlineWeek(calendar, TRADE_DEADLINE_WEEK)).catch(() => null)
+        calendar.then((found) => kickoffAt(context.season, deadlineWeek(found, TRADE_DEADLINE_WEEK))).catch(() => null)
     ]);
     const teams = teamKickoffs(thisWeek);
     return {teams, all: [...teams.values(), ...teamKickoffs(nextWeek).values()], deadline};
@@ -461,13 +464,17 @@ export async function drawTrades({context, franchiseId, addHref, teamHref}) {
     async function load() {
         render();
         try {
+            const games = loadGames(context);
+            // a schedule MFL changed fails the load as below, once the data is in; if the data fails
+            // first, that's the failure shown
+            games.catch(() => {});
             const data = await loadData(context, franchiseId, {more: ["pendingTrades"]});
             if (!data.league.franchises.get(franchiseId) || (proposal && !data.league.franchises.get(proposal.partner))) {
                 throw new Error("the teams aren't in the rosters");
             }
             // the screens read both, so neither is kept until both are in: a redraw meanwhile (Back,
             // a phone turned) still shows the placeholder
-            state.games = await loadGames(context, data.calendar);
+            state.games = await games;
             state.data = data;
         } catch (error) {
             loadFailed("Trades", error, body, standAside);
