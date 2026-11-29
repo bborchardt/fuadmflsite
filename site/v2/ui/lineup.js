@@ -67,6 +67,10 @@ function backupCell(player, state) {
         ? `<button type="button" class="fuad-backup" data-backup="${esc(player.id)}" aria-haspopup="dialog" aria-label="Backup for ${esc(player.name)}">+ Backup</button>` : "";
 }
 
+// the desktop table's Backup column, there from the first draw while the backups are read
+// (`backupsReading`), so the columns don't move when they come
+const backupColumn = (state) => Boolean(state.backups || state.backupsReading);
+
 // whose backup a bench player is
 function backupTag(player, state) {
     const {backups} = state;
@@ -115,7 +119,7 @@ function deskRow(player, state) {
     return `<div class="fuad-lineup-line${starting ? " fuad-lineup-starting" : ""}" role="row">
         <span role="cell"><button type="button" class="fuad-check" data-toggle="${esc(player.id)}" aria-pressed="${starting}" aria-label="Start ${esc(player.name)}"${player.locked || pairLocked(player, state) ? " disabled" : ""}>${CHECK}</button></span>
         <span role="cell" class="fuad-lineup-name"><button type="button" class="fuad-name" data-player="${esc(player.id)}">${esc(player.name)}</button>${tag(player)}${backupTag(player, state)}</span>
-        ${state.backups ? `<span role="cell" class="fuad-lineup-backup">${backupCell(player, state)}</span>` : ""}
+        ${backupColumn(state) ? `<span role="cell" class="fuad-lineup-backup">${backupCell(player, state)}</span>` : ""}
         <span role="cell" class="fuad-num fuad-lineup-projected${projMuted(player, state) ? " fuad-muted" : ""}">${esc(projText(player, state))}</span>
         <span role="cell" class="fuad-mid fuad-muted">${esc(player.nfl)}</span>
         <span role="cell" class="fuad-muted">${esc(player.onBye ? "Bye week" : oppText(player, state))}</span>
@@ -177,8 +181,8 @@ function draw(mount, state) {
         ${byPos.map((group) => `<div class="fuad-band">${group.head}</div>${group.players.map((player) => phoneRow(player, state)).join("")}`).join("")}
     </section>
     <section class="fuad-panel fuad-lineup-table" aria-label="Your roster">
-        <div class="fuad-table-scroll"><div class="fuad-lineup-grid${state.backups ? " fuad-lineup-grid-backups" : ""}" role="table" aria-label="Your roster">
-            <div class="fuad-lineup-line fuad-lineup-columns" role="row"><span role="columnheader">Start</span><span role="columnheader">Player</span>${state.backups ? '<span role="columnheader">Backup</span>' : ""}<span role="columnheader" class="fuad-num">Proj</span><span role="columnheader" class="fuad-mid">NFL</span><span role="columnheader">Opponent</span><span role="columnheader" class="fuad-num">Opp rank</span><span role="columnheader" class="fuad-num">YTD</span><span role="columnheader" class="fuad-num">Avg</span></div>
+        <div class="fuad-table-scroll"><div class="fuad-lineup-grid${backupColumn(state) ? " fuad-lineup-grid-backups" : ""}" role="table" aria-label="Your roster">
+            <div class="fuad-lineup-line fuad-lineup-columns" role="row"><span role="columnheader">Start</span><span role="columnheader">Player</span>${backupColumn(state) ? '<span role="columnheader">Backup</span>' : ""}<span role="columnheader" class="fuad-num">Proj</span><span role="columnheader" class="fuad-mid">NFL</span><span role="columnheader">Opponent</span><span role="columnheader" class="fuad-num">Opp rank</span><span role="columnheader" class="fuad-num">YTD</span><span role="columnheader" class="fuad-num">Avg</span></div>
             ${byPos.map((group) => `<div class="fuad-lineup-band" role="row"><span role="cell" class="fuad-band">${group.head}</span></div>${group.players.map((player) => deskRow(player, state)).join("")}`).join("")}
         </div></div>
     </section>
@@ -346,7 +350,7 @@ export async function drawLineup({context, franchiseId, irHref, addHref}) {
     projected(page);
     // `stale`: a save went but couldn't be checked, so the form underneath may be out of date;
     // `backups`: the week's pairs once read, with the backups setting on (lineup-backups.js)
-    const state = {page, projecting: true, on: startersOf(page), base: startersOf(page), irHref, addHref, report: null, saved: false, saving: false, stale: false, error: "",
+    const state = {page, projecting: true, backupsReading: Boolean(settings.backupStarters), on: startersOf(page), base: startersOf(page), irHref, addHref, report: null, saved: false, saving: false, stale: false, error: "",
         backups: null, backupError: "", kickoffs: null};
     const render = () => {
         const focused = document.activeElement && mount.contains(document.activeElement) ? document.activeElement : null;
@@ -617,8 +621,12 @@ export async function drawLineup({context, franchiseId, irHref, addHref}) {
 
     if (settings.backupStarters) {
         // a read cut off is tried once more before saying so (ui/panel.js retryCutOff)
-        retryCutOff(loadBackups, {what: "backups"}).then(render, (error) => {
+        retryCutOff(loadBackups, {what: "backups"}).then(() => {
+            state.backupsReading = false;
+            render();
+        }, (error) => {
             console.error("[fuad] couldn't read the backups:", error);
+            state.backupsReading = false;
             state.backupError = "Backups couldn’t be read. Reload the page to try again.";
             render();
         });
