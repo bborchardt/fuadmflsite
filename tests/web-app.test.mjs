@@ -329,7 +329,7 @@ test("an iPhone's Safari shows the step, as Safari can't start it; nothing in th
     safari.button.click();
     assert.equal(safari.step.hidden, false);
     assert.equal(safari.button.getAttribute("aria-expanded"), "true");
-    assert.deepEqual([...safari.step.children].map((step) => step.textContent.replace(/\s+/g, " ").trim()), ["Tap Share in Safari. On iOS 26 it’s in the ••• menu.", "Tap Add to Home Screen, then Add."]);
+    assert.deepEqual([...safari.step.children].map((step) => step.textContent.replace(/\s+/g, " ").trim()), ["Tap Share in Safari. If you don’t see it, it’s in the ••• menu.", "Tap Add to Home Screen, then Add."]);
     safari.button.click();
     assert.equal(safari.step.hidden, true);
     // Chrome's offer doesn't come on an iPhone; if one did, the step still shows

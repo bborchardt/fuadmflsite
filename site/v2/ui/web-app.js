@@ -90,7 +90,7 @@ export function installMarkup() {
         <div class="fuad-install" hidden>
             <button type="button" class="fuad-button fuad-button-quiet" aria-expanded="false">Install app</button>
             <ol class="fuad-install-steps" hidden>
-                <li>Tap Share ${SHARE_ICON} in Safari. On iOS&nbsp;26 it’s in the ••• menu.</li>
+                <li>Tap Share ${SHARE_ICON} in Safari. If you don’t see it, it’s in the ••• menu.</li>
                 <li>Tap <strong>Add to Home Screen</strong>, then <strong>Add</strong>.</li>
             </ol>
         </div>`;
