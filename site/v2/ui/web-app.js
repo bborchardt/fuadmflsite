@@ -89,18 +89,21 @@ export function installMarkup() {
     return `
         <div class="fuad-install" hidden>
             <button type="button" class="fuad-button fuad-button-quiet" aria-expanded="false">Install app</button>
-            <p class="fuad-sheet-note fuad-muted" hidden>Tap Share ${SHARE_ICON}, then Add to Home Screen.</p>
+            <ol class="fuad-install-steps" hidden>
+                <li>Tap Share ${SHARE_ICON} in Safari. On iOS&nbsp;26 it’s in the ••• menu.</li>
+                <li>Tap <strong>Add to Home Screen</strong>, then <strong>Add</strong>.</li>
+            </ol>
         </div>`;
 }
 
-const SHARE_ICON = '<svg class="fuad-share-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="(the square with an arrow)"><path d="M12 3v12M8 7l4-4 4 4"></path><path d="M8 11H6a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-2"></path></svg>';
+const SHARE_ICON = '<svg class="fuad-share-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="(the square with an arrow)"><path d="M12 3v12M8 7l4-4 4 4"></path><path d="M8 11H6a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-2"></path></svg>';
 
 export function wireInstall(block, browser = globalThis) {
     if (!block) {
         return;
     }
     const button = block.querySelector("button");
-    const step = block.querySelector("p");
+    const step = block.querySelector("ol");
     // only iOS has navigator.standalone: false in the browser, true in the app
     if (browser.navigator && browser.navigator.standalone === false) {
         block.hidden = false;

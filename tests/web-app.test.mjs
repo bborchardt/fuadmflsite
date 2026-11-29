@@ -295,7 +295,7 @@ function installBlock(navigator) {
     doc.body.innerHTML = installMarkup();
     const block = doc.querySelector(".fuad-install");
     wireInstall(block, browser);
-    return {block, button: block.querySelector("button"), step: block.querySelector("p"), browser};
+    return {block, button: block.querySelector("button"), step: block.querySelector("ol"), browser};
 }
 const CHROME = {userAgent: "Mozilla/5.0 (Linux; Android 10; K) Chrome/133.0.0.0 Mobile Safari/537.36"};
 
@@ -329,7 +329,7 @@ test("an iPhone's Safari shows the step, as Safari can't start it; nothing in th
     safari.button.click();
     assert.equal(safari.step.hidden, false);
     assert.equal(safari.button.getAttribute("aria-expanded"), "true");
-    assert.match(safari.step.textContent, /^Tap Share\s*, then Add to Home Screen\.$/);
+    assert.deepEqual([...safari.step.children].map((step) => step.textContent.replace(/\s+/g, " ").trim()), ["Tap Share in Safari. On iOS\u00a026 it’s in the ••• menu.", "Tap Add to Home Screen, then Add."]);
     safari.button.click();
     assert.equal(safari.step.hidden, true);
     // Chrome's offer doesn't come on an iPhone; if one did, the step still shows
