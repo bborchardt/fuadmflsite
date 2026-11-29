@@ -192,8 +192,9 @@ SCREENS["trades-offer-gone"] = (SCREENS["trades-offer"][0], {**SCREENS["trades-o
 for _name in ["lineup", "lineup-locked", "lineup-backups"]:
     SEEDS[f"{_name}-here"] = SEEDS[_name]
 # Drop and IR on the home page (`#moves-drop`, `#moves-ir`), drawn from MFL's page fetched there: each
-# move as on MFL's page, its outcome read afresh rather than reloaded (so no planted -done line)
-for _name in [name for name in list(SCREENS) if name.split("-")[0] in ("drop", "ir") and not name.endswith("-done")]:
+# move as on MFL's page, its outcome read afresh rather than reloaded (so no planted -done line). Not
+# -fallback: on the home page checks that can't load go to MFL's page, which drop- and ir-fallback are
+for _name in [name for name in list(SCREENS) if name.split("-")[0] in ("drop", "ir") and not name.endswith(("-done", "-fallback"))]:
     SCREENS[f"{_name}-here"] = (f"/2026/home/{LEAGUE}#moves-{_name.split('-')[0]}", SCREENS[_name][1])
     if _name in SEEDS:
         SEEDS[f"{_name}-here"] = SEEDS[_name]
