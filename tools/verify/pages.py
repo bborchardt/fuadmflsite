@@ -97,7 +97,7 @@ class Captured(harness.Mfl):
     def __init__(self, site, pages):
         super().__init__(site, {})
         # v2 as the main version, as it will be for everyone
-        self.pages = {url: html.replace('var MAIN = "v1"', 'var MAIN = "v2"') for url, html in pages.items()}
+        self.pages = {url: harness.as_main(html) for url, html in pages.items()}
 
     def handle(self, route):
         request = route.request

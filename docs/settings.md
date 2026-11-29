@@ -15,9 +15,9 @@ franchises its own.
 ## Test leagues
 
 A league that isn't listed is a test league. It runs without a change to the code: its commissioner
-pastes the site's header running v2, as its `MAIN` or a beta its members join (v1 has no settings), and
-it has the defaults, with the wordmark "MFL". One line in its header, above the `<!-- the beta offer` comment, changes any
-setting:
+pastes the site's header running v2, as its `default` or a beta its members join (v1 has no settings),
+and it has the defaults, with the wordmark "MFL". One line in its header, after the script that sets
+the versions at its top, changes any setting:
 
 ```html
 <script>window.fuadSettings = {extends: "48571", wordmark: "FUAD CLONE", salaryCap: 250};</script>
@@ -125,8 +125,8 @@ How many bid groups a team can have is MFL's ("Maximum Number of Conditional Bli
 Not in the file either:
 
 - The GitHub Pages address is where the site is published, from the repository's name.
-- MFL's header message loads the site: its `BASE` is that Pages address and its `MAIN` the version
-  every page runs.
+- MFL's header message loads the site: its `BASE` is that Pages address and its `default` the
+  version every page runs.
 - The daily job's league is the repository variables `MFL_LEAGUE_ID` (the number in the league's
   pages, `L=`) and `MFL_HOST` (the start of its pages' address, as `https://www44.myfantasyleague.com`).
   Without them, or for a league not listed in the file, it stops before reading MFL.

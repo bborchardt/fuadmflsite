@@ -1,12 +1,27 @@
 <!-- FUAD league code, served from GitHub Pages. Goes in a home page message set to appear on all league pages. -->
+<script>
+    // The versions the league runs: "v1", "v2", ... Change these here, then paste the header into MFL
+    // (docs/commissioner.md: Betas and versions).
+    window.fuadVersions = {
+        default: "v1",   // what every member gets; null for MFL's own pages
+        beta: "v2",      // offered as the beta; null for none
+        older: "v1",     // what browsers older than the minimum get instead of default or beta
+                         // (Safari before iOS 14.5, Chrome before 88); null for MFL's own pages
+        // betaTeams: ["0001"],         // only these teams are offered the beta; "guest" = logged out
+        // betaFeedback: "https://...", // a board thread the beta links to for comments
+    };
+</script>
 <style>
     html.fuad-cloak { background: var(--fuad-cover, #0D1117); }
     html.fuad-cloak body { visibility: hidden; }
     html.fuad-cloak::after { content: "Loading\2026"; position: fixed; top: 40%; left: 0; right: 0; text-align: center; font: 15px -apple-system, system-ui, sans-serif; color: var(--fuad-cover-text, #8B949E); }
 </style>
-<!-- the beta offer, if any (docs/commissioner.md: Offer a beta) -->
-<script>window.fuadBeta = {version: "v2"};</script>
 <script>
+    // Nothing below changes with the versions: they're set above.
+    // the beta's offer, as v1 and v2 read it
+    window.fuadBeta = (function (versions) {
+        return versions.beta ? {version: versions.beta, teams: versions.betaTeams, feedback: versions.betaFeedback} : null;
+    })(window.fuadVersions || {});
     // Loads MAIN, or the beta a member chose straight away (not through MAIN, a second download on a
     // slow phone). A choice being made or changed (?fuadBeta=, ?fuadPreview=, a stored preview) goes
     // through MAIN, which decides (site/vN/loader.js). docs/design.md: previews and the beta.
@@ -14,10 +29,11 @@
     // own, so it can run twice on a page: the second does nothing (docs/mfl.md: Layout)
     /* exported fuadLoad */
     var fuadLoad = window.fuadLoad || (function () {
-        var MAIN = "v1";
-        // what a browser older than the minimum gets (docs/design.md: Devices), with no beta offered;
-        // null once v1 is retired: MFL's own pages, with the note
-        var OLDER = "v1";
+        var versions = window.fuadVersions || {};
+        // null, or missing: MFL's own pages, with the note
+        var MAIN = versions["default"] || null;
+        // what a browser older than the minimum gets (docs/design.md: Devices), with no beta offered
+        var OLDER = versions.older || null;
         var BASE = "https://bborchardt.github.io/fuadmflsite/";
         var root = document.documentElement;
         var stored = function (key) { try { return localStorage.getItem(key); } catch (e) { return null; } };
@@ -226,6 +242,6 @@
         }
         return {failed: failed, loaded: loaded, capable: capable};
     })();
-    // a second copy's offer line has run again, and a browser below the minimum is offered no beta
+    // a second copy has made the offer again, and a browser below the minimum is offered no beta
     if (!fuadLoad.capable) { window.fuadBeta = null; }
 </script>

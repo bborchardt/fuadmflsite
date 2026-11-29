@@ -11,8 +11,8 @@ gzipped size through one shared link. What the saved pages lack takes its typica
 Google's fonts, MFL's own styles and scripts, and the third-party scripts MFL's page loads, which are
 then refused as before. MFL's page arrives whole, so its progressive drawing isn't modeled.
 
---path   with mfl/message-header.html, the header members get: beta is a beta member (MAIN v1, the
-         beta loaded directly), direct is MAIN v2
+--path   with mfl/message-header.html, the header members get: beta is a beta member (default v1,
+         the beta loaded directly), direct is default v2
 --saved-header  the saved pages' own, older header instead: beta is it loading v1, which hands the
          page to v2; direct is it loading v2 with no cover, which no header does today
 --cache  cold: nothing cached; stale: cached more than GitHub Pages' 10 minutes, so every site file,

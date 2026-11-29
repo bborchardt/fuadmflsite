@@ -36,29 +36,33 @@ To paste one:
 
 ## Betas and versions
 
-The header's `MAIN` (in `mfl/message-header.html`) names the version everyone gets. A beta offers
-another version to some or all members; they switch to it themselves from the invitation on the
-home page (League Alerts in v1, Home in v2), and can switch back.
+The versions are set at the top of the header (`mfl/message-header.html`), in `window.fuadVersions`;
+nothing below it changes with them. Each is a version (`"v1"`, `"v2"`, …) or `null`:
+- `default` is the version everyone gets; `null` gives MFL's own pages, with a note that the league's
+  tools are unavailable.
+- `beta` is another version offered to some or all members; `null` offers none. They switch to it
+  themselves from the invitation on the home page (League Alerts in v1, Home in v2), and can switch
+  back.
+- `older` is what a browser older than the minimum (docs/design.md: Devices) gets instead of
+  `default` or `beta`; `null` gives it MFL's own pages, with the note.
 
-- **Offer a beta:** in `mfl/message-header.html`, through a pull request, put this on the line after
-  the comment `<!-- the beta offer, if any (docs/commissioner.md: Offer a beta) -->`, then paste the header:
-  ```html
-  <script>window.fuadBeta = {version: "v2", feedback: "<link to a feedback thread>", teams: ["0001"]};</script>
-  ```
-  - `feedback` links members to the board thread for comments.
-  - `teams` limits the offer to those franchise ids; `"guest"` includes visitors who aren't logged
-    in. Leave `teams` out to offer it to everyone, the commissioner (0000) included.
+Change them in a pull request, then paste the header (Pasting a change, above). A value that names no
+version gets nothing from it: a `beta` that isn't one is offered to no one, and a `default` that
+doesn't load gives every member the unavailable note.
+- **Offer a beta:** set `beta`. Two settings, commented out below it, narrow it:
+  - `betaTeams: ["0001"]` offers it only to those franchise ids; `"guest"` includes visitors who
+    aren't logged in. Without it, everyone is offered it, the commissioner (0000) included.
+  - `betaFeedback: "<link to a board thread>"` links members to the thread for comments.
   - A member left out keeps the choice they made, so you can be in the beta as your team without
     being in it as the commissioner.
-- **End a beta:** delete that line the same way, then paste the header. Members in it go back to
-  `MAIN`, with nothing for them to do.
+- **End a beta:** set `beta` to `null`. Members in it go back to the default, with nothing for them to
+  do.
 - **Try a version yourself, without offering it:** add `?fuadPreview=v2` to any league page's
   address. It lasts in your browser only, until `?fuadPreview=off`.
-- **Make a version the default:** change `MAIN` in `mfl/message-header.html` through a pull request,
-  then paste the header. Past seasons keep the version they ended on.
-- **Retire v1:** set the header's `OLDER` to `null` through a pull request, then paste the header. A
-  browser older than the minimum (docs/design.md: Devices) then gets MFL's own pages with the
-  unavailable note, instead of v1.
+- **Make a version the default:** set `default` to it, and `beta` to `null` if it was the beta. Past
+  seasons keep the version they ended on.
+- **Retire v1:** set `older` to `null`. A browser older than the minimum then gets MFL's own pages
+  with the unavailable note, instead of v1.
 - MFL's app doesn't run home page messages, so members using it see MFL's own pages, whichever version.
 
 ## The daily job
@@ -132,10 +136,10 @@ hit (docs/design.md: Devices). Its responses sheet is the record; nothing reads 
   Browser, Screen, Errors and Page, with no sign-in and no emails collected. From its ⋮ menu, Get
   pre-filled link: type each question's own name as its answer, Get link, and put the form id and
   each `entry.` number into the header's `DEVICES` and `FIELDS` through a pull request.
-- **Reading it, once a season and before a version becomes `MAIN`:** Ran says which version each team
+- **Reading it, once a season and before a version becomes the default:** Ran says which version each team
   runs, so whether the league has moved to the beta; the oldest iOS in Browser (an iPhone's reads
   `iPhone OS 15_8`) says how far back the hand checks need to go; any row with Errors is a bug to look
-  into; `-old` in Ran is a member below the minimum, getting `OLDER`. Your own browsers send rows
+  into; `-old` in Ran is a member below the minimum, getting `older`. Your own browsers send rows
   too, as 0000 or the team you Become, so loading a league page shows the wiring works.
 
 ## Each season
@@ -183,10 +187,11 @@ week 12's kickoff.
   still work." A page still hidden behind "Loading…" shows MFL's page after 30 seconds. Nothing needs
   doing on MFL. Check the "Publish site" workflow under Actions: a failed run can be re-run from its
   page ("Re-run failed jobs" deploys again what was built), and a GitHub outage clears on its own.
-- **The beta fails to load or start:** that member gets `MAIN` instead, with a bar that leads out of
-  the beta. To take the beta down for everyone at once, delete its offer line from MFL's header, then
-  from `mfl/message-header.html` through a pull request, so the next paste doesn't bring it back
-  (Betas and versions).
+- **The beta fails to load or start:** that member gets the default instead, with a bar that leads
+  out of the beta. To take the beta down for everyone at once, set `beta` to `null` in MFL's header,
+  then reload a league page and check that it loads: a slip in that block (a lost quote or comma)
+  stops every version, not only the beta. Then make the same change in `mfl/message-header.html`
+  through a pull request, so the next paste doesn't bring it back (Betas and versions).
 - **An "MFL check" flag** is one of two kinds:
   - **One ending "Nothing to do if the next run reads it":** MFL didn't give that page, feed or
     export this morning (an error, a refusal, its home page, the network). It needs nothing if the
