@@ -324,7 +324,7 @@ test("Chrome's install offer: Install app opens its dialog, and goes once Chrome
 test("an iPhone's Safari shows the step, as Safari can't start it; nothing in the app or another browser", () => {
     const safari = installBlock({standalone: false});
     assert.equal(safari.block.hidden, false);
-    assert.equal(safari.button.textContent, "Add to Home Screen");
+    assert.equal(safari.button.textContent, "Install app");
     assert.equal(safari.step.hidden, true);
     safari.button.click();
     assert.equal(safari.step.hidden, false);
@@ -334,7 +334,7 @@ test("an iPhone's Safari shows the step, as Safari can't start it; nothing in th
     assert.equal(safari.step.hidden, true);
     // Chrome's offer doesn't come on an iPhone; if one did, the step still shows
     safari.browser.listeners.beforeinstallprompt({preventDefault() {}});
-    assert.equal(safari.button.textContent, "Add to Home Screen");
+    assert.equal(safari.button.getAttribute("aria-expanded"), "false");
 
     assert.equal(installBlock({standalone: true}).block.hidden, true);
     // Firefox, or desktop Safari: no offer, no step

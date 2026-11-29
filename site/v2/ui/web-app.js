@@ -83,12 +83,12 @@ const installChanged = new Set();
 
 // The team sheet's way to the app (ui/frame.js): Install app opens Chrome's own install dialog, while
 // Chrome offers it; on an iPhone's Safari, which gives a page no way to start Add to Home Screen nor
-// says whether the app is there, Add to Home Screen shows the step. Nothing inside the app, nor in
+// says whether the app is there, it shows the step, in Safari's words. Nothing inside the app, nor in
 // another browser.
 export function installMarkup() {
     return `
         <div class="fuad-install" hidden>
-            <button type="button" class="fuad-button fuad-button-quiet" aria-expanded="false"></button>
+            <button type="button" class="fuad-button fuad-button-quiet" aria-expanded="false">Install app</button>
             <p class="fuad-sheet-note fuad-muted" hidden>Tap Share ${SHARE_ICON}, then Add to Home Screen.</p>
         </div>`;
 }
@@ -103,7 +103,6 @@ export function wireInstall(block, browser = globalThis) {
     const step = block.querySelector("p");
     // only iOS has navigator.standalone: false in the browser, true in the app
     if (browser.navigator && browser.navigator.standalone === false) {
-        button.textContent = "Add to Home Screen";
         block.hidden = false;
         button.addEventListener("click", () => {
             step.hidden = !step.hidden;
@@ -111,7 +110,6 @@ export function wireInstall(block, browser = globalThis) {
         });
         return;
     }
-    button.textContent = "Install app";
     button.removeAttribute("aria-expanded");
     const show = () => {
         block.hidden = !installOffer;
