@@ -13,7 +13,7 @@ import {playerList} from "./player-list.js";
 import {MOVES_KEPT, mflFetch, pageFetch} from "./page-fetch.js";
 import {strict, unlessChanged} from "./checked.js";
 import {reloadIfUntouched} from "./back.js";
-import {REBUILT, pageOf, routeFor, sections, teamLinks} from "./nav.js";
+import {pageOf, rebuiltFor, routeFor, sections, teamLinks} from "./nav.js";
 
 export function pageContext(location = window.location) {
     const season = (location.pathname.match(/^\/(\d{4})\//) || [])[1] || (window.year && String(window.year));
@@ -112,7 +112,7 @@ function whenShown(className) {
 // the href of a section, or of one of its views
 function viewLinks(context, franchiseId) {
     const base = `${window.location.origin}/${context.season}`;
-    const all = sections({base, leagueId: context.leagueId, franchiseId, rebuilt: REBUILT});
+    const all = sections({base, leagueId: context.leagueId, franchiseId, rebuilt: rebuiltFor(franchiseId)});
     return (section, name) => {
         const found = all.find((entry) => entry.name === section);
         return name ? found.views.find((entry) => entry.name === name).href : found.href;
@@ -254,6 +254,19 @@ export async function start({dataBase, beta = null, inBeta = null, onTrouble = (
             onTrouble();
             onDrawn();
         });
+    if (rebuiltFor(franchiseId).includes("Lineup")) {
+        whenShown("fuad-lineup-on")
+            .then(() => import("./lineup.js"))
+            .then(({drawLineupHere}) => {
+                const view = viewLinks(context, franchiseId);
+                return drawn(drawLineupHere({context, franchiseId, irHref: view("Moves", "IR"), addHref: view("Moves", "Add")}));
+            })
+            .catch((error) => {
+                console.error("[fuad] couldn't draw Lineup:", error);
+                onTrouble();
+                onDrawn();
+            });
+    }
     // the frame draws a login page itself
     whenShown("fuad-login-page-on").then(onDrawn);
     return homeShown;

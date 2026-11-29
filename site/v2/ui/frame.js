@@ -7,7 +7,7 @@ import settings, {league} from "../lib/settings.js";
 import {clean, esc, initials} from "./html.js";
 import {testLeagueNote} from "./test-league.js";
 import {sectionTapped} from "./kept.js";
-import {REBUILT, leavesPage, locate, ownHref, pageOf, sections, teamLinks} from "./nav.js";
+import {leavesPage, locate, ownHref, pageOf, rebuiltFor, sections, teamLinks} from "./nav.js";
 import {loadContext} from "./context.js";
 import {openDialog} from "./dialog.js";
 import {installPopup} from "./popup.js";
@@ -149,7 +149,7 @@ export function drawFrame({context, watchBack = () => {}}) {
     const base = `${window.location.origin}/${season}`;
     const franchiseId = window.franchise_id || null;
     const member = Boolean(franchiseId && franchiseId !== "0000");
-    const all = sections({base, leagueId, franchiseId, rebuilt: REBUILT});
+    const all = sections({base, leagueId, franchiseId, rebuilt: rebuiltFor(franchiseId)});
     const database = window.franchiseDatabase || {};
     const team = franchiseId && database[`fid_${franchiseId}`] ? database[`fid_${franchiseId}`] : null;
     const logout = mflLink((a) => /^log\s*out$/i.test(clean(a.textContent)));
@@ -190,6 +190,10 @@ export function drawFrame({context, watchBack = () => {}}) {
         document.documentElement.classList.toggle("fuad-home-on", page.path === "home" && current === "Home");
         document.documentElement.classList.toggle("fuad-league-on", page.path === "home" && Boolean(page.hash) && current === "League");
         document.documentElement.classList.toggle("fuad-rosters-on", page.path === "home" && Boolean(page.hash) && current === "Rosters" && !gated);
+        // Lineup's own page sets its class itself (routes.js)
+        if (page.path === "home") {
+            document.documentElement.classList.toggle("fuad-lineup-on", Boolean(page.hash) && current === "Lineup" && !gated);
+        }
         loginPage(gated, `${base}/login?L=${encodeURIComponent(leagueId)}`);
         const sectionLinks = all.map((section) => `<a href="${esc(section.href)}"${section.name === current ? ' aria-current="page"' : ""}>${icon(section.name)}<span>${esc(section.name)}</span></a>`).join("");
         root.querySelectorAll(".fuad-sections").forEach((nav) => {

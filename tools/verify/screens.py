@@ -110,6 +110,12 @@ SCREENS = {
     # Sunday 10 a.m. CT, then 12:10 p.m., the pair locked at 11:55
     "lineup-backups": (f"/2026/lineup?L={LEAGUE}", {"settings": BACKUPS_ON, "now": "2026-10-18T15:00:00Z"}),
     "lineup-backups-locked": (f"/2026/lineup?L={LEAGUE}", {"settings": BACKUPS_ON, "now": "2026-10-18T17:10:00Z"}),
+    # the same four on the home page (`#lineup`), drawn from MFL's lineup page fetched there, with the
+    # switch that turns it on (nav.js rebuiltFor) in the address
+    **{f"{name}-here": (f"/2026/home/{LEAGUE}?fuadInPage=on#lineup", swaps) for name, swaps in [
+        ("lineup", {}), ("lineup-locked", {"page:lineup": "lineup-locked.html", "now": "2026-10-18T16:33:38Z"}),
+        ("lineup-backups", {"settings": BACKUPS_ON, "now": "2026-10-18T15:00:00Z"}),
+        ("lineup-backups-locked", {"settings": BACKUPS_ON, "now": "2026-10-18T17:10:00Z"})]},
     "scores": (f"/2026/home/{LEAGUE}#league-scores", {}),
     # backups on, at 12:10 p.m. CT, from the team's lineup message: A.J. Brown's pair locked at 11:55,
     # Aaron Rodgers in for Lamar Jackson, Xavier Worthy's pair not locked until 3:20
@@ -183,6 +189,8 @@ for _name in TRADE_SCREENS:
         SEEDS[f"{_name}-{_how}"] = [seed for seed in SEEDS[_name] if seed[-1] in ("withdraw", "send", "send-answer")
                                     and not (isinstance(seed[0], tuple) and seed[0][1] == "counter")]
 SCREENS["trades-offer-gone"] = (SCREENS["trades-offer"][0], {**SCREENS["trades-offer"][1], "moves": "gone"})
+for _name in ["lineup", "lineup-locked", "lineup-backups"]:
+    SEEDS[f"{_name}-here"] = SEEDS[_name]
 SEEDS["trades-offer-gone"] = [["answer", "send-answer"]]
 for _how in ["taken", "taken-lags", "taken-unread", "elsewhere"]:
     SCREENS[f"trades-{_how}"] = (SCREENS["trades"][0], {**SCREENS["trades"][1], "moves": _how})
