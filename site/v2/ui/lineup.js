@@ -368,8 +368,14 @@ export async function drawLineup({context, franchiseId, irHref, addHref, source 
         backups: null, backupError: "", kickoffs: null};
     const render = () => {
         // a save under way, which a fresh read on the home page waits for (drawLineupHere)
-        if (state.saving !== mount.classList.contains("fuad-lineup-saving")) {
-            mount.classList.toggle("fuad-lineup-saving");
+        if (state.saving) {
+            mount.classList.add("fuad-lineup-saving");
+        } else if (mount.classList.contains("fuad-lineup-saving")) {
+            mount.classList.remove("fuad-lineup-saving");
+            // as it was, with no class left
+            if (!mount.classList.length) {
+                mount.removeAttribute("class");
+            }
         }
         const focused = document.activeElement && mount.contains(document.activeElement) ? document.activeElement : null;
         const key = focused && ["toggle", "player", "backup"].find((name) => focused.dataset[name]);
