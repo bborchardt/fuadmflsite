@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {cached, cachedOrStale, saved, save} from "../site/v2/ui/store.js";
+import {cached, cachedOrStale, markWrite, saved, save, upToDate} from "../site/v2/ui/store.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -257,3 +257,25 @@ test("the page's first save sweeps before it writes, so what's swept makes room 
         delete globalThis.window;
     }
 });
+
+test("a write on this device makes what was kept or drawn before it out of date, unless it's kept a day or more", () => withStorage(async (items) => {
+    const now = Date.now();
+    const MINUTE = 60 * 1000;
+    // nothing written yet: only age counts
+    assert.equal(upToDate(now - MINUTE, 2 * MINUTE, now), true);
+    assert.equal(upToDate(now - 3 * MINUTE, 2 * MINUTE, now), false);
+    markWrite(now - 30 * 1000);
+    assert.equal(upToDate(now - MINUTE, 2 * MINUTE, now), false);
+    assert.equal(upToDate(now - 10 * 1000, 2 * MINUTE, now), true);
+    assert.equal(upToDate(now - MINUTE, DAY, now), true);
+    // cached: the short-lived copy is loaded again, the day-long one isn't
+    let loads = 0;
+    const load = async () => ++loads;
+    await cached("fuad.test.short", 2 * MINUTE, load);
+    await cached("fuad.test.long", DAY, load);
+    age(items, "fuad.test.short", MINUTE);
+    age(items, "fuad.test.long", MINUTE);
+    markWrite();
+    assert.equal(await cached("fuad.test.short", 2 * MINUTE, load), 3);
+    assert.equal(await cached("fuad.test.long", DAY, load), 2);
+}));

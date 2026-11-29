@@ -198,3 +198,49 @@ test("a load cut off is tried once more after a wait; MFL's answers, and a load 
         mock.timers.reset();
     }
 });
+
+test("after a write on this device, a panel shows placeholders, not what it showed or saved before, until MFL answers", async () => {
+    const {markWrite} = await import("../site/v2/ui/store.js");
+    const mount = document.getElementById("mount");
+    const refreshes = [];
+    let answer = Promise.resolve(["before"]);
+    const render = (rows, body) => {
+        body.innerHTML = rows.map((row) => `<p>${row}</p>`).join("");
+    };
+    try {
+        await drawPanel(mount, {what: "the message board", key: "fuad.test.board", maxAge: 2 * 60 * 1000, load: () => answer, render, refreshes});
+        markWrite(Date.now());
+        let arrive;
+        answer = new Promise((resolve) => {
+            arrive = resolve;
+        });
+        // shown again on this page
+        const again = refreshes[0]();
+        assert.equal(bodyOf(mount).textContent, "");
+        assert.ok(bodyOf(mount).querySelector(".fuad-placeholder"));
+        assert.equal(mount.getAttribute("aria-busy"), "true");
+        // and on the next page, from its saved copy
+        const nextRefreshes = [];
+        const next = drawPanel(mount, {what: "the message board", key: "fuad.test.board", maxAge: 2 * 60 * 1000, load: () => answer, render, refreshes: nextRefreshes});
+        assert.ok(bodyOf(mount).querySelector(".fuad-placeholder"));
+        arrive(["after"]);
+        await Promise.all([again, next]);
+        assert.equal(bodyOf(mount).textContent, "after");
+        // MFL not answering: the copy from before, dated, rather than nothing
+        markWrite(Date.now() + 1);
+        const warn = console.warn;
+        console.warn = () => {};
+        try {
+            answer = Promise.reject(new Error("offline"));
+            const failing = nextRefreshes[0]();
+            assert.ok(bodyOf(mount).querySelector(".fuad-placeholder"));
+            await failing;
+        } finally {
+            console.warn = warn;
+        }
+        assert.equal(bodyOf(mount).textContent, "after");
+        assert.equal(mount.querySelector(".fuad-as-of").hidden, false);
+    } finally {
+        items.delete("fuad.wroteAt");
+    }
+});

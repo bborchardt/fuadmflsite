@@ -31,13 +31,23 @@ Why the league site and the daily job work the way they do. MFL's own behavior i
 - **A view shown again shows what's true now** (`ui/back.js`): Home, and each of League's and
   Rosters' views, when its section is tapped, another view on the same page is left for it, the app
   or tab is come back to, or Back finds it in the browser's cache, refreshes its panels once what it
-  shows is 2 minutes old, keeping them on screen until the new answers are in, and what was set on
+  shows is 2 minutes old or older than the last write on this device, keeping them on screen until the new answers are in (unless drawn before a write, below), and what was set on
   it (Scores' week, Players' filters) as it was. A page of its own (Lineup, Moves' tabs, All moves,
   Rules) loads again instead, unless the member has tapped or typed on it since it loaded, so what
   they've started stays as they left it; MFL's forms v2 restyles (Franchise setup, the message
   board's pages) stay as left, as loading one again could send it again. Nothing runs while it's
   away, and in view it refreshes only as its own polling does (Chat; Scores while games are on).
   `tests/back.test.mjs` fails on a screen that doesn't take part.
+- **A member's own change shows on the next screen they see** (`markWrite` in `ui/store.js`): the
+  browser keeps the time of the last write on this device, made by anything v2 sends MFL
+  (`mflSend`: moves, a lineup's save, chat, the watch list, a look), as MFL's board and Franchise
+  setup forms v2 restyles are sent (a failed one costs only a read), and by a reload the member asks
+  for (not Moves' own as above). Whatever was read, kept or drawn before it and is kept less than a
+  day (`upToDate`) is out of date: the page's shared answers, those kept in the browser, panels'
+  saved copies, Home's league and Scores' lineups. A panel or Scores' week drawn from one shows its
+  placeholders instead, as on a first visit, until MFL answers (or the copy, dated "As of", if MFL
+  doesn't), so it's never shown as current. A change on another device, or on an MFL page v2
+  doesn't restyle, shows once those copies are 2 minutes old; MFL's own lag after a change is MFL's.
 - **Lineup on the home page, while it's tried out** (`drawLineupHere` in `ui/lineup.js`; `rebuiltFor`
   in `ui/nav.js`): in a browser where `?fuadInPage=on` was visited (`off` undoes it), a member's
   Lineup is a home page view (`#lineup`), so a tap loads no MFL page, its scripts or v2 again. It
@@ -680,7 +690,7 @@ check are in each feature's `ui/*-model.js` (Moves' in `add-model.js`, `drop-mod
   calendar for a day; last
   week's injury report for a day, today's for 5 minutes on a game day and an hour otherwise; the
   week's results for an hour; rosters, adjustments, transactions, free agents, pending bids and
-  trades, and the message board for 2 minutes, which a move made in v2 clears; MFL's League History
+  trades, and the message board for 2 minutes, which a write on this device outdates (above); MFL's League History
   pages until the next week's results or a week, League Champions for a day; a processed bid run,
   for good. A page left open holds what it read no longer than that, and what it doesn't keep for
   2 minutes. So a move made on

@@ -86,6 +86,31 @@ export function save(key, value, keptFor) {
 // the longest anything is read without an expiry of its own (a panel's saved copy, the launch's
 // season, an entry from before entries had one)
 const YEAR = 365 * 24 * 60 * 60 * 1000;
+const DAY = 24 * 60 * 60 * 1000;
+
+// The last write on this device (docs/design.md: Freshness): whatever v2 sends MFL (mflSend), a
+// form of MFL's v2 restyles as it's sent, and a reload. What was read or drawn before it, and is kept
+// less than a day, is out of date: a member's own change shows on the next screen they see.
+const WROTE = "fuad.wroteAt";
+
+export function markWrite(now = Date.now()) {
+    storage.set(WROTE, String(now));
+}
+
+export const wroteAt = () => Number(storage.get(WROTE)) || 0;
+
+// sessionStorage's mark on a reload a page makes on its own (ui/back.js), not the member's Refresh
+export const OWN_RELOAD = "fuad.ownReload";
+
+// whether a copy made at `at`, kept for `maxAge`, is from before the last write, so not to be shown:
+// placeholders take its place until MFL answers
+export const beforeWrite = (at, maxAge) => maxAge < DAY && at <= wroteAt();
+
+// whether a copy made at `at`, good for `maxAge`, is still to be used
+export function upToDate(at, maxAge, now = Date.now()) {
+    return now - at < maxAge && !beforeWrite(at, maxAge);
+}
+
 // MFL's pages share this storage, and keys carry a season or week, so what's expired goes just before
 // the first thing a page keeps is kept, making room for it: reading every entry is slow on a phone,
 // so once a page.
@@ -124,7 +149,7 @@ export function sweep() {
 // long it's read for, when longer than `maxAge` (cachedOrStale)
 export async function cached(key, maxAge, load, {keep = () => true, keptFor = maxAge} = {}) {
     const entry = saved(key);
-    if (entry && Date.now() - entry.storedAt < maxAge) {
+    if (entry && upToDate(entry.storedAt, maxAge)) {
         return entry.value;
     }
     const value = await load();
@@ -141,7 +166,7 @@ export async function cachedOrStale(key, maxAge, staleAge, load) {
     if (!entry || Date.now() - entry.storedAt >= staleAge) {
         return cached(key, maxAge, load, {keptFor: staleAge});
     }
-    if (Date.now() - entry.storedAt >= maxAge) {
+    if (!upToDate(entry.storedAt, maxAge)) {
         Promise.resolve().then(load).then((value) => save(key, value, staleAge)).catch((error) => console.warn(`[fuad] couldn't refresh ${key}:`, error));
     }
     return entry.value;

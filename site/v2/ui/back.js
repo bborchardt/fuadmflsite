@@ -8,6 +8,7 @@
 
 import {onSectionTap} from "./kept.js";
 import {MOVES_KEPT} from "./page-fetch.js";
+import {OWN_RELOAD, upToDate} from "./store.js";
 
 // `showing()`: whether the screen is the one in view. `section`: its section's name. `refresh()`
 // redraws it from MFL, keeping what's shown until the new answer is in.
@@ -15,7 +16,7 @@ export function onBack({showing, section, refresh, after = MOVES_KEPT}) {
     let drawnAt = Date.now();
     let wasShowing = showing();
     const back = () => {
-        if (showing() && Date.now() - drawnAt >= after) {
+        if (showing() && !upToDate(drawnAt, after)) {
             drawnAt = Date.now();
             refresh();
         }
@@ -44,6 +45,16 @@ export function onBack({showing, section, refresh, after = MOVES_KEPT}) {
     window.addEventListener("hashchange", moved);
 }
 
+// a reload the member didn't ask for, so it isn't taken for their Refresh (fuad.js)
+function reloadOnItsOwn() {
+    try {
+        window.sessionStorage.setItem(OWN_RELOAD, "1");
+    } catch (error) {
+        // storage is blocked: taken for a Refresh, which only reads more afresh
+    }
+    window.location.reload();
+}
+
 // `section`: the page's section, or null for one under none
 export function reloadIfUntouched(section) {
     let touched = false;
@@ -52,5 +63,5 @@ export function reloadIfUntouched(section) {
             touched = true;
         }, true);
     }
-    onBack({showing: () => true, section, refresh: () => touched || window.location.reload()});
+    onBack({showing: () => true, section, refresh: () => touched || reloadOnItsOwn()});
 }

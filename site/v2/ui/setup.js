@@ -5,6 +5,7 @@
 // stay MFL's, as does a page v2 can't read.
 
 import {esc} from "./html.js";
+import {markWrite} from "./store.js";
 import {LOOKS, lookOf, looksMarkup, wireLooks} from "./looks.js";
 
 // MFL's screen (its `C=`) by the name its link row gives it
@@ -291,7 +292,11 @@ function restyleForm(doc, spec, franchiseId) {
     save.setAttribute("name", submit.getAttribute("name"));
     save.setAttribute("value", submit.getAttribute("value") || "");
     // as MFL's does, it can't be pressed twice; back to this page, it can again
-    form.addEventListener("submit", () => save.classList.add("fuad-saving"));
+    form.addEventListener("submit", () => {
+        save.classList.add("fuad-saving");
+        // a write, so the next screen reads afresh (store.js)
+        markWrite();
+    });
     doc.defaultView.addEventListener("pageshow", () => save.classList.remove("fuad-saving"));
     const foot = make(doc, "div", "fuad-setup-save");
     foot.append(save);

@@ -3,7 +3,7 @@
 
 import {pageContext, start} from "./ui/app.js";
 import {pageOf} from "./ui/nav.js";
-import {storage} from "./ui/store.js";
+import {OWN_RELOAD, markWrite, storage} from "./ui/store.js";
 import {LEAVE_BETA, PAGES_BASE, betaOffer, decide, leaveBetaHref, offeredVersion, withParam} from "./loader.js";
 import {applyLook, commishLook, keepResponsive, keepTeamSkin, lookOf, markCommish} from "./ui/looks.js";
 import {LAUNCH, launchedApp, linkWebApp, watchBack} from "./ui/web-app.js";
@@ -85,8 +85,27 @@ function reveal() {
     document.documentElement.classList.remove("fuad-cloak");
 }
 
+// A reload, the browser's or the app's Refresh, reads everything afresh, as a write does (store.js
+// markWrite); not one a page makes on its own (ui/back.js). Safari before 15 has only the older
+// performance.navigation.
+function askedReload() {
+    const own = window.sessionStorage.getItem(OWN_RELOAD);
+    window.sessionStorage.removeItem(OWN_RELOAD);
+    const entry = typeof performance.getEntriesByType === "function" ? performance.getEntriesByType("navigation")[0] : null;
+    // eslint-disable-next-line compat/compat -- the fallback for Safari 14, where the entry isn't
+    const reload = entry ? entry.type === "reload" : Boolean(performance.navigation && performance.navigation.type === 1);
+    return reload && !own;
+}
+
 function boot(beta) {
     window.fuadVersion = versionHere;
+    try {
+        if (askedReload()) {
+            markWrite();
+        }
+    } catch (error) {
+        console.warn("[fuad] couldn't tell a reload:", error);
+    }
     try {
         keepResponsive(document);
     } catch (error) {

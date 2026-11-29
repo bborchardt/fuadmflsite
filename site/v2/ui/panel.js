@@ -3,7 +3,7 @@
 // it, dated; a failed load with nothing cached says so with Retry, the other panels unaffected.
 
 import {esc} from "./html.js";
-import {save, saved} from "./store.js";
+import {beforeWrite, save, saved, upToDate} from "./store.js";
 import {waitLeft} from "./page-fetch.js";
 import {clock} from "./format.js";
 
@@ -84,8 +84,9 @@ export function drawPanel(mount, {heading = "", actions = "", what, key = null, 
         render(value, body);
     };
     const run = () => {
-        // with nothing shown, a load cut off is tried again before it says so
-        const first = !entry;
+        // with nothing shown, or only what was shown before a write on this device, placeholders until
+        // MFL answers; a load cut off is tried again before it says so
+        const first = !entry || beforeWrite(entry.storedAt, maxAge);
         if (first) {
             mount.setAttribute("aria-busy", "true");
             body.innerHTML = placeholders(rows);
@@ -101,6 +102,16 @@ export function drawPanel(mount, {heading = "", actions = "", what, key = null, 
         }, (error) => {
             if (entry) {
                 console.warn(`[fuad] couldn't refresh ${what}:`, error);
+                // placeholders up: the copy from before the write, with its time, rather than nothing
+                if (first) {
+                    try {
+                        show(entry.value);
+                    } catch (shapeError) {
+                        body.innerHTML = failedMarkup(what, error, basic);
+                        armRetry(body.querySelector("button"), error, run);
+                        return null;
+                    }
+                }
                 asOf.textContent = `As of ${clock(Math.floor(entry.storedAt / 1000))}`;
                 asOf.hidden = false;
                 return entry.value;
@@ -117,7 +128,7 @@ export function drawPanel(mount, {heading = "", actions = "", what, key = null, 
     if (refreshes) {
         refreshes.push(run);
     }
-    if (entry) {
+    if (entry && !beforeWrite(entry.storedAt, maxAge)) {
         try {
             show(entry.value);
         } catch (error) {
@@ -127,7 +138,7 @@ export function drawPanel(mount, {heading = "", actions = "", what, key = null, 
             entry = null;
             frame();
         }
-        if (entry && Date.now() - entry.storedAt < maxAge) {
+        if (entry && upToDate(entry.storedAt, maxAge)) {
             return Promise.resolve(entry.value);
         }
     }

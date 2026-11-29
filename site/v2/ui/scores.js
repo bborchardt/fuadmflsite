@@ -11,6 +11,7 @@ import {figure, ordinal, dayText} from "./format.js";
 import {DEFAULT_END_WEEK, seasonWeeks} from "../lib/rules.js";
 import {roundOf} from "../lib/rounds.js";
 import {allAtOnce} from "./page-fetch.js";
+import {beforeWrite, upToDate} from "./store.js";
 import {backupMarks, backupReader} from "./scores-backups.js";
 import {keepHere, keptHere, onSectionTap} from "./kept.js";
 import settings from "../lib/settings.js";
@@ -58,7 +59,7 @@ export function drawScores(mount, data) {
     // old or `fresh` (Refresh). DETAILS lists the bench too; without it only the starters
     const lineupOf = async (week, fresh = false) => {
         let lineup = lineups.get(week);
-        if (fresh || !lineup || Date.now() - lineup.at > LINEUP_POLL) {
+        if (fresh || !lineup || !upToDate(lineup.at, LINEUP_POLL)) {
             lineup = {at: Date.now(), scoring: await exp("liveScoring", {W: week, DETAILS: 1}, {fresh: fresh || Boolean(lineup)})};
             lineups.set(week, lineup);
         }
@@ -163,8 +164,10 @@ export function drawScores(mount, data) {
 
     // what the cards' clicks act on: the week drawn and the cards open in it
     let drawn = null;
+    let drawnAt = 0;
     const draw = (shown) => {
         lastShown = shown;
+        drawnAt = Date.now();
         const best = state.best && canBest(shown);
         const open = state.open || new Set(shown.preview ? [] : shown.cards.flatMap((card, i) => (card.mine ? [i] : [])));
         const cards = best ? shown.cards.map((card) => bestCard(card, shown.limits))
@@ -410,7 +413,12 @@ export function drawScores(mount, data) {
             if (state.season) {
                 seasonRuns.forEach((run) => run());
             } else if (state.week === currentWeek && drawnWeek()) {
-                refreshWeek();
+                // cards drawn before a write on this device (a lineup saved) give way to placeholders
+                if (beforeWrite(drawnAt, 0)) {
+                    showWeek();
+                } else {
+                    refreshWeek();
+                }
             }
         });
     }
