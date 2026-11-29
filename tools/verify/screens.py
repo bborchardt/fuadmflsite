@@ -358,10 +358,15 @@ def sample_path(name):
     return BOARD_PAGES / name if name.startswith("mb-") else SAMPLES / name
 
 
+def as_main(html):
+    """a saved page's header with v2 as the default: as the header sets it, or as it did before (MAIN)"""
+    return html.replace('default: "v1"', 'default: "v2"').replace('var MAIN = "v1"', 'var MAIN = "v2"')
+
+
 def sample(name):
     text = sample_path(name).read_text()
     # v2 as the main version, as pages.py has it: the bookmark saved the header as it was
-    return text.replace('var MAIN = "v1"', 'var MAIN = "v2"') if name.startswith("mb-") else text
+    return as_main(text) if name.startswith("mb-") else text
 
 
 TEAM = "0001"

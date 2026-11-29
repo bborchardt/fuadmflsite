@@ -24,9 +24,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from screens import HOST, INIT, LEAGUE, NOW, REPO, Mfl, Site, build_working_copy  # noqa: E402
 
 HEADER = (REPO / "mfl" / "message-header.html").read_text()
-OFFER = '<script>window.fuadBeta = {version: "VERSION", feedback: "https://example.com/feedback", teams: ["0001"]};</script>\n'
-# the offer line the header itself has, if any, which a case's own replaces
-OFFERED = re.compile(r"^<script>window\.fuadBeta = .*</script>\n", re.M)
+# the versions the header is set to, which a case's own replace
+VERSIONS = re.compile(r"window\.fuadVersions = \{.*?\n    \};", re.S)
 # the saved pages' header: from its comment to the script tag that loads a version
 SAVED = re.compile(r"<!-- FUAD league code.*?fuad\.js\"[^>]*></script>", re.S)
 
@@ -64,7 +63,7 @@ CASES = {
                              {"ran": "v1", "requested": ["v1"], "beta": "v2", "cloaked": False}),
     "v1 404": (HOME, {"fail": ("v1", "404")}, {"ran": None, "requested": ["v1"], "cloaked": False, "note": True}),
     "v1 broken": (HOME, {"fail": ("v1", "syntax")}, {"ran": None, "requested": ["v1"], "cloaked": False, "note": True}),
-    # after v2 is promoted: MAIN = "v2" and no beta line
+    # after v2 is promoted: the default v2 and no beta
     "v2 main": (LINEUP, {"main": "v2", "offer": False}, {"ran": "v2", "requested": ["v2"], "beta": None, "cloaked": False}),
     "v2 main home": (HOME, {"main": "v2", "offer": False}, {"ran": "v2", "requested": ["v2"], "beta": None, "cloaked": False}),
     "v2 main 404": (HOME, {"main": "v2", "offer": False, "fail": ("v2", "404")}, {"ran": None, "requested": ["v2"], "cloaked": False, "note": True}),
@@ -118,20 +117,14 @@ FIELDS = {entry: name for name, entry in re.findall(r'(\w+): "(entry\.[^"]+)"', 
 
 
 def header(main="v1", offer=True, teams=None, older="v1"):
-    """the header with MAIN, OLDER (None: null) and the beta offer (True: v2; a version; False: none), to
-    `teams` if given"""
-    text = HEADER.replace('var MAIN = "v1";', f'var MAIN = "{main}";')
-    assert text != HEADER or main == "v1", "MAIN not found in the header"
-    swapped = text.replace('var OLDER = "v1";', f'var OLDER = {json.dumps(older)};')
-    assert swapped != text or older == "v1", "OLDER not found in the header"
-    text = swapped
-    line = OFFER.replace("VERSION", "v2" if offer is True else str(offer)) if offer else ""
-    if teams is not None:
-        line = line.replace('teams: ["0001"]', f"teams: {json.dumps(teams)}")
-    if OFFERED.search(text):
-        return OFFERED.sub(lambda _: line, text, count=1)
-    first = text.index("<script>")
-    return text[:first] + line + text[first:]
+    """the header set to `main` and `older` (None: null) and the beta offer (True: v2; a version; False:
+    none), to `teams` if given, else team 0001"""
+    beta = ("v2" if offer is True else str(offer)) if offer else None
+    versions = {"default": main, "beta": beta, "older": older}
+    if beta:
+        versions.update(betaTeams=["0001"] if teams is None else teams, betaFeedback="https://example.com/feedback")
+    assert VERSIONS.search(HEADER), "window.fuadVersions not found in the header"
+    return VERSIONS.sub(lambda _: f"window.fuadVersions = {json.dumps(versions)};", HEADER, count=1)
 
 
 def run(browser, site, name):
@@ -307,7 +300,7 @@ def run(browser, site, name):
 def loading_shown(browser, engine):
     """the cover's Loading… is drawn while the page is hidden"""
     page = browser.new_page(viewport={"width": 390, "height": 844})
-    page.set_content(header().split("<script>")[0] + "<body><p>MFL's page</p></body>")
+    page.set_content(re.search(r"<style>.*?</style>", header(), re.S).group(0) + "<body><p>MFL's page</p></body>")
     page.evaluate("document.documentElement.classList.add('fuad-cloak')")
     content = page.evaluate("getComputedStyle(document.documentElement, '::after').content")
     hidden = page.evaluate("getComputedStyle(document.body).visibility")
