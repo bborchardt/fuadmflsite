@@ -208,9 +208,12 @@ test("what's kept is kept per league, but for what every league shares, and old 
         items.set("fuad.tidied.48571", "x");
         items.set("fuad.tidied2.48571", "x");
         items.set("fuad.tidied3.48571", "x");
+        items.set("fuad.tidied4.48571", "x");
+        // Lineup on the home page's switch, from while it was tried out
+        items.set("fuad.inPage", "lineup");
         globalThis.window.localStorage = new Proxy(globalThis.window.localStorage, {ownKeys: () => [...items.keys()], getOwnPropertyDescriptor: () => ({enumerable: true, configurable: true})});
         dropUnusedKeys();
-        assert.deepEqual([...items.keys()].sort(), ["fuad.beta", "fuad.context.2026.0001@48571", "fuad.home.recent.2026@50965-abc", "fuad.league.power.2026@48571", "fuad.playerList.2026", "fuad.tidied4.48571"]);
+        assert.deepEqual([...items.keys()].sort(), ["fuad.beta", "fuad.context.2026.0001@48571", "fuad.home.recent.2026@50965-abc", "fuad.league.power.2026@48571", "fuad.playerList.2026", "fuad.tidied5.48571"]);
         items.set("fuad.homeTabs", "{}");
         dropUnusedKeys();
         assert.ok(items.has("fuad.homeTabs"), "once for the settings a browser has");

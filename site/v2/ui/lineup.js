@@ -367,6 +367,10 @@ export async function drawLineup({context, franchiseId, irHref, addHref, source 
     const state = {page, projecting: true, backupsReading: Boolean(settings.backupStarters), on: startersOf(page), base: startersOf(page), irHref, addHref, report: null, saved: false, saving: false, stale: false, error: "",
         backups: null, backupError: "", kickoffs: null};
     const render = () => {
+        // a save under way, which a fresh read on the home page waits for (drawLineupHere)
+        if (state.saving !== mount.classList.contains("fuad-lineup-saving")) {
+            mount.classList.toggle("fuad-lineup-saving");
+        }
         const focused = document.activeElement && mount.contains(document.activeElement) ? document.activeElement : null;
         const key = focused && ["toggle", "player", "backup"].find((name) => focused.dataset[name]);
         const again = key ? `[data-${key}="${CSS.escape(focused.dataset[key])}"].${focused.classList[0]}` : focused && focused.classList.contains("fuad-save") ? ".fuad-save" : null;
@@ -415,7 +419,8 @@ export async function drawLineup({context, franchiseId, irHref, addHref, source 
         }
         // setTimeout takes at most about 24 days
         lockTimer = setTimeout(() => {
-            if (state.backups !== backups) {
+            // a drawing the home page has since replaced (drawLineupHere)
+            if (state.backups !== backups || !mount.isConnected) {
                 return;
             }
             const held = heldPairs(backups.team.pairs, state.base, now());
@@ -667,9 +672,9 @@ function anchored(doc, base) {
     return doc;
 }
 
-// Lineup on the home page (`#lineup`, nav.js rebuiltFor): MFL's lineup page fetched and read as that
+// A member's Lineup, on the home page (`#lineup`, nav.js rebuiltFor): MFL's lineup page fetched and read as that
 // page's own Lineup reads it, without loading MFL's page, its scripts or v2 again. A screen that
-// writes (docs/design.md: Freshness), so MFL's page is read afresh on every arrival (its section
+// writes (docs/design.md: Lineup on the home page), so MFL's page is read afresh on every arrival (its section
 // tapped, another view left for it, Back to it), its last drawing shown meanwhile, locked: what the
 // member changed and didn't save goes when they leave. Coming back to the app reads it afresh too,
 // unless they've started on it. A page v2 can't use (MFL changed it, a refusal, logged out since)
@@ -692,13 +697,17 @@ export function drawLineupHere({context, franchiseId, irHref, addHref}) {
         }
         return mount;
     };
+    // in a new element, which the last drawing's own redraws (a deadline, a save) can't reach, and
+    // whose Retry isn't a change to the lineup
     const failed = (error) => {
-        current.classList.remove("fuad-lineup-locked");
-        current.removeAttribute("aria-busy");
-        current.innerHTML = `<section class="fuad-panel">${failedMarkup("your lineup", error, url)}</section>`;
-        armRetry(current.querySelector("button"), error, () => {
-            current.innerHTML = `<section class="fuad-panel">${placeholders(8)}</section>`;
-            load();
+        const mount = document.createElement("div");
+        mount.id = "fuad-lineup";
+        mount.innerHTML = `<section class="fuad-panel">${failedMarkup("your lineup", error, url)}</section>`;
+        current.replaceWith(mount);
+        current = mount;
+        armRetry(mount.querySelector("button"), error, () => {
+            mount.innerHTML = `<section class="fuad-panel">${placeholders(8)}</section>`;
+            read();
         });
     };
     const load = async () => {
@@ -733,6 +742,11 @@ export function drawLineupHere({context, franchiseId, irHref, addHref}) {
         // MFL's page in #lineup's place, so Back doesn't come back to it and go on again
         await drawLineup({context, franchiseId, irHref, addHref, source: doc, mount, standAside: () => window.location.replace(url)});
     };
+    // a drawing that fails partway says so, with Retry, rather than leave Lineup blank
+    const read = () => load().catch((error) => {
+        console.error("[fuad] couldn't draw the lineup:", error);
+        failed(error);
+    });
     // arrivals close together (a section tap and the view it shows) read once
     let queued = false;
     const arrive = () => {
@@ -742,8 +756,11 @@ export function drawLineupHere({context, franchiseId, irHref, addHref}) {
         queued = true;
         setTimeout(() => {
             queued = false;
-            if (showing()) {
-                load();
+            // a save under way finishes first, so its outcome is shown and then read afresh
+            if (current.classList.contains("fuad-lineup-saving")) {
+                setTimeout(arrive, 250);
+            } else if (showing()) {
+                read();
             }
         }, 0);
     };
