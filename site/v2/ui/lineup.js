@@ -85,6 +85,11 @@ function pairLocked(player, state) {
     return Boolean(backups) && (backups.locked.has(player.id) || [...backups.locked.values()].includes(player.id));
 }
 
+// a dash while the week's projections feed is still being read (`state.projecting`), so a figure
+// once shown isn't replaced; then the feed's, or MFL's where the feed has none or couldn't be read
+const projText = (player, state) => (state.projecting ? "—" : pts(player.proj || 0));
+const projMuted = (player, state) => state.projecting || !player.proj;
+
 function phoneRow(player, state) {
     const {on} = state;
     const starting = on.has(player.id);
@@ -99,7 +104,7 @@ function phoneRow(player, state) {
                 <span class="fuad-meta">${esc([player.nfl, oppText(player, state)].filter(Boolean).join(" · "))}</span>
             </span>
         </button>
-        <span class="fuad-lineup-proj"><span class="${player.proj ? "" : "fuad-muted"}">${esc(pts(player.proj || 0))}</span><span class="fuad-meta">proj</span></span>
+        <span class="fuad-lineup-proj"><span class="${projMuted(player, state) ? "fuad-muted" : ""}">${esc(projText(player, state))}</span><span class="fuad-meta">proj</span></span>
         ${cell}
     </div>`;
 }
@@ -111,7 +116,7 @@ function deskRow(player, state) {
         <span role="cell"><button type="button" class="fuad-check" data-toggle="${esc(player.id)}" aria-pressed="${starting}" aria-label="Start ${esc(player.name)}"${player.locked || pairLocked(player, state) ? " disabled" : ""}>${CHECK}</button></span>
         <span role="cell" class="fuad-lineup-name"><button type="button" class="fuad-name" data-player="${esc(player.id)}">${esc(player.name)}</button>${tag(player)}${backupTag(player, state)}</span>
         ${state.backups ? `<span role="cell" class="fuad-lineup-backup">${backupCell(player, state)}</span>` : ""}
-        <span role="cell" class="fuad-num fuad-lineup-projected${player.proj ? "" : " fuad-muted"}">${esc(pts(player.proj || 0))}</span>
+        <span role="cell" class="fuad-num fuad-lineup-projected${projMuted(player, state) ? " fuad-muted" : ""}">${esc(projText(player, state))}</span>
         <span role="cell" class="fuad-mid fuad-muted">${esc(player.nfl)}</span>
         <span role="cell" class="fuad-muted">${esc(player.onBye ? "Bye week" : oppText(player, state))}</span>
         <span role="cell" class="fuad-num fuad-muted">${esc(player.oppRank || "—")}</span>
@@ -262,7 +267,7 @@ function sheetMarkup(starter, state) {
             <span class="fuad-backup-who"><span class="fuad-backup-name">${name}</span>${meta}</span>
             ${proj}
         </button>`;
-    const proj = (player) => `<span class="fuad-backup-proj">${esc(pts(player.proj || 0))}</span>`;
+    const proj = (player) => `<span class="fuad-backup-proj">${esc(projText(player, state))}</span>`;
     const line = (player, ...rest) => esc([player.pos, player.nfl, ...rest].filter(Boolean).join(" · "));
     return `<section class="fuad-popup fuad-backup-sheet" role="dialog" aria-modal="true" aria-labelledby="fuad-backup-title" tabindex="-1">
         <div class="fuad-popup-head">
@@ -324,8 +329,8 @@ export async function drawLineup({context, franchiseId, irHref, addHref}) {
         document.documentElement.classList.remove("fuad-lineup-on");
         return;
     }
-    // drawn with MFL's own figures, which the feed's replace once it's read; MFL's stay where the feed
-    // has none (a bye, or the feed unread)
+    // drawn with dashes until the feed is read; MFL's own figures stay where it has none (a bye, or
+    // the feed unread)
     let feed = null;
     const projected = (read) => {
         if (feed && feed.week === read.week) {
@@ -341,7 +346,7 @@ export async function drawLineup({context, franchiseId, irHref, addHref}) {
     projected(page);
     // `stale`: a save went but couldn't be checked, so the form underneath may be out of date;
     // `backups`: the week's pairs once read, with the backups setting on (lineup-backups.js)
-    const state = {page, on: startersOf(page), base: startersOf(page), irHref, addHref, report: null, saved: false, saving: false, stale: false, error: "",
+    const state = {page, projecting: true, on: startersOf(page), base: startersOf(page), irHref, addHref, report: null, saved: false, saving: false, stale: false, error: "",
         backups: null, backupError: "", kickoffs: null};
     const render = () => {
         const focused = document.activeElement && mount.contains(document.activeElement) ? document.activeElement : null;
@@ -357,10 +362,9 @@ export async function drawLineup({context, franchiseId, irHref, addHref}) {
     render();
     feedRead.then((read) => {
         feed = read;
-        if (feed) {
-            projected(state.page);
-            render();
-        }
+        projected(state.page);
+        state.projecting = false;
+        render();
     });
 
     // the team's pairs for the week, from its lineups' messages and the thread, against the lineup MFL
