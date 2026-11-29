@@ -104,6 +104,11 @@ Why the league site and the daily job work the way they do. MFL's own behavior i
   person picks is theirs, not a league's; a test league is told apart by its wordmark on any device.
   The accent is blue on a dark look and magenta on a light one, in place of the look's own, so the view
   is marked even scrolled past the header, with a bar along the top and a Commissioner tag by the wordmark.
+- **The header's loading cover goes up at its top**, in a short script before its long one: MFL sends
+  a page in parts (docs/mfl.md: Pages arrive in parts) and the browser draws what has come, so a cover
+  raised at the end of the long script let MFL's page show first. The short one covers wherever a
+  version other than v1 may run, from the settings, the stored choice and the address alone; the long
+  one decides, and takes the cover down where none runs (a browser below the minimum, an ended beta).
 - **The header's loading cover is in the member's look**, read from the skin as v2 reads it (for the
   commissioner, the team's skin v2 keeps), so a
   light look doesn't flash dark on a slow connection; the header keeps each look's two colours,
@@ -190,7 +195,7 @@ Items marked *(to do)* are the plan, not yet built.
   | `npm run lint`: ESLint (ES2020, `.at()`, `eslint-plugin-compat`) | JS syntax and built-ins past the minimum; browser globals past it (`structuredClone`, `BroadcastChannel`); the header's and capture page's scripts held to ES5 | Many browser methods (`AbortSignal.timeout`, `dialog.showModal()`): the plugin sees globals better than methods |
   | `npm run lint`: stylelint (caniuse at the minimum, and a hand list) | CSS past the minimum in `site/` and the header's `<style>`: selectors (`:has()`), at-rules (`@container`, `@layer`), units (`dvh`), and the properties and functions the hand list names (`aspect-ratio`, `accent-color`, `color-mix()`) | Newer CSS neither caniuse's data nor the hand list knows; what's only partly supported at the minimum |
   | `tests/guards.test.mjs` | Regex lookbehind (needs 16.4) in `site/` and `mfl/` | Anything else |
-  | `header.py` (Chromium, WebKit) | The header loading, falling back and covering as it should; a browser below the minimum (no `WeakRef`, or no `:where()`) getting `older`; the device rows; the header placed in a member's home page tab too, running once | Old engines: below the minimum is simulated |
+  | `header.py` (Chromium, WebKit) | The header loading, falling back and covering as it should; a browser below the minimum (no `WeakRef`, or no `:where()`) getting `older`; the device rows; the header placed in a member's home page tab too, running once; MFL's page never drawn uncovered while the page waits partway through the header | Old engines: below the minimum is simulated |
   | `pages.py`, `requests.py` | Which screen takes each MFL page, a member's own home page layout included; v2 asking MFL for more; v2 reading from anywhere but MFL and Pages, but GitHub's runs on the commissioner's pages | How it looks; what MFL's own modules do under v2, as their scripts aren't saved |
   | `layout.py`: WebKit at 320, 360, 375, 390, 412 and 440 upright, 780 to 1280, and the app sideways; Chromium and Firefox at 360 and 1280 | Squeezed, offscreen, clipped or overlapping parts, and a control mostly past the edge of a box that scrolls sideways (`cut`), in v2's screens, the message board's pages it restyles and the moves fallen back to MFL's page; a row's text off its middle (`offcentre`); heights left wrong after the phone turns | Old engines; whether it looks good; Android's text scaling (iOS's page zoom is a narrower width, which 320 stands for). Drawn in Barlow, served by the harness (`tools/verify/fonts/`), so a Mac and CI measure what members see |
   | `layout.py --minimum` (WebKit at 320, 390 and 1280) | A page that needs an extra: the stylesheet drawn as a browser at the minimum reads it, what it marks as newer taken out as such a browser drops it (`tools/minimum-css.mjs`) | Newer CSS that isn't marked (the lint's to catch); what an old engine draws differently, not just lacks |

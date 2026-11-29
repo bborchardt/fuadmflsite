@@ -17,6 +17,43 @@
     html.fuad-cloak::after { content: "Loading\2026"; position: fixed; top: 40%; left: 0; right: 0; text-align: center; font: 15px -apple-system, system-ui, sans-serif; color: var(--fuad-cover-text, #8B949E); }
 </style>
 <script>
+    // The cover, up as soon as this much has arrived: MFL sends a page in parts and the browser draws
+    // what has come, so waiting for the long script below showed MFL's page first. Up wherever a version
+    // other than v1 may run, as far as can be told before the script below decides, which takes it down
+    // where none does. A second copy of the header (docs/mfl.md: Layout) leaves it to the first.
+    if (!window.fuadLoad) {
+        (function (versions) {
+            var root = document.documentElement;
+            var stored = function (key) { try { return localStorage.getItem(key); } catch (e) { return null; } };
+            var main = versions["default"];
+            if (!(main && main !== "v1") && !stored("fuad.beta") && !stored("fuad.preview") && !/[?&]fuad(Beta|Preview)=/.test(location.search)) {
+                return;
+            }
+            root.classList.add("fuad-cloak");
+            // the script below takes it down, or after 30 seconds, as there, should that script not run
+            setTimeout(function () { root.classList.remove("fuad-cloak"); }, 30000);
+            // in the member's look (site/v2/ui/looks.js: its page and muted colours), from the skin MFL
+            // draws the page in, or for the commissioner the skin their team was last seen in here; any
+            // other skin, Night Game's
+            var COVERS = {
+                oceanblue: ["#F5F6F8", "#545A66"],
+                norseman: ["#160A24", "#B8A6CF"],
+                cheeseheads: ["#0B1A15", "#A0B7AB"],
+                lonestar: ["#CDD3D9", "#34465F"],
+                leatherhelmet: ["#F2EDE3", "#5C5447"]
+            };
+            var skin = document.getElementById("skin");
+            var folder = skin && /\/skins\d*\/([^/]+)\//.exec(skin.getAttribute("href") || "");
+            var teamSkin = String(window.franchise_id) === "0000" ? stored("fuad.teamSkin." + window.league_id) : null;
+            var cover = (teamSkin !== null ? teamSkin : folder ? folder[1] : "").toLowerCase();
+            if (Object.prototype.hasOwnProperty.call(COVERS, cover)) {
+                root.style.setProperty("--fuad-cover", COVERS[cover][0]);
+                root.style.setProperty("--fuad-cover-text", COVERS[cover][1]);
+            }
+        })(window.fuadVersions || {});
+    }
+</script>
+<script>
     // Nothing below changes with the versions: they're set above.
     // the beta's offer, as v1 and v2 read it
     window.fuadBeta = (function (versions) {
@@ -54,31 +91,14 @@
             && stored("fuad.beta") === offer.version;
         var version = !capable ? OLDER : direct ? offer.version : MAIN;
 
-        // the cover in the member's look (site/v2/ui/looks.js: its page and muted colours), from the skin
-        // MFL draws the page in, or for the commissioner the skin their team was last seen in here; any
-        // other skin, Night Game's
-        var COVERS = {
-            oceanblue: ["#F5F6F8", "#545A66"],
-            norseman: ["#160A24", "#B8A6CF"],
-            cheeseheads: ["#0B1A15", "#A0B7AB"],
-            lonestar: ["#CDD3D9", "#34465F"],
-            leatherhelmet: ["#F2EDE3", "#5C5447"]
-        };
-        var skin = document.getElementById("skin");
-        var folder = skin && /\/skins\d*\/([^/]+)\//.exec(skin.getAttribute("href") || "");
-        var teamSkin = viewer === "0000" && version !== "v1" ? stored("fuad.teamSkin." + window.league_id) : null;
-        var cover = (teamSkin !== null ? teamSkin : folder ? folder[1] : "").toLowerCase();
-        if (Object.prototype.hasOwnProperty.call(COVERS, cover)) {
-            root.style.setProperty("--fuad-cover", COVERS[cover][0]);
-            root.style.setProperty("--fuad-cover-text", COVERS[cover][1]);
-        }
-
         // hidden until the version has drawn (it shows the page again), so MFL's page doesn't show first;
         // after 30 seconds, whatever is there shows. v1 draws only its own tabs, so it's hidden only while
-        // a choice may hand the page on
+        // a choice may hand the page on. The cover went up above where it may be needed; down here where not.
         if (version && version !== "v1" || stored("fuad.beta") || stored("fuad.preview") || params.has("fuadBeta") || params.has("fuadPreview")) {
             root.classList.add("fuad-cloak");
             setTimeout(function () { root.classList.remove("fuad-cloak"); }, 30000);
+        } else {
+            root.classList.remove("fuad-cloak");
         }
 
         var whenBody = function (then) {
