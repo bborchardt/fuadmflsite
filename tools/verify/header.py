@@ -30,6 +30,7 @@ VERSIONS = re.compile(r"window\.fuadVersions = \{.*?\n    \};", re.S)
 SAVED = re.compile(r"<!-- FUAD league code.*?fuad\.js\"[^>]*></script>", re.S)
 
 LINEUP = f"/2026/lineup?L={LEAGUE}"
+PAUSE = "https://pause.invalid/pause.js"
 HOME = f"/2026/home/{LEAGUE}"
 
 # name: url, {main, beta stored, offer shown, its teams, team ("guest": logged out), failing version, how}, expected
@@ -107,6 +108,10 @@ CASES = {
     "twice old browser": (HOME, {"twice": True, "old": True, "beta": "v2"}, {"ran": "v1", "requested": ["v1"], "inBeta": False}),
     "twice device row none": (HOME, {"twice": True, "listed": True, "fail": ("v1", "404")},
                               {"ran": None, "note": True, "devices": [{"ran": "none"}]}),
+    # MFL pausing partway through the header, as it sends a page in parts: nothing of MFL's page is drawn
+    # uncovered while the header's main script is still to come
+    "paused beta": (LINEUP, {"beta": "v2", "pause": True}, {"ran": "v2", "requested": ["v2"], "cloaked": False, "bare": False}),
+    "paused v2 main": (LINEUP, {"main": "v2", "offer": False, "pause": True}, {"ran": "v2", "requested": ["v2"], "cloaked": False, "bare": False}),
     "twice device row broken beta": (HOME, {"twice": True, "listed": True, "beta": "v2", "fail": ("v2", "syntax")},
                                      {"ran": "v1", "devices": [{"ran": "v1-fallback", "errors": "~uncaught: "}]}),
 }
@@ -146,6 +151,12 @@ def run(browser, site, name):
             }
             return result;
         }; })();""")
+    # whether MFL's page was drawn uncovered before a version ran: a frame's callback comes just before it's drawn
+    context.add_init_script("""(() => { const frame = () => {
+        const root = document.documentElement;
+        if (!window.fuadVersion && document.querySelector('.pagebody') && !root.classList.contains('fuad-cloak')) { window.__bare = true; }
+        if (!window.fuadVersion) { requestAnimationFrame(frame); }
+    }; requestAnimationFrame(frame); })();""")
     if given.get("beta"):
         context.add_init_script(f"if (!sessionStorage.getItem('h.set')) {{ sessionStorage.setItem('h.set', '1'); localStorage.setItem('fuad.beta', '{given['beta']}'); }}")
     if given.get("old") == "where":
@@ -177,6 +188,9 @@ def run(browser, site, name):
         if request.url == DEVICES:
             devices.append({FIELDS[key]: values[0] for key, values in parse_qs(request.post_data or "", keep_blank_values=True).items() if key in FIELDS})
             return route.abort()
+        if request.url == PAUSE:
+            time.sleep(0.5)
+            return route.fulfill(body="", content_type="text/javascript")
         if request.url.startswith("https://docs.google.com/forms/"):
             devices.append({"unexpected form": request.url})
             return route.abort()
@@ -202,6 +216,11 @@ def run(browser, site, name):
                 assert tab > 0, "the saved home page no longer has a second tab"
                 tab = body.rfind("<", 0, tab)
                 body = body[:tab] + swapped + body[tab:]
+            if given.get("pause"):
+                # a script that takes half a second, just before the header's main one: the page waits there
+                main = body.find("<script>\n    // Nothing below changes with the versions")
+                assert main > 0, "the header's main script not found"
+                body = body[:main] + f'<script src="{PAUSE}"></script>' + body[main:]
             if given.get("listed"):
                 body = body.replace(f"league_id = '{LEAGUE}'", "league_id = '48571'")
             if given.get("skin"):
@@ -233,6 +252,7 @@ def run(browser, site, name):
             cover: window.__cover || null,
             inBeta: document.documentElement.classList.contains('fuad-beta'),
             bars: document.querySelectorAll('#fuad-preview').length,
+            bare: Boolean(window.__bare),
         };
     }""")
     # the page left (the header's report, then any errors after it), with errors logged as v1's and v2's
@@ -284,9 +304,11 @@ def run(browser, site, name):
     if "bar" in expected and expected["bar"] != "hidden" and (
             "fuadBeta" in (got["leave"] or "") or not left or left["beta"] is not None or left["requested"] != [given.get("main", "v1")]):
         problems.append(f"leave link {got['leave']!r}: then {left!r}")
-    # covered whenever a version other than v1 may run: one loaded first, or a beta choice to settle
+    # covered whenever a version other than v1 may run: one loaded first, a beta choice to settle, or a
+    # default other than v1, which the cover goes up for before the header knows the browser is older
     first = expected.get("requested", got["requested"])[:1]
-    should = bool(first) and (first[0] != "v1" or bool(given.get("beta")) or "fuadBeta=" in url)
+    should = (bool(first) and (first[0] != "v1" or bool(given.get("beta")) or "fuadBeta=" in url)) \
+        or given.get("main", "v1") not in ("v1", None)
     if got["covered"] != should:
         problems.append(f"covered {got['covered']}, wanted {should}")
     # the deliberate syntax error
