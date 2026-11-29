@@ -38,6 +38,13 @@ Why the league site and the daily job work the way they do. MFL's own behavior i
   board's pages) stay as left, as loading one again could send it again. Nothing runs while it's
   away, and in view it refreshes only as its own polling does (Chat; Scores while games are on).
   `tests/back.test.mjs` fails on a screen that doesn't take part.
+- **Lineup on the home page, while it's tried out** (`drawLineupHere` in `ui/lineup.js`; `rebuiltFor`
+  in `ui/nav.js`): in a browser where `?fuadInPage=on` was visited (`off` undoes it), a member's
+  Lineup is a home page view (`#lineup`), so a tap loads no MFL page, its scripts or v2 again. It
+  fetches MFL's lineup page, its links made whole, and draws it as Lineup's own page does, saves
+  included; fetched afresh each time it's drawn, and drawn again as a view shown again is, unless the
+  member has tapped on it. A page it can't use is replaced by MFL's lineup page (so Back skips it),
+  where Lineup is as above. The commissioner's view and a logged-out one keep MFL's page.
 - Within **MFL's rules**.
 - **As few chores as possible** for the commissioner, stable year to year.
 

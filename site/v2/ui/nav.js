@@ -10,6 +10,28 @@ const TABS = {Main: 0, Standings: 1, Transactions: 2, Contracts: 3, Calendar: 4,
 // the views v2 draws itself, on the home page
 export const REBUILT = ["Home", "League/Scores", "League/Standings", "League/Power", "League/Winners", "Rosters/My team", "Rosters/Teams", "Rosters/Players", "Rosters/Draft"];
 
+// Lineup on the home page too, while it's tried out in one browser: `?fuadInPage=on` on any page turns
+// it on there, `off` back off. Only for a member's own lineup; the commissioner's view stays MFL's.
+const IN_PAGE_KEY = "fuad.inPage";
+
+export function inPageStored(browser = globalThis) {
+    try {
+        const asked = new URLSearchParams(browser.location.search).get("fuadInPage");
+        if (asked === "on") {
+            browser.localStorage.setItem(IN_PAGE_KEY, "lineup");
+        } else if (asked === "off") {
+            browser.localStorage.removeItem(IN_PAGE_KEY);
+        }
+        return browser.localStorage.getItem(IN_PAGE_KEY);
+    } catch (error) {
+        return null;
+    }
+}
+
+export function rebuiltFor(franchiseId, stored = inPageStored()) {
+    return franchiseId && franchiseId !== "0000" && stored === "lineup" ? [...REBUILT, "Lineup"] : REBUILT;
+}
+
 // The MFL page each rebuilt view replaces, which its "Couldn't load" offers as Basic view; none for
 // Winners and Players, which MFL has no page for. `base` is the season's (`https://…/2026`), `team`
 // a team's id for a team's page.

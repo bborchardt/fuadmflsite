@@ -12,7 +12,7 @@ import {lenient} from "./checked.js";
 import {pageFetch} from "./page-fetch.js";
 import {lineupPositions} from "../lib/rules.js";
 import {beforeWeek1} from "./context.js";
-import {REBUILT, basicHref, sections} from "./nav.js";
+import {basicHref, rebuiltFor, sections} from "./nav.js";
 import {franchiseView} from "./franchise-view.js";
 import {careers, champions, series} from "./history.js";
 import {watchList, whenPopupClosed} from "./watch.js";
@@ -52,7 +52,7 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
     const host = window.location.origin;
     const season = context.season;
     const base = `${host}/${season}`;
-    const nav = sections({base, leagueId: context.leagueId, franchiseId, rebuilt: REBUILT});
+    const nav = sections({base, leagueId: context.leagueId, franchiseId, rebuilt: rebuiltFor(franchiseId)});
     const moves = nav.find((section) => section.name === "Moves").views;
     const moveHref = (name) => (moves.find((view) => view.name === name) || {}).href || null;
     const actions = {

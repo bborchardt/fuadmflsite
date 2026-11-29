@@ -3618,6 +3618,8 @@ body #fuad-home select {
 /* ---- Lineup (ui/lineup.js): drawn over MFL's Submit Lineup form, which stays underneath ---- */
 
 .fuad-lineup-on body .pagebody > :not(#fuad-lineup) { display: none !important; }
+/* on the home page (ui/lineup.js drawLineupHere) it stays under the other views */
+html:not(.fuad-lineup-on) #fuad-lineup { display: none; }
 
 #fuad-lineup {
     display: flex;

@@ -11,7 +11,8 @@ import {lineupProjections, weekFeed} from "./projections.js";
 import {allAtOnce, mflConfirm, mflFetch, pageFetch} from "./page-fetch.js";
 import {sendForAnswer} from "./moves.js";
 import {strict} from "./checked.js";
-import {pageChanged, placeholders, retryCutOff} from "./panel.js";
+import {armRetry, failedMarkup, pageChanged, placeholders, retryCutOff} from "./panel.js";
+import {onBack} from "./back.js";
 import {relayoutWhenTurned} from "./turned.js";
 import {draftPicked, seasonFacts, seasonStarted, settledPastDraft} from "./context.js";
 import {
@@ -292,42 +293,55 @@ function sheetMarkup(starter, state) {
     </section>`;
 }
 
-export async function drawLineup({context, franchiseId, irHref, addHref}) {
-    const body = document.querySelector(".pagebody");
-    if (!body) {
+// `source`: MFL's lineup page to read, this one or, on the home page, a copy fetched (drawLineupHere);
+// there `mount` is given and `standAside` sends the member to MFL's page itself
+export async function drawLineup({context, franchiseId, irHref, addHref, source = document, mount: given = null, standAside = null}) {
+    const body = given ? null : document.querySelector(".pagebody");
+    if (!given && !body) {
         return;
     }
-    const mount = document.createElement("div");
+    const mount = given || document.createElement("div");
     mount.id = "fuad-lineup";
     relayoutWhenTurned(mount, ".fuad-lineup-row, .fuad-lineup-line");
     const show = () => {
-        body.prepend(mount);
-        document.documentElement.classList.add("fuad-lineup-on");
+        if (!given) {
+            body.prepend(mount);
+            document.documentElement.classList.add("fuad-lineup-on");
+        }
     };
     // logged out MFL shows its login screen instead (and its page, should it ever be served); the
     // commissioner's view stays MFL's
     if (!franchiseId || franchiseId === "0000") {
+        if (standAside) {
+            standAside();
+            return;
+        }
         document.documentElement.classList.remove("fuad-lineup-on");
         return;
     }
+    let doc = source;
     // drawn at once, so MFL's form doesn't show while the season's phase is read
     mount.innerHTML = `<section class="fuad-panel">${placeholders(8)}</section>`;
     show();
     // the week's projections, as Scores has them (ui/projections.js), read meanwhile
-    const shownWeek = (readLineupPage(document) || {}).week;
+    const shownWeek = (readLineupPage(doc) || {}).week;
     const feedRead = weekFeed(context, shownWeek);
     // past the draft by a copy of the facts however old, or else by the day's
     if (!settledPastDraft(context) && await stillBeforeDraft(context)) {
         mount.innerHTML = '<section class="fuad-panel fuad-lineup-note"><span>Lineups open for week 1 after the draft.</span></section>';
         return;
     }
-    let form = lineupForm(document);
-    const page = readLineupPage(document);
+    let form = lineupForm(doc);
+    const page = readLineupPage(doc);
     // not the form v2 knows (MFL changed it), or MFL's refusal in its place (the season over, a roster
     // to fix first): MFL's own page, restyled
     if (!form || !page || !page.players.length) {
-        if (!lineupRefusal(document)) {
+        if (!lineupRefusal(doc)) {
             pageChanged("Submit Lineup page");
+        }
+        if (standAside) {
+            standAside();
+            return;
         }
         mount.remove();
         document.documentElement.classList.remove("fuad-lineup-on");
@@ -468,10 +482,16 @@ export async function drawLineup({context, franchiseId, irHref, addHref}) {
         try {
             // MFL's form as it now stands takes the old one's place: its starters, its locks (a game
             // that kicked off since the page loaded gets MFL's hidden input) and its new expiry
-            const adopted = document.importNode(fresh, true);
-            form.replaceWith(adopted);
-            form = adopted;
-            const read = readLineupPage(document);
+            // (a fetched copy is read from MFL's answer whole)
+            if (doc === document) {
+                const adopted = document.importNode(fresh, true);
+                form.replaceWith(adopted);
+                form = adopted;
+            } else {
+                doc = anchored(fresh.ownerDocument, form.action);
+                form = lineupForm(doc);
+            }
+            const read = readLineupPage(doc);
             if (!read) {
                 throw new Error("the saved lineup couldn't be read");
             }
@@ -631,4 +651,72 @@ export async function drawLineup({context, franchiseId, irHref, addHref}) {
             render();
         });
     }
+}
+
+// MFL's links in a page fetched from `base` (the week picker's `lineup?…`) made whole, as drawn on the
+// home page they'd lead elsewhere
+function anchored(doc, base) {
+    for (const [selector, name] of [["a[href]", "href"], ["form[action]", "action"]]) {
+        for (const node of doc.querySelectorAll(selector)) {
+            const value = node.getAttribute(name);
+            if (!/^(?:[a-z]+:|#)/i.test(value)) {
+                node.setAttribute(name, new URL(value, base).href);
+            }
+        }
+    }
+    return doc;
+}
+
+// Lineup on the home page (`#lineup`, nav.js rebuiltFor): MFL's lineup page fetched and read as that
+// page's own Lineup reads it, without loading MFL's page, its scripts or v2 again. Fetched afresh
+// each time it's drawn, and drawn again when shown after MOVES_KEPT unless the member has started on
+// it (ui/back.js). A page v2 can't use (MFL changed it, a refusal, logged out since) sends the member
+// to MFL's page itself, where Lineup draws as it always has.
+export function drawLineupHere({context, franchiseId, irHref, addHref}) {
+    const url = `${window.location.origin}/${context.season}/lineup?L=${encodeURIComponent(context.leagueId)}`;
+    let current = null;
+    let touched = false;
+    const fresh = () => {
+        const mount = document.createElement("div");
+        for (const type of ["click", "input", "change"]) {
+            mount.addEventListener(type, () => {
+                touched = true;
+            }, true);
+        }
+        return mount;
+    };
+    const load = async (mount) => {
+        let doc;
+        try {
+            const response = await mflFetch(url, {credentials: "include", cache: "no-store"});
+            if (!response.ok) {
+                throw Object.assign(new Error(`MFL answered ${httpStatus(response)}`), {status: response.status});
+            }
+            doc = anchored(new DOMParser().parseFromString(await response.text(), "text/html"), url);
+        } catch (error) {
+            console.error("[fuad] couldn't read the lineup page:", error);
+            // a refresh that fails leaves what's shown
+            if (mount === current) {
+                mount.innerHTML = `<section class="fuad-panel">${failedMarkup("your lineup", error, url)}</section>`;
+                armRetry(mount.querySelector("button"), error, () => {
+                    mount.innerHTML = `<section class="fuad-panel">${placeholders(8)}</section>`;
+                    load(mount);
+                });
+            }
+            return;
+        }
+        if (mount !== current) {
+            current.replaceWith(mount);
+            current = mount;
+        }
+        touched = false;
+        // MFL's page in #lineup's place, so Back doesn't come back to it and go on again
+        await drawLineup({context, franchiseId, irHref, addHref, source: doc, mount, standAside: () => window.location.replace(url)});
+    };
+    current = fresh();
+    current.id = "fuad-lineup";
+    current.innerHTML = `<section class="fuad-panel">${placeholders(8)}</section>`;
+    (document.querySelector(".pagebody") || document.body).prepend(current);
+    onBack({showing: () => document.documentElement.classList.contains("fuad-lineup-on"), section: "Lineup", refresh: () => touched || load(fresh())});
+    return load(current);
 }
