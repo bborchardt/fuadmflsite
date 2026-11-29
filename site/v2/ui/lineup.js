@@ -711,6 +711,7 @@ export function drawLineupHere({context, franchiseId, irHref, addHref}) {
         mount.innerHTML = `<section class="fuad-panel">${failedMarkup("your lineup", error, url)}</section>`;
         current.replaceWith(mount);
         current = mount;
+        touched = false;
         armRetry(mount.querySelector("button"), error, () => {
             mount.innerHTML = `<section class="fuad-panel">${placeholders(8)}</section>`;
             read();
@@ -746,13 +747,30 @@ export function drawLineupHere({context, franchiseId, irHref, addHref}) {
         current = mount;
         touched = false;
         // MFL's page in #lineup's place, so Back doesn't come back to it and go on again
-        await drawLineup({context, franchiseId, irHref, addHref, source: doc, mount, standAside: () => window.location.replace(url)});
+        // a drawing a newer one has replaced stays where it is
+        await drawLineup({context, franchiseId, irHref, addHref, source: doc, mount, standAside: () => {
+            if (current === mount) {
+                window.location.replace(url);
+            }
+        }});
     };
-    // a drawing that fails partway says so, with Retry, rather than leave Lineup blank
-    const read = () => load().catch((error) => {
-        console.error("[fuad] couldn't draw the lineup:", error);
-        failed(error);
-    });
+    // a drawing that fails partway says so, with Retry, rather than leave Lineup blank; one a newer
+    // read has replaced fails quietly. The first is passed on too, for app.js to log
+    const read = (passOn = false) => {
+        const id = latest + 1;
+        return load().catch((error) => {
+            if (id !== latest) {
+                return;
+            }
+            if (!passOn) {
+                console.error("[fuad] couldn't draw the lineup:", error);
+            }
+            failed(error);
+            if (passOn) {
+                throw error;
+            }
+        });
+    };
     // arrivals close together (a section tap and the view it shows) read once
     let queued = false;
     const arrive = () => {
@@ -760,15 +778,18 @@ export function drawLineupHere({context, franchiseId, irHref, addHref}) {
             return;
         }
         queued = true;
-        setTimeout(() => {
-            queued = false;
-            // a save under way finishes first, so its outcome is shown and then read afresh
+        const go = () => {
+            // a save under way finishes first, so its outcome is shown and then read afresh, once
             if (current.classList.contains("fuad-lineup-saving")) {
-                setTimeout(arrive, 250);
-            } else if (showing()) {
+                setTimeout(go, 250);
+                return;
+            }
+            queued = false;
+            if (showing()) {
                 read();
             }
-        }, 0);
+        };
+        setTimeout(go, 0);
     };
     current = fresh();
     current.innerHTML = `<section class="fuad-panel">${placeholders(8)}</section>`;
@@ -792,5 +813,5 @@ export function drawLineupHere({context, franchiseId, irHref, addHref}) {
             arrive();
         }
     });
-    return load();
+    return read(true);
 }
