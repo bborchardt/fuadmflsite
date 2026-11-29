@@ -13,6 +13,7 @@ import {openDialog} from "./dialog.js";
 import {installPopup} from "./popup.js";
 import {LOOKS, looksMarkup, teamSkin, wireLooks} from "./looks.js";
 import {widthMarkup, wireWidth} from "./width.js";
+import {installMarkup, wireInstall} from "./web-app.js";
 
 
 const ICONS = {
@@ -81,6 +82,7 @@ function teamSheet({team, member, setup, logout, become, franchiseId, look, wide
             ${member && setup ? `<a class="fuad-button fuad-button-quiet" href="${esc(setup.getAttribute("href"))}">Franchise setup</a>` : ""}
             ${logout ? `<a class="fuad-button fuad-button-quiet" href="${esc(logout.getAttribute("href"))}">Log out</a>` : ""}
         </div>
+        ${installMarkup()}
         ${member ? looksMarkup(LOOKS, look) : ""}
         ${member ? widthMarkup(wide) : ""}
         ${franchiseId === "0000" && switchTo ? `<p class="fuad-sheet-note fuad-muted">${esc(commishLookNote(look, teamSkin() !== null))}</p>` : ""}
@@ -263,6 +265,7 @@ export function drawFrame({context, watchBack = () => {}}) {
     const teamButton = root.querySelector(".fuad-team");
     if (teamButton) {
         const sheetLayer = root.querySelector(".fuad-sheet-layer");
+        wireInstall(sheetLayer.querySelector(".fuad-install"));
         if (member) {
             wireLooks(sheetLayer.querySelector(".fuad-looks"), context, look);
             wireWidth(sheetLayer.querySelector(".fuad-width"), context);

@@ -117,14 +117,19 @@ Why the league site and the daily job work the way they do. MFL's own behavior i
   offline and there's no push. The icon opens the season's home page on the league's host, with the
   whole host in the app, so the manifest is made in the page, as a blob: a file on Pages can't know
   the host or season. Its `id` names neither, so Android takes the next season's as the same app.
-  Chrome's own install bar is held back, so a page in the browser looks as it did; its menu installs.
+  Nothing offers it unasked: Chrome's own install bar is held back, so a page in the browser looks as
+  it did. The team sheet (the team badge) has the way to it: Install app opens Chrome's install
+  dialog while Chrome offers one (not once the app is installed, nor inside it), and in an iPhone's
+  browser, which gives a page no way to start Add to Home Screen nor says whether the app is there,
+  Install app shows the steps, in Safari's words (`wireInstall`; a Mac's Safari, which has no touch,
+  gets none). Chrome's menu installs too.
   On Android, Chrome makes the app a WebAPK from the blob manifest, which Play installs (Android 16,
   Chrome 133); a phone with no Google account gets a shortcut that still opens full screen. Either
   shares Chrome's login and storage, so it opens the version chosen in Chrome, and logging out and in
   stays in the app.
   An iPhone's app takes Safari's login when added but starts with empty storage, then keeps its own:
   with v1 in the header, it opens v1 until the member joins the beta in the app, which then holds.
-  So the app is for members once v2 is the header's version. An iPhone's app draws to the screen's
+  An iPhone's app draws to the screen's
   edges, under a status bar coloured like the page: in the app only, `viewport-fit=cover` gives the
   page the status bar's and home bar's heights, which it clears, with room for the blur iOS 26 fades
   in below the status bar (upright, a fixed gap: iOS reports no top inset there). A link to another host (MFL's Dashboard and older seasons are on

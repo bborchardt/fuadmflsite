@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {parseHTML} from "./fixtures/dom.mjs";
-import {LAUNCH, launchedApp, linkWebApp, watchBack, webAppManifest} from "../site/v2/ui/web-app.js";
+import {LAUNCH, installMarkup, launchedApp, linkWebApp, watchBack, webAppManifest, wireInstall} from "../site/v2/ui/web-app.js";
 
 const ORIGIN = "https://www44.myfantasyleague.com";
 const ICONS = "https://bborchardt.github.io/fuadmflsite/v2/app/";
@@ -284,3 +284,64 @@ test("a past season's page, once a newer season is known, offers the newer one",
     linkWebApp(page(), {context: {season: year - 1, leagueId: "48571"}, wordmark: "FUAD", iconBase: ICONS, browser});
     assert.equal(JSON.parse(browser.blobs[0].text).start_url, `${ORIGIN}/${year}/home/48571?${LAUNCH}=1`);
 }));
+
+// the team sheet's install block, wired for a browser whose navigator is `navigator`; the page's
+// linkWebApp hears Chrome's offer, and any offer an earlier test left is taken back as installed
+function installBlock(navigator) {
+    const doc = page();
+    const browser = Object.assign(browserAt(`${ORIGIN}/2026/home/48571`), {navigator});
+    linkWebApp(doc, {context, wordmark: "FUAD", iconBase: ICONS, browser});
+    browser.listeners.appinstalled();
+    doc.body.innerHTML = installMarkup();
+    const block = doc.querySelector(".fuad-install");
+    wireInstall(block, browser);
+    return {block, button: block.querySelector("button"), step: block.querySelector("ol"), browser};
+}
+const CHROME = {userAgent: "Mozilla/5.0 (Linux; Android 10; K) Chrome/133.0.0.0 Mobile Safari/537.36"};
+
+test("Chrome's install offer: Install app opens its dialog, and goes once Chrome stops offering", async () => {
+    const {block, button, browser} = installBlock(CHROME);
+    // nothing until Chrome offers: installed already, or not installable
+    assert.equal(block.hidden, true);
+    let prompted = 0;
+    const offer = (outcome) => ({preventDefault() {}, prompt: async () => {
+        prompted += 1;
+    }, userChoice: Promise.resolve({outcome})});
+    browser.listeners.beforeinstallprompt(offer("dismissed"));
+    assert.equal(block.hidden, false);
+    assert.equal(button.textContent, "Install app");
+    // an offer is good once: it goes as the dialog opens, so a second tap doesn't prompt it again, and
+    // declined, the entry stays gone until Chrome offers again
+    button.click();
+    assert.equal(block.hidden, true);
+    button.click();
+    await new Promise((resolve) => setTimeout(resolve));
+    assert.equal(prompted, 1);
+    assert.equal(block.hidden, true);
+    browser.listeners.beforeinstallprompt(offer("accepted"));
+    assert.equal(block.hidden, false);
+    browser.listeners.appinstalled();
+    assert.equal(block.hidden, true);
+});
+
+test("an iPhone's browser shows the steps, as it can't start them; nothing in its app, on a Mac, or elsewhere", () => {
+    const safari = installBlock({standalone: false, maxTouchPoints: 5});
+    assert.equal(safari.block.hidden, false);
+    assert.equal(safari.button.textContent, "Install app");
+    assert.equal(safari.step.hidden, true);
+    safari.button.click();
+    assert.equal(safari.step.hidden, false);
+    assert.equal(safari.button.getAttribute("aria-expanded"), "true");
+    assert.deepEqual([...safari.step.children].map((step) => step.textContent.replace(/\s+/g, " ").replace(/ ([.,])/g, "$1").trim()), ["Tap Share. If you don’t see it, it’s in the ••• menu.", "Tap Add to Home Screen, then Add."]);
+    safari.button.click();
+    assert.equal(safari.step.hidden, true);
+    // Chrome's offer doesn't come on an iPhone; if one did, the step still shows
+    safari.browser.listeners.beforeinstallprompt({preventDefault() {}});
+    assert.equal(safari.button.getAttribute("aria-expanded"), "false");
+
+    assert.equal(installBlock({standalone: true, maxTouchPoints: 5}).block.hidden, true);
+    // a Mac's Safari has navigator.standalone too, but no touch, and adds to the Dock
+    assert.equal(installBlock({standalone: false, maxTouchPoints: 0}).block.hidden, true);
+    // Firefox: no offer, no step
+    assert.equal(installBlock({userAgent: "Mozilla/5.0 Firefox/140.0"}).block.hidden, true);
+});
