@@ -7,6 +7,7 @@ import settings, {league} from "../lib/settings.js";
 import {clean, esc, initials} from "./html.js";
 import {testLeagueNote} from "./test-league.js";
 import {sectionTapped} from "./kept.js";
+import {markWrite} from "./store.js";
 import {leavesPage, locate, ownHref, pageOf, rebuiltFor, sections, teamLinks} from "./nav.js";
 import {loadContext} from "./context.js";
 import {openDialog} from "./dialog.js";
@@ -26,6 +27,7 @@ const ICONS = {
 
 const icon = (name) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
 const MENU_ICON = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>';
+const REFRESH_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"></path><path d="M20 4v5h-5"></path></svg>';
 const BACK_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>';
 const CLOSE_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>';
 const SEARCH_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>';
@@ -167,6 +169,7 @@ export function drawFrame({context, watchBack = () => {}}) {
     <header class="fuad-top">
         <button type="button" class="fuad-back" aria-label="Back" hidden>${BACK_ICON}</button>
         <button type="button" class="fuad-menu-button" aria-label="Menu" aria-expanded="false" aria-haspopup="dialog">${MENU_ICON}<span class="fuad-menu-word" aria-hidden="true">Menu</span></button>
+        <button type="button" class="fuad-refresh-page" aria-label="Refresh">${REFRESH_ICON}</button>
         <a class="fuad-brand" href="${esc(all[0].href)}"><span class="fuad-wordmark">${esc(settings.wordmark)}${franchiseId === "0000" ? '<span class="fuad-commish-tag"><span class="fuad-commish-long">Commissioner</span><span class="fuad-commish-short">Commish</span></span>' : ""}</span><span class="fuad-context"></span></a>
         <span class="fuad-detour" hidden><span class="fuad-wordmark">${esc(settings.wordmark)}</span><span class="fuad-detour-title"></span></span>
         <nav class="fuad-sections fuad-sections-top" aria-label="Sections"></nav>
@@ -297,6 +300,23 @@ export function drawFrame({context, watchBack = () => {}}) {
     // line's place and Back the menu's: the browser's Back, since each screen is a history entry. In
     // the iPhone's app Back is there beside Menu otherwise too, as the app has no Back of its own.
     // `onTitle` makes the name a button (the player popup).
+    // Refresh, in the iPhone's app, which has no reload of its own: the page loaded again, which reads
+    // everything afresh (fuad.js), as a browser's reload does. A page that may be MFL's answer to a form
+    // (Franchise setup's Save) is asked for afresh rather than reloaded, which would send the form again;
+    // the home page's views (a #) never are, and loading their address would only change the view.
+    const refreshPage = root.querySelector(".fuad-refresh-page");
+    refreshPage.addEventListener("click", () => {
+        refreshPage.setAttribute("aria-busy", "true");
+        if (window.location.hash) {
+            window.location.reload();
+        } else {
+            markWrite();
+            window.location.replace(window.location.href);
+        }
+    });
+    // back from the browser's cache, its spin is over
+    window.addEventListener("pageshow", () => refreshPage.removeAttribute("aria-busy"));
+
     const back = root.querySelector(".fuad-back");
     const detour = root.querySelector(".fuad-detour");
     back.addEventListener("click", () => window.history.back());

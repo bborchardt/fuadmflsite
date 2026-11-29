@@ -1215,6 +1215,29 @@ html.fuad-app { --fuad-home-bar: max(0px, env(safe-area-inset-bottom, 0px) - 6px
     color: var(--fuad-text);
 }
 
+/* Refresh: only in the iPhone's app, which has no reload of its own (ui/web-app.js), and not on a
+   detour's screen, whose step a reload would lose */
+#fuad-frame .fuad-refresh-page { display: none; }
+
+.fuad-app:not(.fuad-detouring) #fuad-frame .fuad-refresh-page {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    background: var(--fuad-panel);
+    color: var(--fuad-text);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    #fuad-frame .fuad-refresh-page[aria-busy="true"] svg { animation: fuad-spin 0.8s linear infinite; }
+}
+
 #fuad-frame .fuad-back[hidden],
 .fuad-detour[hidden] { display: none; }
 
@@ -2472,15 +2495,6 @@ body #fuad-home select {
 
 #fuad-league .fuad-toggle:disabled { color: var(--fuad-faint); cursor: default; }
 
-/* Refresh: only in the iPhone's app, which has no pull to refresh (ui/web-app.js) */
-#fuad-league .fuad-refresh { display: none; }
-
-.fuad-app #fuad-league .fuad-refresh:not([hidden]) { display: flex; align-items: center; justify-content: center; width: 44px; padding: 0; }
-
-@media (prefers-reduced-motion: no-preference) {
-    #fuad-league .fuad-refresh[aria-busy="true"] svg { animation: fuad-spin 0.8s linear infinite; }
-}
-
 @keyframes fuad-spin { to { transform: rotate(360deg); } }
 
 /* Best's marks on a player's grey line: off the bench, or a starter left out */
@@ -2504,9 +2518,6 @@ body #fuad-home select {
     /* the week takes only its width; a long state ("Sun kickoff") wraps under it */
     #fuad-league .fuad-scores-toggles .fuad-week-label { min-width: 0; max-width: 72px; text-align: center; }
     #fuad-league .fuad-bar-toggles .fuad-toggle { padding: 0 8px; }
-    /* with Refresh too (the iPhone's app) they don't fit in one row: the week picker goes under them */
-    .fuad-app #fuad-league .fuad-scores-toggles { flex-wrap: wrap; row-gap: 8px; }
-    .fuad-app #fuad-league .fuad-scores-toggles .fuad-weekpicker { margin-left: auto; }
 }
 
 #fuad-league .fuad-weekpicker,

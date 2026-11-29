@@ -230,14 +230,6 @@ export function drawScores(mount, data) {
         }
     });
 
-    // Refresh only on the current week: a past week is final, and a later one is a preview with no lineups
-    const showRefresh = () => {
-        const refresh = mount.querySelector("[data-refresh]");
-        if (refresh) {
-            refresh.hidden = state.season || state.week !== currentWeek;
-        }
-    };
-
     const label = (shown) => {
         mount.querySelector(".fuad-weekpicker .fuad-week-name").textContent = `Week ${state.week}`;
         const stateLine = mount.querySelector(".fuad-weekpicker .fuad-week-state");
@@ -249,7 +241,6 @@ export function drawScores(mount, data) {
             bestButton.setAttribute("aria-pressed", String(state.best && canBest(shown)));
         }
         picker.querySelector('[data-step="1"]').disabled = state.week >= lastWeek();
-        showRefresh();
     };
 
     const showing = () => data.showing() && !state.season;
@@ -406,22 +397,6 @@ export function drawScores(mount, data) {
             }
         });
     };
-    // Refresh, in the iPhone's app (no pull to refresh there); with no cards drawn (still loading, or
-    // Retry), the week afresh
-    const refreshButton = mount.querySelector("[data-refresh]");
-    if (refreshButton) {
-        refreshButton.addEventListener("click", () => {
-            if (refreshButton.hidden || refreshButton.getAttribute("aria-busy") === "true") {
-                return;
-            }
-            if (!drawnWeek()) {
-                showWeek();
-                return;
-            }
-            refreshButton.setAttribute("aria-busy", "true");
-            refreshWeek().finally(() => refreshButton.removeAttribute("aria-busy"));
-        });
-    }
     // shown again (ui/back.js): the season, or the current week once drawn; a past week is final, a
     // later one a preview, and a week loading or failed has its own load or Retry
     if (data.refreshes) {
@@ -460,7 +435,6 @@ export function drawScores(mount, data) {
             seasonButton.setAttribute("aria-pressed", String(state.season));
         }
         picker.hidden = state.season;
-        showRefresh();
         if (bestButton) {
             bestButton.hidden = state.season;
             bestButton.setAttribute("aria-pressed", String(state.best));
