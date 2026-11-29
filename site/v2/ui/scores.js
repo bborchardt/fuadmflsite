@@ -318,7 +318,7 @@ export function drawScores(mount, data) {
             console.error("[fuad] couldn't load scores:", error);
             body.removeAttribute("aria-busy");
             body.innerHTML = `<div class="fuad-panel">${failedMarkup("scores", error, basic)}</div>`;
-            armRetry(body.querySelector("button"), error, showWeek);
+            armRetry(body.querySelector("button"), error, () => showWeek());
         });
     };
 
