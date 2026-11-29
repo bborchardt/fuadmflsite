@@ -55,12 +55,16 @@ Why the league site and the daily job work the way they do. MFL's own behavior i
   league's settings kept a day, isn't either. A change on another device, or on an MFL page v2
   doesn't restyle, shows once those copies are 2 minutes old; MFL's own lag after a change is MFL's.
 - **Lineup on the home page, while it's tried out** (`drawLineupHere` in `ui/lineup.js`; `rebuiltFor`
-  in `ui/nav.js`): in a browser where `?fuadInPage=on` was visited (`off` undoes it), a member's
-  Lineup is a home page view (`#lineup`), so a tap loads no MFL page, its scripts or v2 again. It
-  fetches MFL's lineup page, its links made whole, and draws it as Lineup's own page does, saves
-  included; fetched afresh each time it's drawn, and drawn again as a view shown again is, unless the
-  member has tapped on it. A page it can't use is replaced by MFL's lineup page (so Back skips it),
-  where Lineup is as above. The commissioner's view and a logged-out one keep MFL's page.
+  in `ui/nav.js`): in a browser where `?fuadInPage=on` was visited (`off` undoes it; either comes out
+  of the address once read), a member's Lineup is a home page view (`#lineup`), so a tap loads no MFL
+  page, its scripts or v2 again. It fetches MFL's lineup page, its links made whole, and draws it as
+  Lineup's own page does, saves included. As a screen that writes, it reads MFL's page afresh on
+  every arrival (its section tapped, another view left for it, Back to it), showing its last drawing
+  dimmed and locked meanwhile, so what the member changed and didn't save goes when they leave;
+  coming back to the app reads it afresh too, unless they've started on it. If MFL doesn't answer, it
+  says so with Retry rather than show the last drawing. A page it can't use is replaced by MFL's
+  lineup page (so Back skips it), where Lineup is as above. The commissioner's view and a logged-out
+  one keep MFL's page.
 - Within **MFL's rules**.
 - **As few chores as possible** for the commissioner, stable year to year.
 

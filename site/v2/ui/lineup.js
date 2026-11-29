@@ -12,7 +12,7 @@ import {allAtOnce, mflConfirm, mflFetch, pageFetch} from "./page-fetch.js";
 import {sendForAnswer} from "./moves.js";
 import {strict} from "./checked.js";
 import {armRetry, failedMarkup, pageChanged, placeholders, retryCutOff} from "./panel.js";
-import {onBack} from "./back.js";
+import {onSectionTap} from "./kept.js";
 import {relayoutWhenTurned} from "./turned.js";
 import {draftPicked, seasonFacts, seasonStarted, settledPastDraft} from "./context.js";
 import {
@@ -668,16 +668,23 @@ function anchored(doc, base) {
 }
 
 // Lineup on the home page (`#lineup`, nav.js rebuiltFor): MFL's lineup page fetched and read as that
-// page's own Lineup reads it, without loading MFL's page, its scripts or v2 again. Fetched afresh
-// each time it's drawn, and drawn again when shown after MOVES_KEPT unless the member has started on
-// it (ui/back.js). A page v2 can't use (MFL changed it, a refusal, logged out since) sends the member
-// to MFL's page itself, where Lineup draws as it always has.
+// page's own Lineup reads it, without loading MFL's page, its scripts or v2 again. A screen that
+// writes (docs/design.md: Freshness), so MFL's page is read afresh on every arrival (its section
+// tapped, another view left for it, Back to it), its last drawing shown meanwhile, locked: what the
+// member changed and didn't save goes when they leave. Coming back to the app reads it afresh too,
+// unless they've started on it. A page v2 can't use (MFL changed it, a refusal, logged out since)
+// sends the member to MFL's page itself, where Lineup draws as it always has.
 export function drawLineupHere({context, franchiseId, irHref, addHref}) {
     const url = `${window.location.origin}/${context.season}/lineup?L=${encodeURIComponent(context.leagueId)}`;
+    const root = document.documentElement;
+    const showing = () => root.classList.contains("fuad-lineup-on");
     let current = null;
     let touched = false;
+    // only the latest read is drawn, as arrivals can come close together
+    let latest = 0;
     const fresh = () => {
         const mount = document.createElement("div");
+        mount.id = "fuad-lineup";
         for (const type of ["click", "input", "change"]) {
             mount.addEventListener(type, () => {
                 touched = true;
@@ -685,7 +692,22 @@ export function drawLineupHere({context, franchiseId, irHref, addHref}) {
         }
         return mount;
     };
-    const load = async (mount) => {
+    const failed = (error) => {
+        current.classList.remove("fuad-lineup-locked");
+        current.removeAttribute("aria-busy");
+        current.innerHTML = `<section class="fuad-panel">${failedMarkup("your lineup", error, url)}</section>`;
+        armRetry(current.querySelector("button"), error, () => {
+            current.innerHTML = `<section class="fuad-panel">${placeholders(8)}</section>`;
+            load();
+        });
+    };
+    const load = async () => {
+        const id = ++latest;
+        // the last drawing stays, locked, until MFL's page is in (placeholders need no lock)
+        if (!current.querySelector(".fuad-placeholder")) {
+            current.classList.add("fuad-lineup-locked");
+        }
+        current.setAttribute("aria-busy", "true");
         let doc;
         try {
             const response = await mflFetch(url, {credentials: "include", cache: "no-store"});
@@ -694,29 +716,58 @@ export function drawLineupHere({context, franchiseId, irHref, addHref}) {
             }
             doc = anchored(new DOMParser().parseFromString(await response.text(), "text/html"), url);
         } catch (error) {
-            console.error("[fuad] couldn't read the lineup page:", error);
-            // a refresh that fails leaves what's shown
-            if (mount === current) {
-                mount.innerHTML = `<section class="fuad-panel">${failedMarkup("your lineup", error, url)}</section>`;
-                armRetry(mount.querySelector("button"), error, () => {
-                    mount.innerHTML = `<section class="fuad-panel">${placeholders(8)}</section>`;
-                    load(mount);
-                });
+            if (id === latest) {
+                console.error("[fuad] couldn't read the lineup page:", error);
+                // not the last drawing, which may no longer be MFL's
+                failed(error);
             }
             return;
         }
-        if (mount !== current) {
-            current.replaceWith(mount);
-            current = mount;
+        if (id !== latest) {
+            return;
         }
+        const mount = fresh();
+        current.replaceWith(mount);
+        current = mount;
         touched = false;
         // MFL's page in #lineup's place, so Back doesn't come back to it and go on again
         await drawLineup({context, franchiseId, irHref, addHref, source: doc, mount, standAside: () => window.location.replace(url)});
     };
+    // arrivals close together (a section tap and the view it shows) read once
+    let queued = false;
+    const arrive = () => {
+        if (queued) {
+            return;
+        }
+        queued = true;
+        setTimeout(() => {
+            queued = false;
+            if (showing()) {
+                load();
+            }
+        }, 0);
+    };
     current = fresh();
-    current.id = "fuad-lineup";
     current.innerHTML = `<section class="fuad-panel">${placeholders(8)}</section>`;
     (document.querySelector(".pagebody") || document.body).prepend(current);
-    onBack({showing: () => document.documentElement.classList.contains("fuad-lineup-on"), section: "Lineup", refresh: () => touched || load(fresh())});
-    return load(current);
+    let wasShowing = showing();
+    new MutationObserver(() => {
+        const now = showing();
+        if (now && !wasShowing) {
+            arrive();
+        }
+        wasShowing = now;
+    }).observe(root, {attributes: true, attributeFilter: ["class"]});
+    onSectionTap("Lineup", arrive);
+    window.addEventListener("pageshow", (event) => {
+        if (event.persisted) {
+            arrive();
+        }
+    });
+    document.addEventListener("visibilitychange", () => {
+        if (!document.hidden && !touched) {
+            arrive();
+        }
+    });
+    return load();
 }

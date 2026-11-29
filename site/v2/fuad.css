@@ -3632,6 +3632,9 @@ body #fuad-home select {
 /* on the home page (ui/lineup.js drawLineupHere) it stays under the other views */
 html:not(.fuad-lineup-on) #fuad-lineup { display: none; }
 
+/* the last drawing while MFL's page is read afresh (drawLineupHere): seen, not acted on */
+#fuad-lineup.fuad-lineup-locked { opacity: 0.55; pointer-events: none; }
+
 #fuad-lineup {
     display: flex;
     flex-direction: column;
