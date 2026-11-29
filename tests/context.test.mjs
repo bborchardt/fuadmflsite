@@ -4,7 +4,7 @@
 
 import {afterEach, beforeEach, test} from "node:test";
 import assert from "node:assert/strict";
-import {beforeWeek1, loadContext, seasonFacts, seasonStarted} from "../site/v2/ui/context.js";
+import {beforeWeek1, loadContext, seasonFacts, seasonStarted, settledPastDraft} from "../site/v2/ui/context.js";
 
 const at = (iso) => Date.parse(iso) / 1000;
 const WEEK1 = at("2026-09-11T00:20:00Z");
@@ -178,4 +178,32 @@ test("before week 1: no schedule yet counts as before; a failed read as in seaso
     assert.equal(await beforeWeek1(2104), true);
     answers = {nflSchedule1: new Error("offline")};
     assert.equal(await beforeWeek1(2105), false);
+});
+
+// Lineup asks only whether the draft is done or week 1 has kicked off, which a copy of any age answers
+// once it says so: neither becomes untrue within a season
+test("past the draft by the facts last read, however old; not by none, nor by facts that don't say so", (t) => {
+    t.mock.timers.enable({apis: ["Date"], now: Date.parse("2026-10-01T15:00:00Z")});
+    globalThis.window.franchise_id = "0001";
+    const put = (season, value, storedAt) => globalThis.window.localStorage.setItem(`fuad.context.${season}.0001@48571`,
+        JSON.stringify({storedAt, expires: storedAt + 365 * 86400000, value}));
+    const weekAgo = Date.now() - 7 * 86400000;
+    assert.equal(settledPastDraft({season: 2120}), false, "nothing kept");
+    put(2121, {week1: WEEK1 * 1000, week1Known: true, drafted: false}, weekAgo);
+    assert.equal(settledPastDraft({season: 2121}), true, "week 1 kicked off, by a week-old copy");
+    put(2122, {week1: Date.parse("2026-12-01T00:00:00Z"), week1Known: true, drafted: true}, weekAgo);
+    assert.equal(settledPastDraft({season: 2122}), true, "drafted, before week 1");
+    put(2123, {week1: Date.parse("2026-12-01T00:00:00Z"), week1Known: true, drafted: false}, weekAgo);
+    assert.equal(settledPastDraft({season: 2123}), false, "neither yet: the day's read decides");
+    put(2124, {week1: null, week1Known: false, drafted: false}, weekAgo);
+    assert.equal(settledPastDraft({season: 2124}), false, "no kickoff known: MFL's page isn't taken for it");
+});
+
+test("the season's facts are kept the season through, and read again after a day", async (t) => {
+    t.mock.timers.enable({apis: ["Date"], now: Date.parse("2026-10-01T15:00:00Z")});
+    globalThis.window.franchise_id = "0001";
+    answers = {nflSchedule1: schedule(WEEK1), nflSchedule17: schedule(at("2027-01-03T18:00:00Z")), league: {league: {lastRegularSeasonWeek: "14", endWeek: "17"}}, calendar: {calendar: {event: []}}};
+    await seasonFacts({season: 2125, leagueId: "48571"});
+    const entry = JSON.parse(globalThis.window.localStorage.getItem("fuad.context.2125.0001@48571"));
+    assert.ok(entry.expires - entry.storedAt >= 365 * 86400000);
 });

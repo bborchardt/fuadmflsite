@@ -13,7 +13,7 @@ import {sendForAnswer} from "./moves.js";
 import {strict} from "./checked.js";
 import {pageChanged, placeholders, retryCutOff} from "./panel.js";
 import {relayoutWhenTurned} from "./turned.js";
-import {draftPicked, seasonFacts, seasonStarted} from "./context.js";
+import {draftPicked, seasonFacts, seasonStarted, settledPastDraft} from "./context.js";
 import {
     applyInjuries, lineupForm, lineupRefusal, lineupStatus, lineupWarnings, positionName, rangeText, readLineupPage, sameLineup, tagOf, withKickoff
 } from "./lineup-model.js";
@@ -307,7 +307,8 @@ export async function drawLineup({context, franchiseId, irHref, addHref}) {
     // the week's projections, as Scores has them (ui/projections.js), read meanwhile
     const shownWeek = (readLineupPage(document) || {}).week;
     const feedRead = weekFeed(context, shownWeek);
-    if (await stillBeforeDraft(context)) {
+    // past the draft by a copy of the facts however old, or else by the day's
+    if (!settledPastDraft(context) && await stillBeforeDraft(context)) {
         mount.innerHTML = '<section class="fuad-panel fuad-lineup-note"><span>Lineups open for week 1 after the draft.</span></section>';
         return;
     }
@@ -323,8 +324,9 @@ export async function drawLineup({context, franchiseId, irHref, addHref}) {
         document.documentElement.classList.remove("fuad-lineup-on");
         return;
     }
-    const feed = await feedRead;
-    // MFL's own figures stay where the feed has none (a bye, or the feed unread)
+    // drawn with MFL's own figures, which the feed's replace once it's read; MFL's stay where the feed
+    // has none (a bye, or the feed unread)
+    let feed = null;
     const projected = (read) => {
         if (feed && feed.week === read.week) {
             const points = lineupProjections(feed, read.players);
@@ -353,6 +355,13 @@ export async function drawLineup({context, franchiseId, irHref, addHref}) {
         }
     };
     render();
+    feedRead.then((read) => {
+        feed = read;
+        if (feed) {
+            projected(state.page);
+            render();
+        }
+    });
 
     // the team's pairs for the week, from its lineups' messages and the thread, against the lineup MFL
     // has (state.base); the week before's schedule dates a post that names no week, as the job dates it
