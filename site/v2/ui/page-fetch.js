@@ -36,9 +36,11 @@ export function keepFor(url, {liveWeek, gameDay}) {
     const params = parsed.searchParams;
     const week = params.get("W");
     switch (params.get("TYPE")) {
+        // `schedule`: the season's matchups, which Scores waits on before it draws
         case "nflSchedule":
         case "league":
         case "calendar":
+        case "schedule":
             return DAY;
         // for display only: Moves' checks ask MFL fresh, and a move made in v2 clears them (`forget`)
         case "rosters":
