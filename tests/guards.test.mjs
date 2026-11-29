@@ -140,11 +140,13 @@ test("the lint refuses a request to MFL in v2's ui/ that skips page-fetch.js, fe
     assert.deepEqual(await messages(code, "site/v2/ui/page-fetch.js"), ["ES2022 .at() is forbidden"]);
 });
 
-// The stylesheet holds the first paint, so it reaches nothing outside the site (REVIEW.md: Performance),
-// and a font it names that isn't published would draw that weight in the system font, silently
-test("each version's stylesheet names only its own files, and each is there", () => {
+// The stylesheet holds the first paint, so it reaches nothing outside the site but Google's fonts, kept
+// there for their year-long cache (REVIEW.md: Performance), and a file it names that isn't published
+// is lost silently
+const GOOGLE_FONTS = '@import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap");';
+test("each version's stylesheet names only its own files and Google's fonts, and each is there", () => {
     for (const version of versions) {
-        const css = readFileSync(join(root, "site", version, "fuad.css"), "utf8");
+        const css = readFileSync(join(root, "site", version, "fuad.css"), "utf8").split(GOOGLE_FONTS).join("");
         assert.doesNotMatch(css, /@import/, `site/${version}/fuad.css imports a stylesheet`);
         for (const [, raw] of css.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g)) {
             if (raw.startsWith("data:")) {

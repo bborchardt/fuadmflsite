@@ -88,8 +88,9 @@ from AGENTS.md.
 - Budget: v2's fuad.js at most 200 KB gzipped, raised only on purpose, as "more requests" is
   (`BUDGET_KB` in tools/bundle-budget.mjs, which fails CI's build over it).
 - Nothing a member waits on comes from a third party: before v2's screen is drawn, v2's requests go
-  only to MFL and GitHub Pages (no outside stylesheet, `@import`, font or script: the Barlow fonts
-  are v2's own, in `site/v2/fonts/`). MFL's own page loads its fonts and scripts from elsewhere,
+  only to MFL and GitHub Pages (no outside stylesheet, `@import`, font or script), but for
+  fuad.css's Barlow fonts from Google, kept there for Google's year-long cache (docs/design.md:
+  v2's fonts are Google's). MFL's own page loads its fonts and scripts from elsewhere,
   which v2 doesn't change.
 - The job's speed doesn't matter; its request count does.
 
