@@ -106,7 +106,7 @@ export async function saveFullWidth({season, leagueId}, on) {
     }
     const unconfirmed = (error) => Object.assign(failure(`MFL didn't confirm Full width: ${error.message}`, error.status), {unconfirmed: true});
     // a request that fails on the way back may still have reached MFL
-    const sent = await mflSend(new URL(form.action, page).href, {method: "POST", credentials: "include", body}).catch((error) => {
+    const sent = await mflSend(new URL(form.action, page).href, {method: "POST", credentials: "include", body}, {changes: false}).catch((error) => {
         throw unconfirmed(error);
     });
     if (!sent.ok) {

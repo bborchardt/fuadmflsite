@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {cached, cachedOrStale, saved, save} from "../site/v2/ui/store.js";
+import {cached, cachedOrStale, markWrite, saved, save, upToDate} from "../site/v2/ui/store.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -257,3 +257,89 @@ test("the page's first save sweeps before it writes, so what's swept makes room 
         delete globalThis.window;
     }
 });
+
+test("a write on this device makes what was kept or drawn before it out of date, unless it's kept a day or more", () => withStorage(async (items) => {
+    const now = Date.now();
+    const MINUTE = 60 * 1000;
+    // nothing written yet: only age counts
+    assert.equal(upToDate(now - MINUTE, 2 * MINUTE, now), true);
+    assert.equal(upToDate(now - 3 * MINUTE, 2 * MINUTE, now), false);
+    markWrite(now - 30 * 1000);
+    assert.equal(upToDate(now - MINUTE, 2 * MINUTE, now), false);
+    assert.equal(upToDate(now - 10 * 1000, 2 * MINUTE, now), true);
+    assert.equal(upToDate(now - MINUTE, DAY, now), true);
+    // cached: the short-lived copy is loaded again, the day-long one isn't
+    let loads = 0;
+    const load = async () => ++loads;
+    await cached("fuad.test.short", 2 * MINUTE, load);
+    await cached("fuad.test.long", DAY, load);
+    age(items, "fuad.test.short", MINUTE);
+    age(items, "fuad.test.long", MINUTE);
+    markWrite();
+    assert.equal(await cached("fuad.test.short", 2 * MINUTE, load), 3);
+    assert.equal(await cached("fuad.test.long", DAY, load), 2);
+}));
+
+test("a write is remembered on the page with storage full or blocked; a read in its millisecond is after it", async () => {
+    globalThis.window = {localStorage: {getItem: () => null, setItem: () => {
+        throw new Error("QuotaExceededError");
+    }, removeItem: () => {}}};
+    const warn = console.warn;
+    console.warn = () => {};
+    try {
+        // after the tests before, whose writes this page remembers too
+        await new Promise((resolve) => setTimeout(resolve, 2));
+        const now = Date.now();
+        markWrite(now);
+        assert.equal(upToDate(now - 1, 2 * 60 * 1000), false);
+        assert.equal(upToDate(now, 2 * 60 * 1000), true);
+    } finally {
+        console.warn = warn;
+        delete globalThis.window;
+    }
+});
+
+test("cached: a copy is as of when it was asked for, so a write while it loads outdates it; one not from MFL isn't", () => withStorage(async () => {
+    let loads = 0;
+    let release;
+    const slow = () => new Promise((resolve) => {
+        release = () => resolve(++loads);
+    });
+    const first = cached("fuad.test.slow", 2 * 60 * 1000, slow);
+    await new Promise((resolve) => setTimeout(resolve, 2));
+    markWrite();
+    release();
+    assert.equal(await first, 1);
+    const again = cached("fuad.test.slow", 2 * 60 * 1000, async () => ++loads);
+    assert.equal(await again, 2);
+    // GitHub's daily run check: no member's write changes it
+    assert.equal(await cached("fuad.test.github", 60 * 60 * 1000, async () => "run", {changedByWrites: false}), "run");
+    await new Promise((resolve) => setTimeout(resolve, 2));
+    markWrite();
+    assert.equal(await cached("fuad.test.github", 60 * 60 * 1000, async () => "again", {changedByWrites: false}), "run");
+}));
+
+test("a write marked later than now (a clock set back) outdates nothing beyond now", () => withStorage(() => {
+    const now = Date.now();
+    markWrite(now + 30 * 60 * 1000);
+    assert.equal(upToDate(now, 2 * 60 * 1000), true);
+}));
+
+test("after the clock is set back, a new write still counts, with storage working or full", () => withStorage(async (items) => {
+    const now = Date.now();
+    markWrite(now + 30 * 60 * 1000);
+    await new Promise((resolve) => setTimeout(resolve, 2));
+    markWrite();
+    assert.equal(upToDate(now, 2 * 60 * 1000), false);
+    // storage full: it keeps an older write, the page knows the newer
+    const name = [...items.keys()].find((key) => key.startsWith("fuad.wroteAt"));
+    items.set(name, String(now - 60 * 1000));
+    assert.equal(upToDate(now, 2 * 60 * 1000), false);
+}));
+
+test("save: an answer asked for before the one kept doesn't replace it", () => withStorage(() => {
+    const now = Date.now();
+    save("fuad.test.order", "newer", 60 * 1000, now);
+    save("fuad.test.order", "older", 60 * 1000, now - 1000);
+    assert.equal(saved("fuad.test.order").value, "newer");
+}));

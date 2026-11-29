@@ -11,6 +11,7 @@ import {figure, ordinal, dayText} from "./format.js";
 import {DEFAULT_END_WEEK, seasonWeeks} from "../lib/rules.js";
 import {roundOf} from "../lib/rounds.js";
 import {allAtOnce} from "./page-fetch.js";
+import {beforeWrite, upToDate} from "./store.js";
 import {backupMarks, backupReader} from "./scores-backups.js";
 import {keepHere, keptHere, onSectionTap} from "./kept.js";
 import settings from "../lib/settings.js";
@@ -58,7 +59,7 @@ export function drawScores(mount, data) {
     // old or `fresh` (Refresh). DETAILS lists the bench too; without it only the starters
     const lineupOf = async (week, fresh = false) => {
         let lineup = lineups.get(week);
-        if (fresh || !lineup || Date.now() - lineup.at > LINEUP_POLL) {
+        if (fresh || !lineup || !upToDate(lineup.at, LINEUP_POLL)) {
             lineup = {at: Date.now(), scoring: await exp("liveScoring", {W: week, DETAILS: 1}, {fresh: fresh || Boolean(lineup)})};
             lineups.set(week, lineup);
         }
@@ -83,7 +84,7 @@ export function drawScores(mount, data) {
     // what a week shows: its cards, from the lineups and the stats feed. Everything is asked at once,
     // as one after another kept Scores on placeholders; the projections too, though a week whose
     // games are over doesn't use them
-    const loadWeek = async (week, {fresh = false} = {}) => {
+    const readWeek = async (week, {fresh = false} = {}) => {
         const preview = before || week > currentWeek;
         const [names, players, rules, limits, nflSchedule, lineup, stats, rosters, schedule, projected] = await allAtOnce([
             namesFor(), data.players(), data.rules(), data.league().then(starterLimits, () => null),
@@ -115,6 +116,11 @@ export function drawScores(mount, data) {
         // a ranked round's pairings only say who's in: no win chance or leader on them
         const shownCards = round ? cards.map((card) => ({...card, ranked: true})) : cards;
         return {cards: shownCards, round, names, games, limits, state: weekState(cards, games, weekday), noFeed: !stats};
+    };
+
+    const loadWeek = (week, options) => {
+        const readAt = Date.now();
+        return readWeek(week, options).then((shown) => ({...shown, readAt}));
     };
 
     // a ranked playoff round's card (league-model.js roundCard), its earlier weeks and the seeds read only
@@ -163,8 +169,12 @@ export function drawScores(mount, data) {
 
     // what the cards' clicks act on: the week drawn and the cards open in it
     let drawn = null;
+    // when what's drawn was asked for, which a write since outdates (store.js); not when it was drawn,
+    // as Best draws the same again
+    let drawnAt = 0;
     const draw = (shown) => {
         lastShown = shown;
+        drawnAt = shown.readAt || Date.now();
         const best = state.best && canBest(shown);
         const open = state.open || new Set(shown.preview ? [] : shown.cards.flatMap((card, i) => (card.mine ? [i] : [])));
         const cards = best ? shown.cards.map((card) => bestCard(card, shown.limits))
@@ -274,8 +284,9 @@ export function drawScores(mount, data) {
         }
     };
 
-    // the panel pattern (ui/panel.js) for a week: placeholders, then the cards, or Retry
-    const showWeek = () => {
+    // the panel pattern (ui/panel.js) for a week: placeholders, then the cards, or Retry. `before`:
+    // cards drawn before a write, shown again if MFL doesn't answer, rather than nothing
+    const showWeek = (before = null) => {
         clearTimeout(timer);
         timer = null;
         label(null);
@@ -296,10 +307,18 @@ export function drawScores(mount, data) {
                 console.warn("[fuad] couldn't load scores for a week left:", error);
                 return;
             }
+            if (before) {
+                console.warn("[fuad] couldn't refresh scores:", error);
+                body.removeAttribute("aria-busy");
+                label(before);
+                draw(before);
+                schedule(before);
+                return;
+            }
             console.error("[fuad] couldn't load scores:", error);
             body.removeAttribute("aria-busy");
             body.innerHTML = `<div class="fuad-panel">${failedMarkup("scores", error, basic)}</div>`;
-            armRetry(body.querySelector("button"), error, showWeek);
+            armRetry(body.querySelector("button"), error, () => showWeek());
         });
     };
 
@@ -410,7 +429,12 @@ export function drawScores(mount, data) {
             if (state.season) {
                 seasonRuns.forEach((run) => run());
             } else if (state.week === currentWeek && drawnWeek()) {
-                refreshWeek();
+                // cards drawn before a write on this device (a lineup saved) give way to placeholders
+                if (beforeWrite(drawnAt, 0)) {
+                    showWeek(lastShown);
+                } else {
+                    refreshWeek();
+                }
             }
         });
     }

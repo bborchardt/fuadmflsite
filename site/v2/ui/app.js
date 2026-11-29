@@ -7,7 +7,7 @@ import {cutDownAt, seasonPhase} from "../lib/violations.js";
 import {postReadings, teamPlayers} from "../lib/contract-years.js";
 import {seasonWeeks} from "../lib/rules.js";
 import {leagueIdIn} from "../lib/settings.js";
-import {dropUnusedKeys} from "./store.js";
+import {dropUnusedKeys, upToDate} from "./store.js";
 import {useTeamPictures} from "./team-pictures.js";
 import {playerList} from "./player-list.js";
 import {MOVES_KEPT, mflFetch, pageFetch} from "./page-fetch.js";
@@ -221,7 +221,7 @@ export async function start({dataBase, beta = null, inBeta = null, onTrouble = (
         return loading;
     };
     league.renew = () => {
-        if (Date.now() - loadedAt >= MOVES_KEPT) {
+        if (!upToDate(loadedAt, MOVES_KEPT)) {
             loading = null;
         }
     };

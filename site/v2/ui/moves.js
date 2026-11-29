@@ -8,7 +8,7 @@ import {SALARY_CAP, lineupPositions} from "../lib/rules.js";
 import {esc} from "./html.js";
 import {CAP_TIGHT} from "./format.js";
 import {cached} from "./store.js";
-import {allAtOnce, forget, mflConfirm, mflFetch, mflSend, pageFetch} from "./page-fetch.js";
+import {allAtOnce, mflConfirm, mflFetch, mflSend, pageFetch} from "./page-fetch.js";
 import {seasonFacts, seasonStarted} from "./context.js";
 import {playerList} from "./player-list.js";
 import {addPhase, pendingWithComments} from "./moves-model.js";
@@ -66,11 +66,9 @@ export function withoutOwners(league) {
 
 // Every move sent to MFL goes through mflSend, so its 429 holds reads too. This resolves to MFL's
 // answer unread, failing on an error status, so a caller can read the body itself and tell "not
-// sent" from "sent, not confirmed". What a move changes is forgotten before and after it: a read in
-// flight meanwhile may keep it again.
+// sent" from "sent, not confirmed". mflSend marks it a write, so what was read before it is read again.
 export async function sendForAnswer(url, init) {
-    forget();
-    const response = await mflSend(url, {credentials: "include", ...init}).finally(forget);
+    const response = await mflSend(url, {credentials: "include", ...init});
     if (!response.ok) {
         throw new Error(`MFL answered ${httpStatus(response)}`);
     }

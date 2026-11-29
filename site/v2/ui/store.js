@@ -77,15 +77,59 @@ export function saved(key) {
 }
 
 // `keptFor`, in ms: how long anything reads it, after which the sweep takes it out
-export function save(key, value, keptFor) {
+// `storedAt`: when what's kept was asked for, which a write since outdates (beforeWrite)
+export function save(key, value, keptFor, storedAt = Date.now()) {
     sweep();
-    const storedAt = Date.now();
+    // an answer asked for before the one kept, arriving after it, doesn't replace it (one kept later
+    // than now is from before the clock was set back)
+    const current = saved(key);
+    if (current && current.storedAt > storedAt && current.storedAt <= Date.now()) {
+        return;
+    }
     storage.set(keyOf(key), JSON.stringify(keptFor ? {storedAt, expires: storedAt + keptFor, value} : {storedAt, value}, keepUnknown));
 }
 
 // the longest anything is read without an expiry of its own (a panel's saved copy, the launch's
 // season, an entry from before entries had one)
 const YEAR = 365 * 24 * 60 * 60 * 1000;
+const DAY = 24 * 60 * 60 * 1000;
+
+// The last write on this device (docs/design.md: Freshness): whatever v2 sends MFL (mflSend), a
+// form of MFL's v2 restyles as it's sent, and a reload. What was read or drawn before it, and is kept
+// less than a day, is out of date: a member's own change shows on the next screen they see.
+// Kept per league, and on the page too, for storage that's full or blocked. A read asked in the
+// same millisecond as the mark is after it: the mark is set as a send ends.
+const WROTE = "fuad.wroteAt";
+let wroteHere = 0;
+
+export function markWrite(now = Date.now()) {
+    wroteHere = now;
+    storage.set(keyOf(WROTE), String(now));
+}
+
+// The later of storage's (another page's too) and the page's own (storage full or blocked). One later
+// than now is from before the clock was set back, and ignored: it would otherwise outdate everything,
+// every read included, until the clock caught up.
+export function wroteAt() {
+    const now = Date.now();
+    return Math.max(0, ...[Number(storage.get(keyOf(WROTE))) || 0, wroteHere].filter((at) => at <= now));
+}
+
+// sessionStorage's mark on a reload a page makes on its own (ui/back.js), not the member's Refresh:
+// its time, honoured only briefly, so one that didn't happen isn't taken for a later Refresh
+export const OWN_RELOAD = "fuad.ownReload";
+export const OWN_RELOAD_FOR = 10 * 1000;
+
+
+// whether a copy made at `at`, kept for `maxAge`, is from before the last write, so not to be shown:
+// placeholders take its place until MFL answers
+export const beforeWrite = (at, maxAge) => maxAge < DAY && at < wroteAt();
+
+// whether a copy made at `at`, good for `maxAge`, is still to be used
+export function upToDate(at, maxAge, now = Date.now()) {
+    return now - at < maxAge && !beforeWrite(at, maxAge);
+}
+
 // MFL's pages share this storage, and keys carry a season or week, so what's expired goes just before
 // the first thing a page keeps is kept, making room for it: reading every entry is slow on a phone,
 // so once a page.
@@ -121,15 +165,17 @@ export function sweep() {
 }
 
 // `keep(value)` false: the value is used but not kept, so the next call loads again. `keptFor`: how
-// long it's read for, when longer than `maxAge` (cachedOrStale)
-export async function cached(key, maxAge, load, {keep = () => true, keptFor = maxAge} = {}) {
+// long it's read for, when longer than `maxAge` (cachedOrStale). `changedByWrites` false: nothing a
+// member writes changes it (GitHub's), so a write doesn't outdate it.
+export async function cached(key, maxAge, load, {keep = () => true, keptFor = maxAge, changedByWrites = true} = {}) {
     const entry = saved(key);
-    if (entry && Date.now() - entry.storedAt < maxAge) {
+    if (entry && (changedByWrites ? upToDate(entry.storedAt, maxAge) : Date.now() - entry.storedAt < maxAge)) {
         return entry.value;
     }
+    const asked = Date.now();
     const value = await load();
     if (keep(value)) {
-        save(key, value, keptFor);
+        save(key, value, keptFor, asked);
     }
     return value;
 }
@@ -138,11 +184,13 @@ export async function cached(key, maxAge, load, {keep = () => true, keptFor = ma
 // for again behind it, for the next page. Only for what's shown.
 export async function cachedOrStale(key, maxAge, staleAge, load) {
     const entry = saved(key);
-    if (!entry || Date.now() - entry.storedAt >= staleAge) {
+    // one from before a write isn't shown at all
+    if (!entry || Date.now() - entry.storedAt >= staleAge || beforeWrite(entry.storedAt, maxAge)) {
         return cached(key, maxAge, load, {keptFor: staleAge});
     }
-    if (Date.now() - entry.storedAt >= maxAge) {
-        Promise.resolve().then(load).then((value) => save(key, value, staleAge)).catch((error) => console.warn(`[fuad] couldn't refresh ${key}:`, error));
+    if (!upToDate(entry.storedAt, maxAge)) {
+        const asked = Date.now();
+        Promise.resolve().then(load).then((value) => save(key, value, staleAge, asked)).catch((error) => console.warn(`[fuad] couldn't refresh ${key}:`, error));
     }
     return entry.value;
 }

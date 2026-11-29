@@ -68,6 +68,41 @@ test("back from another view on the page, as the frame marks it", async () => {
     await settled();
 });
 
+test("within the keep time, but drawn before a write on this device", async () => {
+    const items = new Map();
+    const realStorage = Object.getOwnPropertyDescriptor(window, "localStorage");
+    Object.defineProperty(window, "localStorage", {configurable: true, value: {
+        getItem: (key) => (items.has(key) ? items.get(key) : null),
+        setItem: (key, value) => items.set(key, String(value)),
+        removeItem: (key) => items.delete(key)
+    }});
+    const {markWrite} = await import("../site/v2/ui/store.js");
+    try {
+        const home = screen("Home");
+        now += 1000;
+        sectionTapped("Home");
+        await settled();
+        assert.equal(home.count(), 0);
+        markWrite(now);
+        now += 1000;
+        sectionTapped("Home");
+        await settled();
+        assert.equal(home.count(), 1);
+        // and not again for that write
+        now += 1000;
+        sectionTapped("Home");
+        await settled();
+        assert.equal(home.count(), 1);
+        root.classList.remove(home.name);
+    } finally {
+        if (realStorage) {
+            Object.defineProperty(window, "localStorage", realStorage);
+        } else {
+            delete window.localStorage;
+        }
+    }
+});
+
 test("not within the keep time, and not while another screen is in view", async () => {
     const league = screen("League");
     now += MOVES_KEPT - 1;

@@ -3,7 +3,7 @@
 // it, dated; a failed load with nothing cached says so with Retry, the other panels unaffected.
 
 import {esc} from "./html.js";
-import {save, saved} from "./store.js";
+import {beforeWrite as outdatedByWrite, save, saved, upToDate} from "./store.js";
 import {waitLeft} from "./page-fetch.js";
 import {clock} from "./format.js";
 
@@ -65,7 +65,10 @@ export function placeholders(rows = 3) {
 // `maxAge` cache what `load` resolves to; `render(value, body)` draws it into the body. `actions`
 // is markup for the heading's row (a count, a link, a button). `basic`: failedMarkup's. `refreshes`,
 // when given, gets the panel's load again (ui/back.js), which keeps what's shown until it's in.
-export function drawPanel(mount, {heading = "", actions = "", what, key = null, maxAge = 0, load, render, rows = 3, basic = null, refreshes = null}) {
+export function drawPanel(mount, {heading = "", actions = "", what, key = null, maxAge = 0, load, render, rows = 3, basic = null, refreshes = null, changedByWrites = true}) {
+    // `changedByWrites` false (Chat, which reads itself): shown and kept as if nothing were written
+    const beforeWrite = changedByWrites ? outdatedByWrite : () => false;
+    const current = changedByWrites ? upToDate : (at, age) => Date.now() - at < age;
     const title = heading ? `<h2 class="fuad-panel-heading">${esc(heading)}</h2>` : "";
     let body;
     let asOf;
@@ -84,23 +87,43 @@ export function drawPanel(mount, {heading = "", actions = "", what, key = null, 
         render(value, body);
     };
     const run = () => {
-        // with nothing shown, a load cut off is tried again before it says so
-        const first = !entry;
+        // with nothing shown, or only what was shown before a write on this device, placeholders until
+        // MFL answers; a load cut off is tried again before it says so
+        const first = !entry || beforeWrite(entry.storedAt, maxAge);
+        // what's kept is as of when it was asked for, so a write meanwhile outdates it
+        const asked = Date.now();
         if (first) {
             mount.setAttribute("aria-busy", "true");
             body.innerHTML = placeholders(rows);
         }
         return (first ? retryCutOff(load, {what}) : Promise.resolve().then(load)).then((value) => {
-            if (key) {
-                save(key, value);
+            // a load asked for before the one already in, finishing after it, is dropped
+            if (entry && entry.storedAt > asked) {
+                return entry.value;
             }
-            entry = {value, storedAt: Date.now()};
+            if (key) {
+                save(key, value, undefined, asked);
+            }
+            entry = {value, storedAt: asked};
             asOf.hidden = true;
             show(value);
             return value;
         }, (error) => {
             if (entry) {
                 console.warn(`[fuad] couldn't refresh ${what}:`, error);
+                // placeholders up: the copy from before the write, with its time, rather than nothing
+                if (first) {
+                    try {
+                        show(entry.value);
+                    } catch (shapeError) {
+                        // as on the first draw: what render changed before it threw is wrong
+                        entry = null;
+                        frame();
+                        body.innerHTML = failedMarkup(what, error, basic);
+                        armRetry(body.querySelector("button"), error, run);
+                        return null;
+                    }
+                }
                 asOf.textContent = `As of ${clock(Math.floor(entry.storedAt / 1000))}`;
                 asOf.hidden = false;
                 return entry.value;
@@ -117,7 +140,7 @@ export function drawPanel(mount, {heading = "", actions = "", what, key = null, 
     if (refreshes) {
         refreshes.push(run);
     }
-    if (entry) {
+    if (entry && !beforeWrite(entry.storedAt, maxAge)) {
         try {
             show(entry.value);
         } catch (error) {
@@ -127,7 +150,7 @@ export function drawPanel(mount, {heading = "", actions = "", what, key = null, 
             entry = null;
             frame();
         }
-        if (entry && Date.now() - entry.storedAt < maxAge) {
+        if (entry && current(entry.storedAt, maxAge)) {
             return Promise.resolve(entry.value);
         }
     }

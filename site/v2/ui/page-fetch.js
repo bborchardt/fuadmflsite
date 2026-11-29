@@ -3,7 +3,7 @@
 // is forgotten, so Retry asks again. Exports that rarely change are also kept in the browser
 // (`keepFor`), so the next page reuses them instead of asking MFL again.
 
-import {storage, sweep} from "./store.js";
+import {markWrite, storage, sweep, wroteAt} from "./store.js";
 import {TIME_ZONE} from "../lib/zone.js";
 import {HELD} from "../lib/mfl.js";
 
@@ -42,7 +42,7 @@ export function keepFor(url, {liveWeek, gameDay}) {
         case "calendar":
         case "schedule":
             return DAY;
-        // for display only: Moves' checks ask MFL fresh, and a move made in v2 clears them (`forget`)
+        // for display only: Moves' checks ask MFL fresh, and a write on this device outdates them (store.js markWrite)
         case "rosters":
         case "salaryAdjustments":
         case "transactions":
@@ -69,7 +69,6 @@ export function keepFor(url, {liveWeek, gameDay}) {
 // kept is the viewer's own: `fuad.keep.<team or guest>|<url>`
 export const viewer = () => (typeof window !== "undefined" && window.franchise_id) || "guest";
 const keyOf = (url) => `${KEEP}${viewer()}|${url}`;
-const urlOf = (name) => name.slice(name.indexOf("|") + 1);
 
 // only an answer with its section: MFL reports an error, a login one included, with HTTP 200
 export function keepable(url, body) {
@@ -81,38 +80,26 @@ export function keepable(url, body) {
     }
 }
 
-function keptEntry(key) {
+// one kept less than a day is out of date once it's older than the last write (store.js markWrite)
+function keptEntry(key, maxAge) {
     try {
         const entry = JSON.parse(storage.get(key));
-        return entry && entry.expires > Date.now() ? entry : null;
+        return entry && entry.expires > Date.now() && (maxAge >= DAY || (entry.asked || 0) >= wroteAt()) ? entry : null;
     } catch (error) {
         return null;
     }
 }
-const kept = (key) => (keptEntry(key) || {}).body ?? null;
+const kept = (key, maxAge) => (keptEntry(key, maxAge) || {}).body ?? null;
 
 // what's expired goes with the store's sweep, whose entries have `expires` too
-function keep(key, body, maxAge) {
+function keep(key, body, maxAge, asked) {
     sweep();
-    storage.set(key, JSON.stringify({expires: Date.now() + maxAge, body}));
-}
-
-// after a move made in v2, so the next page shows it: what a move changes is asked again
-export function forget() {
-    for (const [key] of responses) {
-        if (keepFor(key, {liveWeek: 0, gameDay: () => true}) === MOVES_KEPT) {
-            responses.delete(key);
-        }
+    // an answer asked for before the one kept, arriving after it, doesn't replace it
+    const current = keptEntry(key, DAY);
+    if (current && (current.asked || 0) > asked) {
+        return;
     }
-    try {
-        for (const name of Object.keys(window.localStorage)) {
-            if ((name.startsWith(KEEP) && keepFor(urlOf(name), {liveWeek: 0, gameDay: () => true}) === MOVES_KEPT)
-                || name.startsWith("fuad.capUsed.")) {
-                window.localStorage.removeItem(name);
-            }
-        }
-    } catch (error) {
-    }
+    storage.set(key, JSON.stringify({expires: Date.now() + maxAge, asked, body}));
 }
 
 const liveWeek = () => (typeof window !== "undefined" && Number(window.liveScoringWeek)) || 0;
@@ -123,7 +110,7 @@ function thisWeeksSchedule() {
     if (!week || !season) {
         return null;
     }
-    const body = kept(keyOf(`https://api.myfantasyleague.com/${season}/export?TYPE=nflSchedule&W=${week}&JSON=1`));
+    const body = kept(keyOf(`https://api.myfantasyleague.com/${season}/export?TYPE=nflSchedule&W=${week}&JSON=1`), DAY);
     try {
         return body ? JSON.parse(body).nflSchedule : null;
     } catch (error) {
@@ -179,8 +166,17 @@ export async function mflFetch(url, init) {
 // half made shouldn't stop there; timed, as giving up a read sends nothing
 export const mflConfirm = timed;
 
-// A move: sent even while reads are held, and never timed, as one cut off may still have been made
-export const mflSend = asked;
+// A move, or any other write: sent even while reads are held, and never timed, as one cut off may still
+// have been made. One whose change is shown elsewhere from a kept copy (`changes`; not chat, the watch
+// list or a look: docs/design.md) is marked a write before and after, so what was read meanwhile is
+// read again too.
+export function mflSend(url, init, {changes = true} = {}) {
+    if (!changes) {
+        return asked(url, init);
+    }
+    markWrite();
+    return asked(url, init).finally(() => markWrite());
+}
 
 // Promise.all for reads asked at once: when several fail, a refusal (HTTP 429) is the error
 // thrown, whichever failed first, so the page says the server is busy
@@ -205,7 +201,7 @@ const responses = new Map();
 export function pageFetch(url, init) {
     const key = String(url);
     const held = responses.get(key);
-    if (!held || held.until <= Date.now()) {
+    if (!held || held.until <= Date.now() || (held.short && held.asked < wroteAt())) {
         // a failed read is asked again next time, unless a newer one has taken its place
         const drop = () => {
             if ((responses.get(key) || {}).request === request) {
@@ -213,7 +209,8 @@ export function pageFetch(url, init) {
             }
         };
         const maxAge = keepFor(key, {liveWeek: liveWeek(), gameDay: () => gameToday(thisWeeksSchedule(), new Date())});
-        const stored = maxAge ? keptEntry(keyOf(key)) : null;
+        const stored = maxAge ? keptEntry(keyOf(key), maxAge) : null;
+        const askedAt = stored ? stored.asked || 0 : Date.now();
         const request = stored
             ? Promise.resolve(new Response(stored.body, {status: 200, headers: {"Content-Type": "application/json"}}))
             : mflFetch(url, init).then(async (response) => {
@@ -222,7 +219,7 @@ export function pageFetch(url, init) {
                 } else if (maxAge) {
                     const text = await response.clone().text();
                     if (keepable(key, text)) {
-                        keep(keyOf(key), text, maxAge);
+                        keep(keyOf(key), text, maxAge, askedAt);
                     }
                 }
                 return response;
@@ -230,7 +227,7 @@ export function pageFetch(url, init) {
                 drop();
                 throw error;
             });
-        responses.set(key, {request, until: stored ? stored.expires : Date.now() + (maxAge || MOVES_KEPT)});
+        responses.set(key, {request, until: stored ? stored.expires : Date.now() + (maxAge || MOVES_KEPT), asked: askedAt, short: maxAge < DAY});
     }
     // each caller reads its own copy of the body
     return responses.get(key).request.then((response) => response.clone());

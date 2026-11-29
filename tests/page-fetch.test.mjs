@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {allAtOnce, forget, gameToday, keepFor, keepable, mflFetch} from "../site/v2/ui/page-fetch.js";
+import {allAtOnce, gameToday, keepFor, keepable, mflFetch} from "../site/v2/ui/page-fetch.js";
 import {fetchExport} from "../site/v2/lib/mfl.js";
 
 const MINUTE = 60 * 1000;
@@ -41,29 +41,6 @@ test("a game day is one with a kickoff on today's Central date, or an unknown sc
     // 11 p.m. Sunday CT is already Monday in UTC
     assert.equal(gameToday({matchup: kickoff("2026-10-18T19:20:00-05:00")}, new Date("2026-10-18T23:00:00-05:00")), true);
     assert.equal(gameToday(null, new Date()), true);
-});
-
-test("a move made in v2 forgets what it changes, and keeps the rest", () => {
-    const items = new Map();
-    const localStorage = {
-        getItem: (key) => (items.has(key) ? items.get(key) : null),
-        setItem: (key, value) => items.set(key, String(value)),
-        removeItem: (key) => items.delete(key)
-    };
-    // Object.keys(localStorage) lists what's stored, as in a browser
-    globalThis.window = {localStorage: new Proxy(localStorage, {
-        ownKeys: () => [...items.keys()],
-        getOwnPropertyDescriptor: () => ({enumerable: true, configurable: true})
-    })};
-    const entry = JSON.stringify({expires: Date.now() + MINUTE, body: "{}"});
-    items.set(`fuad.keep.0001|${league("rosters")}`, entry);
-    items.set(`fuad.keep.guest|${league("pendingWaivers")}`, entry);
-    items.set(`fuad.keep.0001|${league("league")}`, entry);
-    items.set("fuad.capUsed.2026.0001", entry);
-    items.set("fuad.players.2026", entry);
-    forget();
-    assert.deepEqual([...items.keys()].sort(), [`fuad.keep.0001|${league("league")}`, "fuad.players.2026"]);
-    delete globalThis.window;
 });
 
 // first of the tests to keep anything, as the sweep is once a page
@@ -111,37 +88,6 @@ test("what's expired goes when the page first keeps something, not each time; th
         await pageFetch(league("calendar"));
         assert.equal(items.has(`fuad.keep.0001|${league("calendar")}`), true);
         assert.equal(items.has(`fuad.keep.0001|${old}`), true, "swept once a page");
-    } finally {
-        globalThis.fetch = realFetch;
-        delete globalThis.window;
-    }
-});
-
-test("after a move, the page asks again for what it changes, and not for the rest", async () => {
-    const items = new Map();
-    globalThis.window = {franchise_id: "0001", location: {pathname: "/2026/home/48571"}, localStorage: new Proxy({
-        getItem: (key) => (items.has(key) ? items.get(key) : null),
-        setItem: (key, value) => items.set(key, String(value)),
-        removeItem: (key) => items.delete(key)
-    }, {ownKeys: () => [...items.keys()], getOwnPropertyDescriptor: () => ({enumerable: true, configurable: true})})};
-    const realFetch = globalThis.fetch;
-    const asked = [];
-    globalThis.fetch = async (url) => {
-        asked.push(url);
-        const type = new URL(url).searchParams.get("TYPE");
-        return new Response(JSON.stringify({[type]: {}}), {status: 200});
-    };
-    try {
-        // a copy of its own, so its answers are its own
-        const {forget: forgetHere, pageFetch} = await import("../site/v2/ui/page-fetch.js?forget");
-        const rosters = league("rosters", "&FRANCHISE=0001");
-        const settings = league("league", "&X=forget");
-        await pageFetch(rosters);
-        await pageFetch(settings);
-        forgetHere();
-        await pageFetch(rosters);
-        await pageFetch(settings);
-        assert.deepEqual(asked, [rosters, settings, rosters]);
     } finally {
         globalThis.fetch = realFetch;
         delete globalThis.window;
@@ -398,6 +344,49 @@ test("a length post's board read is held where it's the first thing asked, and n
         assert.equal(asked[0], "messageBoard");
     } finally {
         globalThis.fetch = realFetch;
+        delete globalThis.window;
+    }
+});
+
+test("after any write on this device, the page asks again for what's kept less than a day, shared or kept", async () => {
+    const items = new Map();
+    globalThis.window = {franchise_id: "0001", location: {pathname: "/2026/home/48571"}, localStorage: new Proxy({
+        getItem: (key) => (items.has(key) ? items.get(key) : null),
+        setItem: (key, value) => items.set(key, String(value)),
+        removeItem: (key) => items.delete(key)
+    }, {ownKeys: () => [...items.keys()], getOwnPropertyDescriptor: () => ({enumerable: true, configurable: true})})};
+    const realFetch = globalThis.fetch;
+    const realNow = Date.now;
+    let now = realNow();
+    Date.now = () => now;
+    const asked = [];
+    globalThis.fetch = async (url) => {
+        asked.push(String(url));
+        const type = new URL(url).searchParams.get("TYPE");
+        return new Response(JSON.stringify({[type]: {}}), {status: 200});
+    };
+    try {
+        const {mflSend, pageFetch} = await import("../site/v2/ui/page-fetch.js?wrote");
+        const rosters = league("rosters", "&X=wrote");
+        const live = league("liveScoring", "&W=6&X=wrote");
+        const settings = league("league", "&X=wrote");
+        // kept by an earlier page, before the write (and after the writes of the tests before this one)
+        const board = league("messageBoard", "&X=wrote");
+        items.set(`fuad.keep.0001|${board}`, JSON.stringify({expires: now + MINUTE, asked: now, body: '{"messageBoard":{}}'}));
+        await Promise.all([pageFetch(rosters), pageFetch(live), pageFetch(settings), pageFetch(board)]);
+        assert.deepEqual(asked, [rosters, live, settings]);
+        now += 1000;
+        const lineup = "https://www44.myfantasyleague.com/2026/lineup";
+        await mflSend(lineup, {method: "POST"});
+        now += 1000;
+        await Promise.all([pageFetch(rosters), pageFetch(live), pageFetch(settings), pageFetch(board)]);
+        assert.deepEqual(asked, [rosters, live, settings, lineup, rosters, live, board]);
+        // and what was asked after it is shared again
+        await Promise.all([pageFetch(rosters), pageFetch(live), pageFetch(board)]);
+        assert.equal(asked.length, 7);
+    } finally {
+        globalThis.fetch = realFetch;
+        Date.now = realNow;
         delete globalThis.window;
     }
 });

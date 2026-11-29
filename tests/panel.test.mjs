@@ -198,3 +198,82 @@ test("a load cut off is tried once more after a wait; MFL's answers, and a load 
         mock.timers.reset();
     }
 });
+
+test("after a write on this device, a panel shows placeholders, not what it showed or saved before, until MFL answers", async () => {
+    const {markWrite} = await import("../site/v2/ui/store.js");
+    const mount = document.getElementById("mount");
+    const refreshes = [];
+    let answer = Promise.resolve(["before"]);
+    const render = (rows, body) => {
+        body.innerHTML = rows.map((row) => `<p>${row}</p>`).join("");
+    };
+    try {
+        await drawPanel(mount, {what: "the message board", key: "fuad.test.board", maxAge: 2 * 60 * 1000, load: () => answer, render, refreshes});
+        await new Promise((resolve) => setTimeout(resolve, 2));
+        markWrite();
+        let arrive;
+        answer = new Promise((resolve) => {
+            arrive = resolve;
+        });
+        // shown again on this page
+        const again = refreshes[0]();
+        assert.equal(bodyOf(mount).textContent, "");
+        assert.ok(bodyOf(mount).querySelector(".fuad-placeholder"));
+        assert.equal(mount.getAttribute("aria-busy"), "true");
+        // and on the next page, from its saved copy
+        const nextRefreshes = [];
+        const next = drawPanel(mount, {what: "the message board", key: "fuad.test.board", maxAge: 2 * 60 * 1000, load: () => answer, render, refreshes: nextRefreshes});
+        assert.ok(bodyOf(mount).querySelector(".fuad-placeholder"));
+        arrive(["after"]);
+        await Promise.all([again, next]);
+        assert.equal(bodyOf(mount).textContent, "after");
+        // MFL not answering: the copy from before, dated, rather than nothing
+        await new Promise((resolve) => setTimeout(resolve, 2));
+        markWrite();
+        const warn = console.warn;
+        console.warn = () => {};
+        try {
+            answer = Promise.reject(new Error("offline"));
+            const failing = nextRefreshes[0]();
+            assert.ok(bodyOf(mount).querySelector(".fuad-placeholder"));
+            await failing;
+        } finally {
+            console.warn = warn;
+        }
+        assert.equal(bodyOf(mount).textContent, "after");
+        assert.equal(mount.querySelector(".fuad-as-of").hidden, false);
+    } finally {
+        [...items.keys()].filter((key) => key.startsWith("fuad.wroteAt")).forEach((key) => items.delete(key));
+    }
+});
+
+test("two loads at once: the one asked for first, finishing last, doesn't replace the newer", async () => {
+    const mount = document.getElementById("mount");
+    const refreshes = [];
+    const answers = [];
+    const render = (rows, body) => {
+        body.innerHTML = rows.map((row) => `<p>${row}</p>`).join("");
+    };
+    await drawPanel(mount, {what: "standings", load: () => Promise.resolve(["first"]), render, refreshes: []}).catch(() => null);
+    let calls = 0;
+    const load = () => new Promise((resolve) => {
+        answers.push(resolve);
+        calls++;
+    });
+    const tick = () => new Promise((resolve) => setTimeout(resolve, 2));
+    const drawn = drawPanel(mount, {what: "standings", load, render, refreshes});
+    await tick();
+    answers[0](["drawn"]);
+    await drawn;
+    await tick();
+    const older = refreshes[0]();
+    await tick();
+    const newer = refreshes[0]();
+    await tick();
+    answers[2](["newer"]);
+    await newer;
+    answers[1](["older"]);
+    await older;
+    assert.equal(calls, 3);
+    assert.equal(bodyOf(mount).textContent, "newer");
+});
