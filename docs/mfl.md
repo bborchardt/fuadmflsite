@@ -10,6 +10,10 @@ MFL documents little of this.
 - **Pages arrive in parts:** MFL sends a page gzipped, in pieces with a pause between them (the home
   page: about 27 KB, then 48 ms before the rest, 28 Nov 2026), and a browser draws what has come in
   the pause. The first break fell inside the header's long script, after MFL's nav bar and title.
+- **Connections close after a second idle:** MFL's hosts (www44 and api, Apache, HTTP/1.1) close a
+  connection left idle about a second after an answer (reused after 0.5 s, closed by 1.2 s; 29 Nov
+  2026), so reads more than a second apart each set up a new connection, several round trips on a
+  phone. Reads sent together share the connections that are open.
 - **Hosts:** league exports go to the league's host (`www44.myfantasyleague.com`); league-independent
   ones (`players`, `injuries`, `nflSchedule`, `myleagues`, `login`) to `api.myfantasyleague.com`.
 - **JSON:** a one-item list comes back as a bare object, and an empty one is left out. An unpublished
