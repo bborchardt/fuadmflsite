@@ -198,9 +198,9 @@ test("a view that couldn't load offers MFL's page it replaces as Basic view, whi
     assert.match(source, /!link\.hasAttribute\("data-fuad-basic"\) && ownHref\(/);
 });
 
-test("a member's Lineup, Drop and IR are drawn on the home page; the commissioner's and a logged-out one stay MFL's", async () => {
+test("a member's Lineup, Drop, IR and Trades' list are drawn on the home page; the commissioner's and a logged-out one stay MFL's", async () => {
     const {rebuiltFor} = await import("../site/v2/ui/nav.js");
-    for (const name of ["Lineup", "Moves/Drop", "Moves/IR"]) {
+    for (const name of ["Lineup", "Moves/Drop", "Moves/IR", "Moves/Trades"]) {
         assert.ok(rebuiltFor("0001").includes(name), name);
         assert.ok(!rebuiltFor("0000").includes(name), name);
         assert.ok(!rebuiltFor(null).includes(name), name);

@@ -193,13 +193,14 @@ export function drawFrame({context, watchBack = () => {}}) {
         document.documentElement.classList.toggle("fuad-home-on", page.path === "home" && current === "Home");
         document.documentElement.classList.toggle("fuad-league-on", page.path === "home" && Boolean(page.hash) && current === "League");
         document.documentElement.classList.toggle("fuad-rosters-on", page.path === "home" && Boolean(page.hash) && current === "Rosters" && !gated);
-        // Lineup's, Drop's and IR's own pages set their class themselves (routes.js)
+        // Lineup's, Drop's, IR's and Trades' own pages set their class themselves (routes.js)
         if (page.path === "home") {
             const shown = Boolean(page.hash) && !gated;
             const view = here && here.view && here.view.name;
             document.documentElement.classList.toggle("fuad-lineup-on", shown && current === "Lineup");
             document.documentElement.classList.toggle("fuad-drop-on", shown && current === "Moves" && view === "Drop");
             document.documentElement.classList.toggle("fuad-ir-on", shown && current === "Moves" && view === "IR");
+            document.documentElement.classList.toggle("fuad-trades-on", shown && current === "Moves" && view === "Trades");
         }
         loginPage(gated, `${base}/login?L=${encodeURIComponent(leagueId)}`);
         const sectionLinks = all.map((section) => `<a href="${esc(section.href)}"${section.name === current ? ' aria-current="page"' : ""}>${icon(section.name)}<span>${esc(section.name)}</span></a>`).join("");

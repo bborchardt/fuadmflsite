@@ -26,10 +26,10 @@ export function askedPlayer(view = null, browser = globalThis) {
     return found[2];
 }
 
-// and a member's own screens that write (here.js): Lineup, Moves › Drop and IR; the commissioner's view
-// and a logged-out one stay MFL's
+// and a member's own screens that write (here.js): Lineup, Moves › Drop, IR and Trades' list (its
+// proposal page stays MFL's); the commissioner's view and a logged-out one stay MFL's
 export function rebuiltFor(franchiseId) {
-    return franchiseId && franchiseId !== "0000" ? [...REBUILT, "Lineup", "Moves/Drop", "Moves/IR"] : REBUILT;
+    return franchiseId && franchiseId !== "0000" ? [...REBUILT, "Lineup", "Moves/Drop", "Moves/IR", "Moves/Trades"] : REBUILT;
 }
 
 // The MFL page each rebuilt view replaces, which its "Couldn't load" offers as Basic view; none for

@@ -2,7 +2,9 @@
 // <theirs>`) with v2's screens over them. Answers post MFL's own answer form, Withdraw follows its
 // revoke link, and a proposal posts its proposal form, each in place, then `pendingTrades` is read
 // back before the page shows the result. MFL's forms stay in the page underneath; anything v2
-// can't read leaves MFL's page.
+// can't read leaves MFL's page. The list is also on the home page (`#moves-trades`, drawTradesHere),
+// drawn from MFL's Trades page fetched there, where a move reads it afresh rather than reload; the
+// proposal is MFL's page only.
 
 import {API_BASE, exportUrl, fetchExport} from "../lib/mfl.js";
 import {TRADE_DEADLINE_WEEK} from "../lib/rules.js";
@@ -20,6 +22,7 @@ import {
     closedMarkup, controlSelector, deskProposal, expiryOptions, listMarkup, loadingMarkup, phoneProposal, proposalCheck, stepTitle
 } from "./trades-view.js";
 import {replaceEntry} from "./dialog.js";
+import {drawHere, markSaving} from "./here.js";
 
 const FLASH_KEY = "fuad.tradesFlash";
 
@@ -44,33 +47,38 @@ async function loadGames(context) {
     return {teams, all: [...teams.values(), ...teamKickoffs(nextWeek).values()], deadline};
 }
 
-export async function drawTrades({context, franchiseId, addHref, teamHref}) {
-    const body = document.querySelector(".pagebody");
-    if (!body) {
+// `listHref`: the member's Trades list (nav.js), where a move's outcome is shown. `source`, `mount`,
+// `standAside`, `flash` and `again`: on the home page (here.js drawHere), the list only
+export async function drawTrades({context, franchiseId, addHref, teamHref, listHref = null, source = document, mount: given = null, standAside: leave = null, flash: left = null, again = null}) {
+    // on the home page there's no MFL page under it to fall back on: its failures leave for MFL's
+    const body = given ? null : document.querySelector(".pagebody");
+    if (!given && !body) {
         return;
     }
-    const mount = document.createElement("div");
+    const mount = given || document.createElement("div");
     mount.id = "fuad-trades";
     const show = () => {
-        body.prepend(mount);
-        document.documentElement.classList.add("fuad-trades-on");
+        if (!given) {
+            body.prepend(mount);
+            document.documentElement.classList.add("fuad-trades-on");
+        }
     };
-    const standAside = () => {
+    const standAside = leave || (() => {
         mount.remove();
         document.documentElement.classList.remove("fuad-trades-on", "fuad-trades-barred");
         if (window.fuadDetour) {
             window.fuadDetour(null);
         }
-    };
+    });
     // logged out MFL shows its login screen instead (and its page, should it ever be served); the
     // commissioner's view stays MFL's
     if (!franchiseId || franchiseId === "0000") {
         standAside();
         return;
     }
-    const proposal = readProposal(document, franchiseId);
-    const page = readTradesPage(document);
-    const asked = new URLSearchParams(window.location.search).get("FRANCHISE");
+    const proposal = given ? null : readProposal(source, franchiseId);
+    const page = readTradesPage(source);
+    const asked = given ? null : new URLSearchParams(window.location.search).get("FRANCHISE");
     // not the page v2 knows (MFL changed it, or another team's): MFL's own page, restyled
     if (!page) {
         pageChanged("Trades page");
@@ -85,8 +93,10 @@ export async function drawTrades({context, franchiseId, addHref, teamHref}) {
     show();
 
     const wide = window.matchMedia(WIDE);
-    const flash = takeFlash(FLASH_KEY);
+    // what a move left: on the home page from its fresh read, or from a proposal sent on MFL's page
+    const flash = left || takeFlash(FLASH_KEY);
     const listUrl = `${window.location.origin}/${context.season}/options?L=${encodeURIComponent(context.leagueId)}&O=05`;
+    const list = listHref || listUrl;
     const proposeUrl = (partner) => `${listUrl}&FRANCHISE=${franchiseId},${partner}`;
     const state = {
         data: null, games: null, busy: null,
@@ -107,13 +117,14 @@ export async function drawTrades({context, franchiseId, addHref, teamHref}) {
     function view() {
         return {
             state, franchiseId, season: context.season, names: names(), positions: state.data.positions, proposal, partners: page.partners, now: now(), phase: phase(),
-            limits: limitsApply(state.data, now() * 1000), closed: closed(), pastDeadline: Boolean(pastDeadline()), wide: wide.matches, addHref, listUrl, proposeUrl, teamHref
+            limits: limitsApply(state.data, now() * 1000), closed: closed(), pastDeadline: Boolean(pastDeadline()), wide: wide.matches, addHref, listUrl: list, proposeUrl, teamHref
         };
     }
     const nameOf = (id) => names().get(id) || "another team";
     const offers = () => offersOf(state.data.fresh.pendingTrades, franchiseId);
 
     function render() {
+        markSaving(mount, Boolean(state.busy));
         const active = document.activeElement;
         const acted = active && mount.contains(active) && active.dataset && active.dataset.act ? controlSelector(active.dataset) : null;
         const caret = active && active.tagName === "TEXTAREA" ? [active.selectionStart, active.selectionEnd] : null;
@@ -150,10 +161,14 @@ export async function drawTrades({context, franchiseId, addHref, teamHref}) {
     // ---- moves ----
 
     // Back to the proposal page's own entry first, so Back from the result leaves it rather than
-    // landing on a finished proposal's steps
+    // landing on a finished proposal's steps; on the home page, the list read afresh
     const reloadList = (next) => {
+        if (again) {
+            again(next);
+            return;
+        }
         leaveFlash(FLASH_KEY, next);
-        replaceEntry(listUrl, proposal ? state.depth : 0);
+        replaceEntry(list, proposal ? state.depth : 0);
     };
 
     // the member's pending trades, fresh, to confirm a move; null when they can't be read
@@ -302,22 +317,22 @@ export async function drawTrades({context, franchiseId, addHref, teamHref}) {
         window.scrollTo(0, 0);
     }
 
-    window.addEventListener("popstate", (event) => {
-        if (!proposal) {
-            return;
-        }
-        const entry = (event.state && event.state.fuadTrade) || {step: "give", editing: false, depth: 0};
-        // Back that only closed a dialog over this step
-        if ((entry.depth || 0) === state.depth && entry.step === state.step && entry.editing === state.editing) {
-            return;
-        }
-        state.step = entry.step;
-        state.editing = entry.editing;
-        state.depth = entry.depth || 0;
-        if (state.data) {
-            render();
-        }
-    });
+    // the proposal's only: the list has no steps, and on the home page is drawn again on each arrival
+    if (proposal) {
+        window.addEventListener("popstate", (event) => {
+            const entry = (event.state && event.state.fuadTrade) || {step: "give", editing: false, depth: 0};
+            // Back that only closed a dialog over this step
+            if ((entry.depth || 0) === state.depth && entry.step === state.step && entry.editing === state.editing) {
+                return;
+            }
+            state.step = entry.step;
+            state.editing = entry.editing;
+            state.depth = entry.depth || 0;
+            if (state.data) {
+                render();
+            }
+        });
+    }
 
     // ---- events ----
 
@@ -365,7 +380,7 @@ export async function drawTrades({context, franchiseId, addHref, teamHref}) {
             if (document.referrer.startsWith(window.location.origin)) {
                 window.history.back();
             } else {
-                window.location.assign(listUrl);
+                window.location.assign(list);
             }
         },
         expiry: (target) => {
@@ -430,7 +445,14 @@ export async function drawTrades({context, franchiseId, addHref, teamHref}) {
         }
     });
 
-    wide.addEventListener("change", () => state.data && render());
+    wide.addEventListener("change", function relayout() {
+        // a drawing on the home page that a newer one has replaced
+        if (given && !mount.isConnected) {
+            wide.removeEventListener("change", relayout);
+        } else if (state.data) {
+            render();
+        }
+    });
 
     // the proposal opens pre-filled: a counter with the offer, seen from the member's side; a player
     // from Rosters' popup (`#player-<id>`) ticked
@@ -487,4 +509,13 @@ export async function drawTrades({context, franchiseId, addHref, teamHref}) {
     }
     load();
     return {standAside};
+}
+
+// Moves › Trades' list on the home page (`#moves-trades`), as a screen that writes (here.js)
+export function drawTradesHere({context, franchiseId, addHref, teamHref, listHref}) {
+    return drawHere({
+        id: "fuad-trades", on: "fuad-trades-on", tap: "Moves/Trades", what: "your trades",
+        url: `${window.location.origin}/${context.season}/options?L=${encodeURIComponent(context.leagueId)}&O=05`,
+        draw: ({source, mount, standAside, flash, again}) => drawTrades({context, franchiseId, addHref, teamHref, listHref, source, mount, standAside, flash, again})
+    });
 }

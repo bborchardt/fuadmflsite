@@ -5965,6 +5965,8 @@ html:not(.fuad-ir-on) #fuad-ir { display: none; }
 /* ---- Moves › Trades: MFL's Trades and proposal pages with v2's screens over them ---- */
 
 .fuad-trades-on body .pagebody > :not(#fuad-trades) { display: none !important; }
+/* on the home page (ui/trades.js drawTradesHere) it stays under the other views */
+html:not(.fuad-trades-on) #fuad-trades { display: none; }
 
 #fuad-trades {
     display: flex;

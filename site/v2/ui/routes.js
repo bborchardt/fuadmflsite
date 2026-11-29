@@ -28,7 +28,7 @@ export const ROUTES = [
     // and its proposal page (`O=05&FRANCHISE=<mine>,<theirs>`)
     {name: "Trades", shownAgain: "reload", view: "Moves/Trades", match: {options: ["05"]}, on: "fuad-trades-on",
         load: () => import("./trades.js"),
-        draw: (screen, {context, franchiseId, view, teamHref}) => screen.drawTrades({context, franchiseId, addHref: view("Moves", "Add"), teamHref})},
+        draw: (screen, {context, franchiseId, view, teamHref}) => screen.drawTrades({context, franchiseId, addHref: view("Moves", "Add"), teamHref, listHref: view("Moves", "Trades")})},
     // Home's All moves and All bids: MFL's Transactions and Processed Waivers pages
     {name: "All moves", shownAgain: "reload", view: "Home", match: {options: ["03"]}, on: "fuad-all-moves-on",
         load: () => import("./all-moves.js"),
