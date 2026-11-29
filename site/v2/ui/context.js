@@ -3,11 +3,14 @@
 
 import {asArray, exportUrl, fetchExport, weekEnd, weekKickoff} from "../lib/mfl.js";
 import {seasonWeeks} from "../lib/rules.js";
-import {cached} from "./store.js";
+import {cached, saved} from "./store.js";
 import {leagueDate, pageFetch, viewer as viewerOf} from "./page-fetch.js";
 import {strict} from "./checked.js";
 
 const DAY = 24 * 60 * 60 * 1000;
+// the season's facts are read again each day, and kept for settledPastDraft the season through
+const SEASON = 365 * DAY;
+const factsKey = (season, viewer) => `fuad.context.${season}.${viewer}`;
 
 // a week's first kickoff, in seconds, kept a day; null until MFL schedules the week
 export const kickoffAt = (season, week) => cached(`fuad.kickoff.${season}.${week}`, DAY, async () => {
@@ -94,7 +97,7 @@ export function seasonFacts({season, leagueId}) {
         return null;
     };
     const league = (type) => fetchExport(exportUrl(host, season, type, {L: leagueId}), type, options);
-    return cached(`fuad.context.${season}.${viewer}`, DAY, async () => {
+    return cached(factsKey(season, viewer), DAY, async () => {
         const week1Promise = weekKickoff(season, 1, options).catch((error) => {
             week1Known = false;
             return without("week 1's kickoff")(error);
@@ -121,7 +124,16 @@ export function seasonFacts({season, leagueId}) {
             draftKnown: Boolean(draftResults),
             draftDays: draftDays(calendar)
         };
-    }, {keep: () => complete});
+    }, {keep: () => complete, keptFor: SEASON});
+}
+
+// Whether the draft is done or week 1 has kicked off, from the facts last read however long ago: neither
+// becomes untrue within a season, so a screen that only asks this needn't wait for the day's read.
+// False when no copy says so.
+export function settledPastDraft({season}) {
+    const entry = saved(factsKey(season, viewerOf()));
+    const facts = entry && entry.value;
+    return Boolean(facts && (facts.drafted || (facts.week1 && seasonStarted(facts))));
 }
 
 export async function loadContext(context) {

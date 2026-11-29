@@ -267,7 +267,9 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   something that isn't its list of runs (`readLastRun`), which is asked for again an hour on.
 - **The season's facts are kept only whole:** the line under the wordmark, Moves' phase and Lineup's
   draft check go by week 1's kickoff, the season's end, the draft results and the calendar
-  (`seasonFacts` in `ui/context.js`), kept a day per viewer. A part MFL fails to give (an error, a
+  (`seasonFacts` in `ui/context.js`), read again each day per viewer. Lineup's draft check doesn't
+  wait for the day's read once a copy of any age says the draft is done or week 1 has kicked off
+  (`settledPastDraft`), neither of which becomes untrue within a season. A part MFL fails to give (an error, a
   refusal) is left out so the line still draws, logged as an error (`[fuad] the season's facts
   couldn't read the season's end: …`), and the result isn't kept, so the next page asks again for what
   failed, and for the draft results before week 1. Without week 1's kickoff, MFL's page says whether
