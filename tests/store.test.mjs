@@ -336,3 +336,10 @@ test("after the clock is set back, a new write still counts, with storage workin
     items.set(name, String(now - 60 * 1000));
     assert.equal(upToDate(now, 2 * 60 * 1000), false);
 }));
+
+test("save: an answer asked for before the one kept doesn't replace it", () => withStorage(() => {
+    const now = Date.now();
+    save("fuad.test.order", "newer", 60 * 1000, now);
+    save("fuad.test.order", "older", 60 * 1000, now - 1000);
+    assert.equal(saved("fuad.test.order").value, "newer");
+}));

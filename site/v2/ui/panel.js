@@ -97,6 +97,10 @@ export function drawPanel(mount, {heading = "", actions = "", what, key = null, 
             body.innerHTML = placeholders(rows);
         }
         return (first ? retryCutOff(load, {what}) : Promise.resolve().then(load)).then((value) => {
+            // a load asked for before the one already in, finishing after it, is dropped
+            if (entry && entry.storedAt > asked) {
+                return entry.value;
+            }
             if (key) {
                 save(key, value, undefined, asked);
             }

@@ -167,8 +167,9 @@ export async function mflFetch(url, init) {
 export const mflConfirm = timed;
 
 // A move, or any other write: sent even while reads are held, and never timed, as one cut off may still
-// have been made. One that changes the league (`changes`: not chat, the watch list or a look) is marked
-// a write before and after, so what was read meanwhile is read again too.
+// have been made. One whose change is shown elsewhere from a kept copy (`changes`; not chat, the watch
+// list or a look: docs/design.md) is marked a write before and after, so what was read meanwhile is
+// read again too.
 export function mflSend(url, init, {changes = true} = {}) {
     if (!changes) {
         return asked(url, init);

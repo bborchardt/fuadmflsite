@@ -89,8 +89,13 @@ function reveal() {
 // markWrite); not one a page makes on its own (ui/back.js). Safari before 15 has only the older
 // performance.navigation.
 function askedReload() {
-    const own = Date.now() - Number(window.sessionStorage.getItem(OWN_RELOAD)) < OWN_RELOAD_FOR;
-    window.sessionStorage.removeItem(OWN_RELOAD);
+    let own = false;
+    try {
+        own = Date.now() - Number(window.sessionStorage.getItem(OWN_RELOAD)) < OWN_RELOAD_FOR;
+        window.sessionStorage.removeItem(OWN_RELOAD);
+    } catch (error) {
+        // storage is blocked: any reload is the member's
+    }
     const entry = typeof performance.getEntriesByType === "function" ? performance.getEntriesByType("navigation")[0] : null;
     // eslint-disable-next-line compat/compat -- the fallback for Safari 14, where the entry isn't
     const reload = entry ? entry.type === "reload" : Boolean(performance.navigation && performance.navigation.type === 1);

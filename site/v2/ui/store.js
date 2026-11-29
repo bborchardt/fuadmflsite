@@ -80,6 +80,12 @@ export function saved(key) {
 // `storedAt`: when what's kept was asked for, which a write since outdates (beforeWrite)
 export function save(key, value, keptFor, storedAt = Date.now()) {
     sweep();
+    // an answer asked for before the one kept, arriving after it, doesn't replace it (one kept later
+    // than now is from before the clock was set back)
+    const current = saved(key);
+    if (current && current.storedAt > storedAt && current.storedAt <= Date.now()) {
+        return;
+    }
     storage.set(keyOf(key), JSON.stringify(keptFor ? {storedAt, expires: storedAt + keptFor, value} : {storedAt, value}, keepUnknown));
 }
 
@@ -113,6 +119,7 @@ export function wroteAt() {
 // its time, honoured only briefly, so one that didn't happen isn't taken for a later Refresh
 export const OWN_RELOAD = "fuad.ownReload";
 export const OWN_RELOAD_FOR = 10 * 1000;
+
 
 // whether a copy made at `at`, kept for `maxAge`, is from before the last write, so not to be shown:
 // placeholders take its place until MFL answers

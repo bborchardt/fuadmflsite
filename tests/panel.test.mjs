@@ -246,3 +246,34 @@ test("after a write on this device, a panel shows placeholders, not what it show
         [...items.keys()].filter((key) => key.startsWith("fuad.wroteAt")).forEach((key) => items.delete(key));
     }
 });
+
+test("two loads at once: the one asked for first, finishing last, doesn't replace the newer", async () => {
+    const mount = document.getElementById("mount");
+    const refreshes = [];
+    const answers = [];
+    const render = (rows, body) => {
+        body.innerHTML = rows.map((row) => `<p>${row}</p>`).join("");
+    };
+    await drawPanel(mount, {what: "standings", load: () => Promise.resolve(["first"]), render, refreshes: []}).catch(() => null);
+    let calls = 0;
+    const load = () => new Promise((resolve) => {
+        answers.push(resolve);
+        calls++;
+    });
+    const tick = () => new Promise((resolve) => setTimeout(resolve, 2));
+    const drawn = drawPanel(mount, {what: "standings", load, render, refreshes});
+    await tick();
+    answers[0](["drawn"]);
+    await drawn;
+    await tick();
+    const older = refreshes[0]();
+    await tick();
+    const newer = refreshes[0]();
+    await tick();
+    answers[2](["newer"]);
+    await newer;
+    answers[1](["older"]);
+    await older;
+    assert.equal(calls, 3);
+    assert.equal(bodyOf(mount).textContent, "newer");
+});

@@ -284,8 +284,9 @@ export function drawScores(mount, data) {
         }
     };
 
-    // the panel pattern (ui/panel.js) for a week: placeholders, then the cards, or Retry
-    const showWeek = () => {
+    // the panel pattern (ui/panel.js) for a week: placeholders, then the cards, or Retry. `before`:
+    // cards drawn before a write, shown again if MFL doesn't answer, rather than nothing
+    const showWeek = (before = null) => {
         clearTimeout(timer);
         timer = null;
         label(null);
@@ -304,6 +305,14 @@ export function drawScores(mount, data) {
         }, (error) => {
             if (week !== state.week || state.season) {
                 console.warn("[fuad] couldn't load scores for a week left:", error);
+                return;
+            }
+            if (before) {
+                console.warn("[fuad] couldn't refresh scores:", error);
+                body.removeAttribute("aria-busy");
+                label(before);
+                draw(before);
+                schedule(before);
                 return;
             }
             console.error("[fuad] couldn't load scores:", error);
@@ -422,7 +431,7 @@ export function drawScores(mount, data) {
             } else if (state.week === currentWeek && drawnWeek()) {
                 // cards drawn before a write on this device (a lineup saved) give way to placeholders
                 if (beforeWrite(drawnAt, 0)) {
-                    showWeek();
+                    showWeek(lastShown);
                 } else {
                     refreshWeek();
                 }

@@ -50,7 +50,7 @@ function reloadOnItsOwn() {
     try {
         window.sessionStorage.setItem(OWN_RELOAD, String(Date.now()));
     } catch (error) {
-        // storage is blocked: taken for a Refresh, which only reads more afresh
+        // storage is blocked: nothing is kept to be read afresh, so it doesn't matter what it's taken for
     }
     window.location.reload();
 }

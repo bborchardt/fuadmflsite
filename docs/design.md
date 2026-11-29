@@ -39,15 +39,19 @@ Why the league site and the daily job work the way they do. MFL's own behavior i
   away, and in view it refreshes only as its own polling does (Chat; Scores while games are on).
   `tests/back.test.mjs` fails on a screen that doesn't take part.
 - **A member's own change shows on the next screen they see** (`markWrite` in `ui/store.js`): the
-  browser keeps the time of the last write on this device in this league, made by what v2 sends MFL
-  that changes the league (`mflSend`: moves, a lineup's save; not chat, which reads itself, the watch
-  list or a look), as MFL's board and Franchise setup forms v2 restyles are sent (a failed one costs
-  only a read), and by a reload the member asks for (not Moves' own as above, nor a discarded tab
-  loaded again). Whatever was read, kept or drawn before it and is kept less than a
+  browser keeps the time of the last write on this device in this league. A write counts when what
+  it changes is shown anywhere else on the site from a kept copy: a move (Rosters, Home, League), a
+  lineup's save (Scores, My alerts), a post, edit or deletion on the message board (Home's board
+  panel, My alerts), Franchise setup (team names and icons). A chat message doesn't (shown only in
+  Chat, which reads itself every few seconds and after a post), nor a watch-list star (only on
+  Players, which holds the change itself), nor a look or Full width (how the site looks, not
+  data). v2's own sends mark it (`mflSend`, unless `changes: false`), MFL's board and Franchise setup
+  forms v2 restyles as they're sent (a failed one costs only a read), and a reload the member asks
+  for (not Moves' own as above, nor a discarded tab loaded again). Whatever was read, kept or drawn before it and is kept less than a
   day (`upToDate`) is out of date: the page's shared answers, those kept in the browser, panels'
   saved copies, Home's league and Scores' lineups, each as of when it was asked for. A panel or Scores' week drawn from one shows its
-  placeholders instead, as on a first visit, until MFL answers (or the copy, dated "As of", if MFL
-  doesn't), so it's never shown as current; Chat is never outdated. A team's name or icon, in the
+  placeholders instead, as on a first visit, until MFL answers (or what it showed, a panel's dated "As of",
+  if MFL doesn't), so it's never shown as current; Chat is never outdated. A team's name or icon, in the
   league's settings kept a day, isn't either. A change on another device, or on an MFL page v2
   doesn't restyle, shows once those copies are 2 minutes old; MFL's own lag after a change is MFL's.
 - **Lineup on the home page, while it's tried out** (`drawLineupHere` in `ui/lineup.js`; `rebuiltFor`
