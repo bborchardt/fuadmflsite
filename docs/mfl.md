@@ -10,6 +10,12 @@ MFL documents little of this.
 - **Pages arrive in parts:** MFL sends a page gzipped, in pieces with a pause between them (the home
   page: about 27 KB, then 48 ms before the rest, 28 Nov 2026), and a browser draws what has come in
   the pause. The first break fell inside the header's long script, after MFL's nav bar and title.
+- **Nothing in the header is read before MFL's stylesheets load:** MFL's head has an inline script
+  after its stylesheets (Google's fonts, the skin, the chat module's), and a browser stops reading the
+  page at it until they've loaded. The header, in the body, is reached only then, so a hint there (a
+  `preconnect`) starts no sooner than the header's own script, which asks for the version at once
+  (Chrome 156, 29 Nov 2026: the stylesheets done at 744 ms, the version asked for at 773 ms, and no
+  preconnect made).
 - **Connections close after a second idle:** MFL's hosts (www44 and api, Apache, HTTP/1.1) close a
   connection left idle about a second after an answer (reused after 0.5 s, closed by 1.2 s; 29 Nov
   2026), so reads more than a second apart each set up a new connection, several round trips on a
