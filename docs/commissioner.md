@@ -37,13 +37,14 @@ To paste one:
 ## Betas and versions
 
 The versions are set at the top of the header (`mfl/message-header.html`), in `window.fuadVersions`;
-nothing below it changes with them. Each is a version (`"v1"`, `"v2"`, …) or `null`, MFL's own pages
-with a note that the league's tools are unavailable:
-- `default` is the version everyone gets.
-- `beta` is another version offered to some or all members (`null` for none). They switch to it
+nothing below it changes with them. Each is a version (`"v1"`, `"v2"`, …) or `null`:
+- `default` is the version everyone gets; `null` gives MFL's own pages, with a note that the league's
+  tools are unavailable.
+- `beta` is another version offered to some or all members; `null` offers none. They switch to it
   themselves from the invitation on the home page (League Alerts in v1, Home in v2), and can switch
   back.
-- `older` is what a browser older than the minimum (docs/design.md: Devices) gets, with no beta.
+- `older` is what a browser older than the minimum (docs/design.md: Devices) gets instead of
+  `default` or `beta`; `null` gives it MFL's own pages, with the note.
 
 Change them in a pull request, then paste the header (Pasting a change, above). A value that names no
 version gets nothing from it: a `beta` that isn't one is offered to no one, and a `default` that
@@ -188,8 +189,9 @@ week 12's kickoff.
   page ("Re-run failed jobs" deploys again what was built), and a GitHub outage clears on its own.
 - **The beta fails to load or start:** that member gets the default instead, with a bar that leads
   out of the beta. To take the beta down for everyone at once, set `beta` to `null` in MFL's header,
-  then in `mfl/message-header.html` through a pull request, so the next paste doesn't bring it back
-  (Betas and versions).
+  then reload a league page and check that it loads: a slip in that block (a lost quote or comma)
+  stops every version, not only the beta. Then make the same change in `mfl/message-header.html`
+  through a pull request, so the next paste doesn't bring it back (Betas and versions).
 - **An "MFL check" flag** is one of two kinds:
   - **One ending "Nothing to do if the next run reads it":** MFL didn't give that page, feed or
     export this morning (an error, a refusal, its home page, the network). It needs nothing if the
