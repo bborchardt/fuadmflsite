@@ -11,8 +11,8 @@ import {lineupProjections, weekFeed} from "./projections.js";
 import {allAtOnce, mflConfirm, mflFetch, pageFetch} from "./page-fetch.js";
 import {sendForAnswer} from "./moves.js";
 import {strict} from "./checked.js";
-import {armRetry, failedMarkup, pageChanged, placeholders, retryCutOff} from "./panel.js";
-import {onSectionTap} from "./kept.js";
+import {pageChanged, placeholders, retryCutOff} from "./panel.js";
+import {anchored, drawHere, markSaving} from "./here.js";
 import {relayoutWhenTurned} from "./turned.js";
 import {draftPicked, seasonFacts, seasonStarted, settledPastDraft} from "./context.js";
 import {
@@ -367,16 +367,8 @@ export async function drawLineup({context, franchiseId, irHref, addHref, source 
     const state = {page, projecting: true, backupsReading: Boolean(settings.backupStarters), on: startersOf(page), base: startersOf(page), irHref, addHref, report: null, saved: false, saving: false, stale: false, error: "",
         backups: null, backupError: "", kickoffs: null};
     const render = () => {
-        // a save under way, which a fresh read on the home page waits for (drawLineupHere)
-        if (state.saving) {
-            mount.classList.add("fuad-lineup-saving");
-        } else if (mount.classList.contains("fuad-lineup-saving")) {
-            mount.classList.remove("fuad-lineup-saving");
-            // as it was, with no class left
-            if (!mount.classList.length) {
-                mount.removeAttribute("class");
-            }
-        }
+        // a save under way, which a fresh read on the home page waits for (here.js)
+        markSaving(mount, state.saving);
         const focused = document.activeElement && mount.contains(document.activeElement) ? document.activeElement : null;
         const key = focused && ["toggle", "player", "backup"].find((name) => focused.dataset[name]);
         const again = key ? `[data-${key}="${CSS.escape(focused.dataset[key])}"].${focused.classList[0]}` : focused && focused.classList.contains("fuad-save") ? ".fuad-save" : null;
@@ -664,154 +656,11 @@ export async function drawLineup({context, franchiseId, irHref, addHref, source 
     }
 }
 
-// MFL's links in a page fetched from `base` (the week picker's `lineup?…`) made whole, as drawn on the
-// home page they'd lead elsewhere
-function anchored(doc, base) {
-    for (const [selector, name] of [["a[href]", "href"], ["form[action]", "action"]]) {
-        for (const node of doc.querySelectorAll(selector)) {
-            const value = node.getAttribute(name);
-            if (!/^(?:[a-z]+:|#)/i.test(value)) {
-                node.setAttribute(name, new URL(value, base).href);
-            }
-        }
-    }
-    return doc;
-}
-
-// A member's Lineup, on the home page (`#lineup`, nav.js rebuiltFor): MFL's lineup page fetched and read as that
-// page's own Lineup reads it, without loading MFL's page, its scripts or v2 again. A screen that
-// writes (docs/design.md: Lineup on the home page), so MFL's page is read afresh on every arrival (its section
-// tapped, another view left for it, Back to it), its last drawing shown meanwhile, locked: what the
-// member changed and didn't save goes when they leave. Coming back to the app reads it afresh too,
-// unless they've started on it. A page v2 can't use (MFL changed it, a refusal, logged out since)
-// sends the member to MFL's page itself, where Lineup draws as it always has.
+// A member's Lineup, on the home page (`#lineup`, nav.js rebuiltFor), as a screen that writes (here.js)
 export function drawLineupHere({context, franchiseId, irHref, addHref}) {
-    const url = `${window.location.origin}/${context.season}/lineup?L=${encodeURIComponent(context.leagueId)}`;
-    const root = document.documentElement;
-    const showing = () => root.classList.contains("fuad-lineup-on");
-    let current = null;
-    let touched = false;
-    // only the latest read is drawn, as arrivals can come close together
-    let latest = 0;
-    const fresh = () => {
-        const mount = document.createElement("div");
-        mount.id = "fuad-lineup";
-        for (const type of ["click", "input", "change"]) {
-            mount.addEventListener(type, () => {
-                touched = true;
-            }, true);
-        }
-        return mount;
-    };
-    // in a new element, which the last drawing's own redraws (a deadline, a save) can't reach, and
-    // whose Retry isn't a change to the lineup
-    const failed = (error) => {
-        const mount = document.createElement("div");
-        mount.id = "fuad-lineup";
-        mount.innerHTML = `<section class="fuad-panel">${failedMarkup("your lineup", error, url)}</section>`;
-        current.replaceWith(mount);
-        current = mount;
-        touched = false;
-        armRetry(mount.querySelector("button"), error, () => {
-            mount.innerHTML = `<section class="fuad-panel">${placeholders(8)}</section>`;
-            read();
-        });
-    };
-    const load = async () => {
-        const id = ++latest;
-        // the last drawing stays, locked, until MFL's page is in (placeholders need no lock)
-        if (!current.querySelector(".fuad-placeholder")) {
-            current.classList.add("fuad-lineup-locked");
-        }
-        current.setAttribute("aria-busy", "true");
-        let doc;
-        try {
-            const response = await mflFetch(url, {credentials: "include", cache: "no-store"});
-            if (!response.ok) {
-                throw Object.assign(new Error(`MFL answered ${httpStatus(response)}`), {status: response.status});
-            }
-            doc = anchored(new DOMParser().parseFromString(await response.text(), "text/html"), url);
-        } catch (error) {
-            if (id === latest) {
-                console.error("[fuad] couldn't read the lineup page:", error);
-                // not the last drawing, which may no longer be MFL's
-                failed(error);
-            }
-            return;
-        }
-        if (id !== latest) {
-            return;
-        }
-        const mount = fresh();
-        current.replaceWith(mount);
-        current = mount;
-        touched = false;
-        // MFL's page in #lineup's place, so Back doesn't come back to it and go on again
-        // a drawing a newer one has replaced stays where it is
-        await drawLineup({context, franchiseId, irHref, addHref, source: doc, mount, standAside: () => {
-            if (current === mount) {
-                window.location.replace(url);
-            }
-        }});
-    };
-    // a drawing that fails partway says so, with Retry, rather than leave Lineup blank; one a newer
-    // read has replaced fails quietly. The first is passed on too, for app.js to log
-    const read = (passOn = false) => {
-        const id = latest + 1;
-        return load().catch((error) => {
-            if (id !== latest) {
-                return;
-            }
-            if (!passOn) {
-                console.error("[fuad] couldn't draw the lineup:", error);
-            }
-            failed(error);
-            if (passOn) {
-                throw error;
-            }
-        });
-    };
-    // arrivals close together (a section tap and the view it shows) read once
-    let queued = false;
-    const arrive = () => {
-        if (queued) {
-            return;
-        }
-        queued = true;
-        const go = () => {
-            // a save under way finishes first, so its outcome is shown and then read afresh, once
-            if (current.classList.contains("fuad-lineup-saving")) {
-                setTimeout(go, 250);
-                return;
-            }
-            queued = false;
-            if (showing()) {
-                read();
-            }
-        };
-        setTimeout(go, 0);
-    };
-    current = fresh();
-    current.innerHTML = `<section class="fuad-panel">${placeholders(8)}</section>`;
-    (document.querySelector(".pagebody") || document.body).prepend(current);
-    let wasShowing = showing();
-    new MutationObserver(() => {
-        const now = showing();
-        if (now && !wasShowing) {
-            arrive();
-        }
-        wasShowing = now;
-    }).observe(root, {attributes: true, attributeFilter: ["class"]});
-    onSectionTap("Lineup", arrive);
-    window.addEventListener("pageshow", (event) => {
-        if (event.persisted) {
-            arrive();
-        }
+    return drawHere({
+        id: "fuad-lineup", on: "fuad-lineup-on", tap: "Lineup", what: "your lineup",
+        url: `${window.location.origin}/${context.season}/lineup?L=${encodeURIComponent(context.leagueId)}`,
+        draw: ({source, mount, standAside}) => drawLineup({context, franchiseId, irHref, addHref, source, mount, standAside})
     });
-    document.addEventListener("visibilitychange", () => {
-        if (!document.hidden && !touched) {
-            arrive();
-        }
-    });
-    return read(true);
 }

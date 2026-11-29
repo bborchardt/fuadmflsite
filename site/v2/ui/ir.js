@@ -1,7 +1,9 @@
 // Moves › IR: MFL's Injured Reserve page with v2's lists over it. Boxes pick moves to IR and
 // activations, Pick a drop shows while activating needs one, and Save posts MFL's one form for them
 // together, then reads the roster back before the page reloads to show it. MFL's form stays in the
-// page underneath; anything v2 can't read leaves MFL's page.
+// page underneath; anything v2 can't read leaves MFL's page. On the home page (`#moves-ir`,
+// drawIRHere) it's drawn from MFL's page fetched there, and a save reads that page afresh rather than
+// reload.
 
 import {API_BASE, exportUrl, fetchExport} from "../lib/mfl.js";
 import {pageFetch} from "./page-fetch.js";
@@ -12,34 +14,40 @@ import {teamState} from "./moves-model.js";
 import {checkIR, dropChoices, injuryReport, irBlockText, irFields, irGroups, movesText, readIRPage, rosterFromPage, savedMoves} from "./ir-model.js";
 import {controlSelector, irMarkup, loadingMarkup, moveCount} from "./ir-view.js";
 import {replaceEntry} from "./dialog.js";
+import {drawHere, markSaving} from "./here.js";
+import {askedPlayer} from "./nav.js";
 
 const FLASH_KEY = "fuad.irFlash";
 
-export async function drawIR({context, franchiseId, dropHref}) {
-    const body = document.querySelector(".pagebody");
-    if (!body) {
+// `source`, `mount`, `standAside`, `flash` and `again`: on the home page (here.js drawHere)
+export async function drawIR({context, franchiseId, dropHref, source = document, mount: given = null, standAside: leave = null, flash: left = null, again = null}) {
+    // on the home page there's no MFL page under it to fall back on: its failures leave for MFL's
+    const body = given ? null : document.querySelector(".pagebody");
+    if (!given && !body) {
         return;
     }
-    const mount = document.createElement("div");
+    const mount = given || document.createElement("div");
     mount.id = "fuad-ir";
     const show = () => {
-        body.prepend(mount);
-        document.documentElement.classList.add("fuad-ir-on");
+        if (!given) {
+            body.prepend(mount);
+            document.documentElement.classList.add("fuad-ir-on");
+        }
     };
-    const standAside = () => {
+    const standAside = leave || (() => {
         mount.remove();
         document.documentElement.classList.remove("fuad-ir-on");
-    };
+    });
     // logged out MFL shows its login screen instead (and its page, should it ever be served); the
     // commissioner's view stays MFL's
     if (!franchiseId || franchiseId === "0000") {
         standAside();
         return;
     }
-    const page = readIRPage(document, franchiseId);
+    const page = readIRPage(source, franchiseId);
     // not the page v2 knows (MFL changed it), or another team's: MFL's own page, restyled
     if (!page) {
-        const form = [...document.querySelectorAll("form")].find((node) => /\/ir$/.test(node.getAttribute("action") || "") && node.elements.FRANCHISE_ID);
+        const form = [...source.querySelectorAll("form")].find((node) => /\/ir$/.test(node.getAttribute("action") || "") && node.elements.FRANCHISE_ID);
         if (!form || form.elements.FRANCHISE_ID.value === franchiseId) {
             pageChanged("Injured Reserve page");
         }
@@ -50,7 +58,7 @@ export async function drawIR({context, franchiseId, dropHref}) {
     show();
 
     const wide = window.matchMedia(WIDE);
-    const flash = takeFlash(FLASH_KEY);
+    const flash = given ? left || {} : takeFlash(FLASH_KEY);
     const state = {
         data: null, report: null, busy: false,
         toIR: new Set(), activate: new Set(), drop: null,
@@ -88,6 +96,7 @@ export async function drawIR({context, franchiseId, dropHref}) {
     // ---- drawing ----
 
     function render() {
+        markSaving(mount, state.busy);
         const active = document.activeElement;
         const acted = active && mount.contains(active) && active.dataset && active.dataset.act ? controlSelector(active.dataset) : null;
         if (!state.data) {
@@ -103,8 +112,12 @@ export async function drawIR({context, franchiseId, dropHref}) {
 
     // ---- saving ----
 
-    // Shows the result after MFL's page reloads
+    // Shows the result after MFL's page reloads, or on the home page is read afresh
     function reloadWith(next) {
+        if (again) {
+            again(next);
+            return;
+        }
         leaveFlash(FLASH_KEY, next);
         replaceEntry(window.location.pathname + window.location.search);
     }
@@ -209,7 +222,14 @@ export async function drawIR({context, franchiseId, dropHref}) {
         state.done = null;
         render();
     });
-    wide.addEventListener("change", () => state.data && render());
+    wide.addEventListener("change", function relayout() {
+        // a drawing on the home page that a newer one has replaced
+        if (given && !mount.isConnected) {
+            wide.removeEventListener("change", relayout);
+        } else if (state.data) {
+            render();
+        }
+    });
 
     async function load() {
         render();
@@ -228,10 +248,9 @@ export async function drawIR({context, franchiseId, dropHref}) {
             loadFailed("IR", error, body, standAside);
             return;
         }
-        // Rosters' popup IR opens with him ticked (`#player-<id>`)
-        const asked = (window.location.hash.match(/^#player-(\d+)$/) || [])[1];
+        // Rosters' popup IR opens with him ticked (`#player-<id>`, `#moves-ir/player-<id>`)
+        const asked = askedPlayer();
         if (asked && state.data) {
-            window.history.replaceState(null, "", window.location.pathname + window.location.search);
             const row = groups().canGo.find((entry) => entry.player.playerId === asked);
             if (row && !row.off) {
                 state.toIR.add(asked);
@@ -246,4 +265,13 @@ export async function drawIR({context, franchiseId, dropHref}) {
     }
     load();
     return {standAside};
+}
+
+// Moves › IR on the home page (`#moves-ir`), as a screen that writes (here.js)
+export function drawIRHere({context, franchiseId, dropHref}) {
+    return drawHere({
+        id: "fuad-ir", on: "fuad-ir-on", tap: "Moves/IR", what: "your IR moves",
+        url: `${window.location.origin}/${context.season}/options?L=${encodeURIComponent(context.leagueId)}&O=18`,
+        draw: ({source, mount, standAside, flash, again}) => drawIR({context, franchiseId, dropHref, source, mount, standAside, flash, again})
+    });
 }

@@ -10,9 +10,23 @@ const TABS = {Main: 0, Standings: 1, Transactions: 2, Contracts: 3, Calendar: 4,
 // the views v2 draws itself, on the home page
 export const REBUILT = ["Home", "League/Scores", "League/Standings", "League/Power", "League/Winners", "Rosters/My team", "Rosters/Teams", "Rosters/Players", "Rosters/Draft"];
 
-// and a member's own Lineup (drawLineupHere); the commissioner's view and a logged-out one stay MFL's
+// A player a link asks a screen to start on, Rosters' popup's Drop or IR: `#player-<id>` on MFL's page,
+// `#moves-drop/player-<id>` on the home page. Taken out of the address once read, the view kept.
+export function askedPlayer(browser = globalThis) {
+    const {location, history} = browser;
+    const found = location.hash.match(/^#(?:([^/]+)\/)?player-(\d+)$/);
+    if (!found) {
+        return null;
+    }
+    const view = found[1] ? `#${found[1]}` : "";
+    history.replaceState(view ? history.state : null, "", location.pathname + location.search + view);
+    return found[2];
+}
+
+// and a member's own screens that write (here.js): Lineup, Moves › Drop and IR; the commissioner's view
+// and a logged-out one stay MFL's
 export function rebuiltFor(franchiseId) {
-    return franchiseId && franchiseId !== "0000" ? [...REBUILT, "Lineup"] : REBUILT;
+    return franchiseId && franchiseId !== "0000" ? [...REBUILT, "Lineup", "Moves/Drop", "Moves/IR"] : REBUILT;
 }
 
 // The MFL page each rebuilt view replaces, which its "Couldn't load" offers as Basic view; none for

@@ -1,6 +1,8 @@
 // Moves › Drop: MFL's Drop Players page with v2's roster over it. A row opens its cut in place; Drop
 // posts MFL's own form for that one player, then reads the roster back before the page reloads to
-// show it. MFL's form stays in the page underneath; anything v2 can't read leaves MFL's page.
+// show it. MFL's form stays in the page underneath; anything v2 can't read leaves MFL's page. On the
+// home page (`#moves-drop`, drawDropHere) it's drawn from MFL's page fetched there, and a move reads
+// that page afresh rather than reload.
 
 import {ROSTER_MAX, SALARY_CAP} from "../lib/rules.js";
 import {esc} from "./html.js";
@@ -13,6 +15,8 @@ import {changeTone, signed, surname, teamState, usedTone} from "./moves-model.js
 import {checkDrop, dropRows, readRoster} from "./drop-model.js";
 import {contractYears, money} from "./format.js";
 import {replaceEntry} from "./dialog.js";
+import {drawHere, markSaving} from "./here.js";
+import {askedPlayer} from "./nav.js";
 
 const FLASH_KEY = "fuad.dropFlash";
 
@@ -38,29 +42,33 @@ function formFields(form, playerId) {
     return fields;
 }
 
-export async function drawDrop({context, franchiseId}) {
-    const body = document.querySelector(".pagebody");
-    if (!body) {
+// `source`, `mount`, `standAside`, `flash` and `again`: on the home page (here.js drawHere)
+export async function drawDrop({context, franchiseId, source = document, mount: given = null, standAside: leave = null, flash: left = null, again = null}) {
+    // on the home page there's no MFL page under it to fall back on: its failures leave for MFL's
+    const body = given ? null : document.querySelector(".pagebody");
+    if (!given && !body) {
         return;
     }
-    const mount = document.createElement("div");
+    const mount = given || document.createElement("div");
     mount.id = "fuad-drop";
     const show = () => {
-        body.prepend(mount);
-        document.documentElement.classList.add("fuad-drop-on");
+        if (!given) {
+            body.prepend(mount);
+            document.documentElement.classList.add("fuad-drop-on");
+        }
     };
-    const standAside = () => {
+    const standAside = leave || (() => {
         mount.remove();
         document.documentElement.classList.remove("fuad-drop-on");
-    };
+    });
     // logged out MFL shows its login screen instead (and its page, should it ever be served); the
     // commissioner's view stays MFL's
     if (!franchiseId || franchiseId === "0000") {
         standAside();
         return;
     }
-    const form = dropForm();
-    const roster = readRoster(scriptText());
+    const form = dropForm(source);
+    const roster = readRoster(scriptText(source));
     // not the page v2 knows (MFL changed it), or another team's: MFL's own page, restyled
     if (!form || !roster || !form.elements.FRANCHISE) {
         pageChanged("Drop Players page");
@@ -75,7 +83,7 @@ export async function drawDrop({context, franchiseId}) {
     show();
 
     const wide = window.matchMedia(WIDE);
-    const flash = takeFlash(FLASH_KEY);
+    const flash = given ? left || {} : takeFlash(FLASH_KEY);
     const state = {data: null, open: null, done: flash.done, error: flash.error || "", busy: false};
 
     const team = () => teamState(state.data.league, franchiseId, state.data.groups);
@@ -152,6 +160,7 @@ export async function drawDrop({context, franchiseId}) {
     }
 
     function render() {
+        markSaving(mount, state.busy);
         const active = document.activeElement;
         const acted = active && mount.contains(active) && active.dataset && active.dataset.act
             ? `[data-act="${active.dataset.act}"][data-id="${active.dataset.id}"]` : null;
@@ -170,8 +179,12 @@ export async function drawDrop({context, franchiseId}) {
 
     // ---- dropping ----
 
-    // Shows the result after MFL's page reloads
+    // Shows the result after MFL's page reloads, or on the home page is read afresh
     function reloadWith(next) {
+        if (again) {
+            again(next);
+            return;
+        }
         leaveFlash(FLASH_KEY, next);
         replaceEntry(window.location.pathname + window.location.search);
     }
@@ -238,7 +251,14 @@ export async function drawDrop({context, franchiseId}) {
             drop(target.dataset.id);
         }
     });
-    wide.addEventListener("change", () => state.data && render());
+    wide.addEventListener("change", function relayout() {
+        // a drawing on the home page that a newer one has replaced
+        if (given && !mount.isConnected) {
+            wide.removeEventListener("change", relayout);
+        } else if (state.data) {
+            render();
+        }
+    });
 
     async function load() {
         render();
@@ -251,10 +271,9 @@ export async function drawDrop({context, franchiseId}) {
             loadFailed("Drop", error, body, standAside);
             return;
         }
-        // Rosters' popup Drop opens with his row open (`#player-<id>`)
-        const asked = (window.location.hash.match(/^#player-(\d+)$/) || [])[1];
+        // Rosters' popup Drop opens with his row open (`#player-<id>`, `#moves-drop/player-<id>`)
+        const asked = askedPlayer();
         if (asked && state.data) {
-            window.history.replaceState(null, "", window.location.pathname + window.location.search);
             const row = rows().flatMap((group) => group.players).find((entry) => entry.player.playerId === asked);
             if (row && !row.off) {
                 state.open = asked;
@@ -269,4 +288,13 @@ export async function drawDrop({context, franchiseId}) {
     }
     load();
     return {standAside};
+}
+
+// Moves › Drop on the home page (`#moves-drop`), as a screen that writes (here.js)
+export function drawDropHere({context, franchiseId}) {
+    return drawHere({
+        id: "fuad-drop", on: "fuad-drop-on", tap: "Moves/Drop", what: "your roster",
+        url: `${window.location.origin}/${context.season}/options?L=${encodeURIComponent(context.leagueId)}&O=257`,
+        draw: ({source, mount, standAside, flash, again}) => drawDrop({context, franchiseId, source, mount, standAside, flash, again})
+    });
 }
