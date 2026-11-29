@@ -12,7 +12,7 @@ import {lenient} from "./checked.js";
 import {pageFetch} from "./page-fetch.js";
 import {lineupPositions} from "../lib/rules.js";
 import {beforeWeek1} from "./context.js";
-import {basicHref, rebuiltFor, sections} from "./nav.js";
+import {basicHref, playerHref, rebuiltFor, sections} from "./nav.js";
 import {franchiseView} from "./franchise-view.js";
 import {careers, champions, series} from "./history.js";
 import {watchList, whenPopupClosed} from "./watch.js";
@@ -55,12 +55,10 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
     const nav = sections({base, leagueId: context.leagueId, franchiseId, rebuilt: rebuiltFor(franchiseId)});
     const moves = nav.find((section) => section.name === "Moves").views;
     const moveHref = (name) => (moves.find((view) => view.name === name) || {}).href || null;
-    // the player after MFL's page's address, or after a home page view's # (`#moves-drop/player-<id>`)
-    const withPlayer = (href, playerId) => href && `${href}${href.includes("#") ? "/" : "#"}player-${encodeURIComponent(playerId)}`;
     const actions = {
-        drop: (playerId) => withPlayer(moveHref("Drop"), playerId),
+        drop: (playerId) => playerHref(moveHref("Drop"), playerId),
         // Moves › IR opens with him ticked
-        ir: (playerId) => withPlayer(moveHref("IR"), playerId),
+        ir: (playerId) => playerHref(moveHref("IR"), playerId),
         // Moves › Add opens with him chosen
         add: (playerId) => `${moveHref("Add")}#player-${encodeURIComponent(playerId)}`,
         // Moves › Trades' proposal for the two teams, with the player chosen if one is named

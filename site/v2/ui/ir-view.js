@@ -14,6 +14,7 @@ import {alertLine, capTone, doneLine} from "./moves.js";
 import {changeTone, signed} from "./moves-model.js";
 import {dropChoices, irBlockText} from "./ir-model.js";
 import {contractYears, money} from "./format.js";
+import {playerHref} from "./nav.js";
 
 const tone = (name) => (name ? ` fuad-${name}` : "");
 
@@ -35,7 +36,7 @@ export function statusMarkup(state) {
 export const loadingMarkup = () => `<section class="fuad-panel">${placeholders(8)}</section>`;
 
 function mustMarkup(musts, dropHref) {
-    return musts.map((row) => `<p class="fuad-move-alert fuad-ir-must" role="alert"><strong>${esc(row.player.fullName)} must come off IR:</strong> the NFL no longer lists him.${row.off && row.entry.locked ? " His game has started, so he can be activated once it clears." : ""}${dropHref ? ` <a href="${esc(`${dropHref}#player-${row.player.playerId}`)}">Drop him instead</a>` : ""}</p>`).join("");
+    return musts.map((row) => `<p class="fuad-move-alert fuad-ir-must" role="alert"><strong>${esc(row.player.fullName)} must come off IR:</strong> the NFL no longer lists him.${row.off && row.entry.locked ? " His game has started, so he can be activated once it clears." : ""}${dropHref ? ` <a href="${esc(playerHref(dropHref, row.player.playerId))}">Drop him instead</a>` : ""}</p>`).join("");
 }
 
 // where the team stands, and with a move ticked, where it would stand; Save

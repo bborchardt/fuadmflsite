@@ -249,7 +249,7 @@ export async function drawIR({context, franchiseId, dropHref, source = document,
             return;
         }
         // Rosters' popup IR opens with him ticked (`#player-<id>`, `#moves-ir/player-<id>`)
-        const asked = askedPlayer();
+        const asked = askedPlayer(given ? "moves-ir" : null);
         if (asked && state.data) {
             const row = groups().canGo.find((entry) => entry.player.playerId === asked);
             if (row && !row.off) {

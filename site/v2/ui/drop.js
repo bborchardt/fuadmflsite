@@ -272,7 +272,7 @@ export async function drawDrop({context, franchiseId, source = document, mount: 
             return;
         }
         // Rosters' popup Drop opens with his row open (`#player-<id>`, `#moves-drop/player-<id>`)
-        const asked = askedPlayer();
+        const asked = askedPlayer(given ? "moves-drop" : null);
         if (asked && state.data) {
             const row = rows().flatMap((group) => group.players).find((entry) => entry.player.playerId === asked);
             if (row && !row.off) {

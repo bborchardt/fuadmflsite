@@ -207,20 +207,24 @@ test("a member's Lineup, Drop and IR are drawn on the home page; the commissione
     }
 });
 
-test("a player asked for is read from MFL's page's # or a home page view's, then taken out, the view kept", async () => {
-    const {askedPlayer} = await import("../site/v2/ui/nav.js");
+test("a player asked for is read from MFL's page's # or a home page view's, by its own screen only, then taken out, the view kept", async () => {
+    const {askedPlayer, playerHref} = await import("../site/v2/ui/nav.js");
+    assert.equal(playerHref("https://x/2026/home/50965#moves-drop", "14783"), "https://x/2026/home/50965#moves-drop/player-14783");
+    assert.equal(playerHref("https://x/2026/options?L=50965&O=257", "14783"), "https://x/2026/options?L=50965&O=257#player-14783");
     const browser = (hash) => {
         const replaced = [];
         return {replaced, location: {pathname: "/2026/home/50965", search: "", hash},
             history: {state: {fuadKept: {}}, replaceState: (state, title, url) => replaced.push([state, url])}};
     };
     const home = browser("#moves-drop/player-14783");
-    assert.equal(askedPlayer(home), "14783");
+    assert.equal(askedPlayer("moves-ir", home), null);
+    assert.equal(askedPlayer("moves-drop", home), "14783");
     assert.deepEqual(home.replaced, [[{fuadKept: {}}, "/2026/home/50965#moves-drop"]]);
     const own = browser("#player-14783");
-    assert.equal(askedPlayer(own), "14783");
+    assert.equal(askedPlayer("moves-drop", own), null);
+    assert.equal(askedPlayer(null, own), "14783");
     assert.deepEqual(own.replaced, [[null, "/2026/home/50965"]]);
     const none = browser("#moves-drop");
-    assert.equal(askedPlayer(none), null);
+    assert.equal(askedPlayer("moves-drop", none), null);
     assert.deepEqual(none.replaced, []);
 });

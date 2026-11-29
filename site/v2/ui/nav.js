@@ -10,16 +10,19 @@ const TABS = {Main: 0, Standings: 1, Transactions: 2, Contracts: 3, Calendar: 4,
 // the views v2 draws itself, on the home page
 export const REBUILT = ["Home", "League/Scores", "League/Standings", "League/Power", "League/Winners", "Rosters/My team", "Rosters/Teams", "Rosters/Players", "Rosters/Draft"];
 
-// A player a link asks a screen to start on, Rosters' popup's Drop or IR: `#player-<id>` on MFL's page,
-// `#moves-drop/player-<id>` on the home page. Taken out of the address once read, the view kept.
-export function askedPlayer(browser = globalThis) {
+// A link to a screen that starts on a player (Rosters' popup's Drop or IR, IR's Drop him instead):
+// `#player-<id>` after MFL's page's address, `/player-<id>` after a home page view's #
+export const playerHref = (href, playerId) => href && `${href}${href.includes("#") ? "/" : "#"}player-${encodeURIComponent(playerId)}`;
+
+// The player such a link asks a screen to start on, if it's asked of this screen: `view` is its home
+// page view (`moves-drop`), or null on MFL's page. Taken out of the address once read, the view kept.
+export function askedPlayer(view = null, browser = globalThis) {
     const {location, history} = browser;
     const found = location.hash.match(/^#(?:([^/]+)\/)?player-(\d+)$/);
-    if (!found) {
+    if (!found || (found[1] || null) !== view) {
         return null;
     }
-    const view = found[1] ? `#${found[1]}` : "";
-    history.replaceState(view ? history.state : null, "", location.pathname + location.search + view);
+    history.replaceState(view ? history.state : null, "", location.pathname + location.search + (view ? `#${view}` : ""));
     return found[2];
 }
 

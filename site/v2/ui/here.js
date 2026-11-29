@@ -53,7 +53,8 @@ export function drawHere({id, on, tap, url, what, draw}) {
     };
     // in a new element, which the last drawing's own redraws (a deadline, a save) can't reach, and
     // whose Retry isn't a change
-    const failed = (error) => {
+    // `flash`: what a move left, kept for Retry, so its outcome isn't lost with the read after it
+    const failed = (error, flash = null) => {
         const mount = document.createElement("div");
         mount.id = id;
         mount.innerHTML = `<section class="fuad-panel">${failedMarkup(what, error, url)}</section>`;
@@ -62,7 +63,7 @@ export function drawHere({id, on, tap, url, what, draw}) {
         touched = false;
         armRetry(mount.querySelector("button"), error, () => {
             mount.innerHTML = `<section class="fuad-panel">${placeholders(8)}</section>`;
-            read();
+            read(false, flash);
         });
     };
     const load = async (flash = null) => {
@@ -83,7 +84,7 @@ export function drawHere({id, on, tap, url, what, draw}) {
             if (asked === latest) {
                 console.error(`[fuad] couldn't read ${what}'s page:`, error);
                 // not the last drawing, which may no longer be MFL's
-                failed(error);
+                failed(error, flash);
             }
             return;
         }
@@ -97,14 +98,18 @@ export function drawHere({id, on, tap, url, what, draw}) {
         await draw({
             source: doc, mount, flash,
             // MFL's page in the view's place, so Back doesn't come back to it and go on again; a
-            // drawing a newer one has replaced stays where it is
+            // drawing a newer one has replaced stays where it is, as does one the member has left,
+            // read again when they come back
             standAside: () => {
-                if (current === mount) {
+                if (current === mount && showing()) {
                     window.location.replace(url);
                 }
             },
+            // the read after a move: an arrival waiting for the move is this read, so its outcome stays
             again: (next) => {
                 if (current === mount) {
+                    clearTimeout(waiting);
+                    queued = false;
                     read(false, next);
                 }
             }
@@ -121,7 +126,7 @@ export function drawHere({id, on, tap, url, what, draw}) {
             if (!passOn) {
                 console.error(`[fuad] couldn't draw ${what}:`, error);
             }
-            failed(error);
+            failed(error, flash);
             if (passOn) {
                 throw error;
             }
@@ -129,6 +134,7 @@ export function drawHere({id, on, tap, url, what, draw}) {
     };
     // arrivals close together (a section tap and the view it shows) read once
     let queued = false;
+    let waiting = null;
     const arrive = () => {
         if (queued) {
             return;
@@ -137,7 +143,7 @@ export function drawHere({id, on, tap, url, what, draw}) {
         const go = () => {
             // a save under way finishes first, so its outcome is shown and then read afresh, once
             if (current.classList.contains(SAVING)) {
-                setTimeout(go, 250);
+                waiting = setTimeout(go, 250);
                 return;
             }
             queued = false;
@@ -145,7 +151,7 @@ export function drawHere({id, on, tap, url, what, draw}) {
                 read();
             }
         };
-        setTimeout(go, 0);
+        waiting = setTimeout(go, 0);
     };
     current = fresh();
     current.innerHTML = `<section class="fuad-panel">${placeholders(8)}</section>`;
