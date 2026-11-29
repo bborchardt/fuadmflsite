@@ -39,14 +39,16 @@ Why the league site and the daily job work the way they do. MFL's own behavior i
   away, and in view it refreshes only as its own polling does (Chat; Scores while games are on).
   `tests/back.test.mjs` fails on a screen that doesn't take part.
 - **A member's own change shows on the next screen they see** (`markWrite` in `ui/store.js`): the
-  browser keeps the time of the last write on this device, made by anything v2 sends MFL
-  (`mflSend`: moves, a lineup's save, chat, the watch list, a look), as MFL's board and Franchise
-  setup forms v2 restyles are sent (a failed one costs only a read), and by a reload the member asks
-  for (not Moves' own as above). Whatever was read, kept or drawn before it and is kept less than a
+  browser keeps the time of the last write on this device in this league, made by what v2 sends MFL
+  that changes the league (`mflSend`: moves, a lineup's save; not chat, which reads itself, the watch
+  list or a look), as MFL's board and Franchise setup forms v2 restyles are sent (a failed one costs
+  only a read), and by a reload the member asks for (not Moves' own as above, nor a discarded tab
+  loaded again). Whatever was read, kept or drawn before it and is kept less than a
   day (`upToDate`) is out of date: the page's shared answers, those kept in the browser, panels'
-  saved copies, Home's league and Scores' lineups. A panel or Scores' week drawn from one shows its
+  saved copies, Home's league and Scores' lineups, each as of when it was asked for. A panel or Scores' week drawn from one shows its
   placeholders instead, as on a first visit, until MFL answers (or the copy, dated "As of", if MFL
-  doesn't), so it's never shown as current. A change on another device, or on an MFL page v2
+  doesn't), so it's never shown as current; Chat is never outdated. A team's name or icon, in the
+  league's settings kept a day, isn't either. A change on another device, or on an MFL page v2
   doesn't restyle, shows once those copies are 2 minutes old; MFL's own lag after a change is MFL's.
 - **Lineup on the home page, while it's tried out** (`drawLineupHere` in `ui/lineup.js`; `rebuiltFor`
   in `ui/nav.js`): in a browser where `?fuadInPage=on` was visited (`off` undoes it), a member's

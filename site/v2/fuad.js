@@ -94,7 +94,9 @@ function askedReload() {
     const entry = typeof performance.getEntriesByType === "function" ? performance.getEntriesByType("navigation")[0] : null;
     // eslint-disable-next-line compat/compat -- the fallback for Safari 14, where the entry isn't
     const reload = entry ? entry.type === "reload" : Boolean(performance.navigation && performance.navigation.type === 1);
-    return reload && !own;
+    // a tab the browser discarded and loads again on return reads as a reload too
+    // eslint-disable-next-line compat/compat -- Chrome's alone; elsewhere undefined, so such a return reads afresh
+    return reload && !own && !document.wasDiscarded;
 }
 
 function boot(beta) {

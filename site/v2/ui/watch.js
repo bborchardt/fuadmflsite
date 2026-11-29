@@ -73,7 +73,8 @@ async function send({season, leagueId}, id, on) {
         credentials: "include",
         headers: {"Content-Type": "application/x-www-form-urlencoded"},
         body: new URLSearchParams({TYPE: "myWatchList", L: leagueId, [on ? "ADD" : "REMOVE"]: id})
-    });
+    // the list's own, kept here (`pending`); nothing else changes
+    }, {changes: false});
     const answer = await response.text();
     if (!response.ok || !/<status\b[^>]*>\s*OK\s*<\/status>/i.test(answer)) {
         throw Object.assign(new Error(`MFL didn't update the watch list: ${(/<error>([^<]*)<\/error>/.exec(answer) || [])[1] || httpStatus(response)}`), {status: response.status});

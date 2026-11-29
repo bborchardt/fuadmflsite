@@ -225,7 +225,8 @@ function drawChat(mount, {context, franchiseId, teams, refreshes}) {
             result.textContent = "";
             try {
                 const url = `${window.location.origin}/${context.season}/chat_save?L=${context.leagueId}&MESSAGE=${encodeURIComponent(text)}&TO_FID=${encodeURIComponent(to.value)}`;
-                const response = await mflSend(url, {credentials: "same-origin", cache: "no-store"});
+                // only the chat changes, which reads itself again below
+                const response = await mflSend(url, {credentials: "same-origin", cache: "no-store"}, {changes: false});
                 if (!response.ok) {
                     throw new Error(httpStatus(response));
                 }
@@ -255,7 +256,7 @@ function drawChat(mount, {context, franchiseId, teams, refreshes}) {
         };
         schedule();
     };
-    drawPanel(mount, {heading: "Chat", actions: '<button type="button" class="fuad-text-button fuad-chat-older-button" hidden>Older messages</button>', what: "chat", key: `fuad.home.chat.${context.season}.${franchiseId}`, rows: 3, load, render, refreshes});
+    drawPanel(mount, {heading: "Chat", actions: '<button type="button" class="fuad-text-button fuad-chat-older-button" hidden>Older messages</button>', what: "chat", key: `fuad.home.chat.${context.season}.${franchiseId}`, rows: 3, load, render, refreshes, changedByWrites: false});
 }
 
 function drawBoard(mount, {context, loggedIn, exp, boardHref, threadHref, refreshes}) {
@@ -403,7 +404,7 @@ export function drawHome({context, franchiseId, league, readings = () => Promise
             return;
         }
         // GitHub's, which no member's write changes
-        checking = cached(RUN_KEY, lateRun() ? HOUR : RUN_CHECKED, () => lastRunOf(runRepo), {keptFor: RUN_KEPT, fromMfl: false})
+        checking = cached(RUN_KEY, lateRun() ? HOUR : RUN_CHECKED, () => lastRunOf(runRepo), {keptFor: RUN_KEPT, changedByWrites: false})
             .catch((error) => {
                 save(RUN_FAILED_KEY, true, HOUR);
                 console.error("[fuad] My alerts couldn't check the daily chores' last run:", error);

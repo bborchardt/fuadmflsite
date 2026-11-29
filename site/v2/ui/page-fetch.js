@@ -94,6 +94,11 @@ const kept = (key, maxAge) => (keptEntry(key, maxAge) || {}).body ?? null;
 // what's expired goes with the store's sweep, whose entries have `expires` too
 function keep(key, body, maxAge, asked) {
     sweep();
+    // an answer asked for before the one kept, arriving after it, doesn't replace it
+    const current = keptEntry(key, DAY);
+    if (current && (current.asked || 0) > asked) {
+        return;
+    }
     storage.set(key, JSON.stringify({expires: Date.now() + maxAge, asked, body}));
 }
 
@@ -162,8 +167,12 @@ export async function mflFetch(url, init) {
 export const mflConfirm = timed;
 
 // A move, or any other write: sent even while reads are held, and never timed, as one cut off may still
-// have been made. Marked as a write before and after, so what was read meanwhile is read again too.
-export function mflSend(url, init) {
+// have been made. One that changes the league (`changes`: not chat, the watch list or a look) is marked
+// a write before and after, so what was read meanwhile is read again too.
+export function mflSend(url, init, {changes = true} = {}) {
+    if (!changes) {
+        return asked(url, init);
+    }
     markWrite();
     return asked(url, init).finally(() => markWrite());
 }

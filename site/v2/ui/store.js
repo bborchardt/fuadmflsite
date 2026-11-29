@@ -97,11 +97,17 @@ const WROTE = "fuad.wroteAt";
 let wroteHere = 0;
 
 export function markWrite(now = Date.now()) {
-    wroteHere = Math.max(wroteHere, now);
+    wroteHere = now;
     storage.set(keyOf(WROTE), String(now));
 }
 
-export const wroteAt = () => Math.max(wroteHere, Number(storage.get(keyOf(WROTE))) || 0);
+// The later of storage's (another page's too) and the page's own (storage full or blocked). One later
+// than now is from before the clock was set back, and ignored: it would otherwise outdate everything,
+// every read included, until the clock caught up.
+export function wroteAt() {
+    const now = Date.now();
+    return Math.max(0, ...[Number(storage.get(keyOf(WROTE))) || 0, wroteHere].filter((at) => at <= now));
+}
 
 // sessionStorage's mark on a reload a page makes on its own (ui/back.js), not the member's Refresh:
 // its time, honoured only briefly, so one that didn't happen isn't taken for a later Refresh
@@ -152,11 +158,11 @@ export function sweep() {
 }
 
 // `keep(value)` false: the value is used but not kept, so the next call loads again. `keptFor`: how
-// long it's read for, when longer than `maxAge` (cachedOrStale). `fromMfl` false: nothing a member
-// writes changes it, so a write doesn't outdate it.
-export async function cached(key, maxAge, load, {keep = () => true, keptFor = maxAge, fromMfl = true} = {}) {
+// long it's read for, when longer than `maxAge` (cachedOrStale). `changedByWrites` false: nothing a
+// member writes changes it (GitHub's), so a write doesn't outdate it.
+export async function cached(key, maxAge, load, {keep = () => true, keptFor = maxAge, changedByWrites = true} = {}) {
     const entry = saved(key);
-    if (entry && (fromMfl ? upToDate(entry.storedAt, maxAge) : Date.now() - entry.storedAt < maxAge)) {
+    if (entry && (changedByWrites ? upToDate(entry.storedAt, maxAge) : Date.now() - entry.storedAt < maxAge)) {
         return entry.value;
     }
     const asked = Date.now();
@@ -171,11 +177,13 @@ export async function cached(key, maxAge, load, {keep = () => true, keptFor = ma
 // for again behind it, for the next page. Only for what's shown.
 export async function cachedOrStale(key, maxAge, staleAge, load) {
     const entry = saved(key);
-    if (!entry || Date.now() - entry.storedAt >= staleAge) {
+    // one from before a write isn't shown at all
+    if (!entry || Date.now() - entry.storedAt >= staleAge || beforeWrite(entry.storedAt, maxAge)) {
         return cached(key, maxAge, load, {keptFor: staleAge});
     }
     if (!upToDate(entry.storedAt, maxAge)) {
-        Promise.resolve().then(load).then((value) => save(key, value, staleAge)).catch((error) => console.warn(`[fuad] couldn't refresh ${key}:`, error));
+        const asked = Date.now();
+        Promise.resolve().then(load).then((value) => save(key, value, staleAge, asked)).catch((error) => console.warn(`[fuad] couldn't refresh ${key}:`, error));
     }
     return entry.value;
 }

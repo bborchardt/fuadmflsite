@@ -287,10 +287,12 @@ test("a write is remembered on the page with storage full or blocked; a read in 
     const warn = console.warn;
     console.warn = () => {};
     try {
-        const now = Date.now() + 60 * 1000;
+        // after the tests before, whose writes this page remembers too
+        await new Promise((resolve) => setTimeout(resolve, 2));
+        const now = Date.now();
         markWrite(now);
-        assert.equal(upToDate(now - 1, 2 * 60 * 1000, now + 1), false);
-        assert.equal(upToDate(now, 2 * 60 * 1000, now + 1), true);
+        assert.equal(upToDate(now - 1, 2 * 60 * 1000), false);
+        assert.equal(upToDate(now, 2 * 60 * 1000), true);
     } finally {
         console.warn = warn;
         delete globalThis.window;
@@ -311,7 +313,26 @@ test("cached: a copy is as of when it was asked for, so a write while it loads o
     const again = cached("fuad.test.slow", 2 * 60 * 1000, async () => ++loads);
     assert.equal(await again, 2);
     // GitHub's daily run check: no member's write changes it
-    assert.equal(await cached("fuad.test.github", 60 * 60 * 1000, async () => "run", {fromMfl: false}), "run");
-    markWrite(Date.now() + 5);
-    assert.equal(await cached("fuad.test.github", 60 * 60 * 1000, async () => "again", {fromMfl: false}), "run");
+    assert.equal(await cached("fuad.test.github", 60 * 60 * 1000, async () => "run", {changedByWrites: false}), "run");
+    await new Promise((resolve) => setTimeout(resolve, 2));
+    markWrite();
+    assert.equal(await cached("fuad.test.github", 60 * 60 * 1000, async () => "again", {changedByWrites: false}), "run");
+}));
+
+test("a write marked later than now (a clock set back) outdates nothing beyond now", () => withStorage(() => {
+    const now = Date.now();
+    markWrite(now + 30 * 60 * 1000);
+    assert.equal(upToDate(now, 2 * 60 * 1000), true);
+}));
+
+test("after the clock is set back, a new write still counts, with storage working or full", () => withStorage(async (items) => {
+    const now = Date.now();
+    markWrite(now + 30 * 60 * 1000);
+    await new Promise((resolve) => setTimeout(resolve, 2));
+    markWrite();
+    assert.equal(upToDate(now, 2 * 60 * 1000), false);
+    // storage full: it keeps an older write, the page knows the newer
+    const name = [...items.keys()].find((key) => key.startsWith("fuad.wroteAt"));
+    items.set(name, String(now - 60 * 1000));
+    assert.equal(upToDate(now, 2 * 60 * 1000), false);
 }));

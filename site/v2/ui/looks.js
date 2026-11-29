@@ -250,7 +250,8 @@ export async function saveLook({season, leagueId}, look, looks = LOOKS) {
         credentials: "include",
         headers: {"Content-Type": "application/x-www-form-urlencoded"},
         body
-    }).catch((error) => {
+    // how the site looks, not the league's data
+    }, {changes: false}).catch((error) => {
         throw unconfirmed(error);
     });
     if (!sent.ok) {
