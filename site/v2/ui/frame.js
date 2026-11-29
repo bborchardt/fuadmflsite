@@ -7,6 +7,7 @@ import settings, {league} from "../lib/settings.js";
 import {clean, esc, initials} from "./html.js";
 import {testLeagueNote} from "./test-league.js";
 import {sectionTapped} from "./kept.js";
+import {markWrite} from "./store.js";
 import {leavesPage, locate, ownHref, pageOf, rebuiltFor, sections, teamLinks} from "./nav.js";
 import {loadContext} from "./context.js";
 import {openDialog} from "./dialog.js";
@@ -300,11 +301,18 @@ export function drawFrame({context, watchBack = () => {}}) {
     // the iPhone's app Back is there beside Menu otherwise too, as the app has no Back of its own.
     // `onTitle` makes the name a button (the player popup).
     // Refresh, in the iPhone's app, which has no reload of its own: the page loaded again, which reads
-    // everything afresh (fuad.js), as a browser's reload does
+    // everything afresh (fuad.js), as a browser's reload does. A page that may be MFL's answer to a form
+    // (Franchise setup's Save) is asked for afresh rather than reloaded, which would send the form again;
+    // the home page's views (a #) never are, and loading their address would only change the view.
     const refreshPage = root.querySelector(".fuad-refresh-page");
     refreshPage.addEventListener("click", () => {
         refreshPage.setAttribute("aria-busy", "true");
-        window.location.reload();
+        if (window.location.hash) {
+            window.location.reload();
+        } else {
+            markWrite();
+            window.location.replace(window.location.href);
+        }
     });
     // back from the browser's cache, its spin is over
     window.addEventListener("pageshow", () => refreshPage.removeAttribute("aria-busy"));

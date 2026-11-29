@@ -230,7 +230,6 @@ export function drawScores(mount, data) {
         }
     });
 
-
     const label = (shown) => {
         mount.querySelector(".fuad-weekpicker .fuad-week-name").textContent = `Week ${state.week}`;
         const stateLine = mount.querySelector(".fuad-weekpicker .fuad-week-state");
