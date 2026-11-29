@@ -33,8 +33,9 @@ export function mflSession({lib, host, leagueId, userAgent, log, fetchImpl = (ur
     let leagues = [];
     let commishHeaders = null;
     let nextRequestAt = 0;
-    // every request sent to MFL, each asked again and each hop of a redirect: the job's load on MFL
-    // (REVIEW.md: Performance), in the run's summary
+    // every request sent to MFL, each asked again and each hop of a redirect, and those outside the
+    // session to MFL's servers (countedFetch): the job's load on MFL (REVIEW.md: Performance), in the
+    // run's summary
     let sent = 0;
 
     // spaced even when several start at once: MFL throttles bursts with HTTP 429
@@ -47,6 +48,17 @@ export function mflSession({lib, host, leagueId, userAgent, log, fetchImpl = (ur
         }
         // a stalled reply mustn't hang the job
         return fetchImpl(url, {...init, signal: AbortSignal.timeout(timeout)});
+    }
+
+    // A fetch outside the session (no cookie, no spacing), as for a team's icon, wherever its owner
+    // found it, that counts in `sent` when it goes to MFL's servers, where most icons are
+    function countedFetch(fetchOutside = (url, init) => fetch(url, init)) {
+        return (url, init) => {
+            if (/(^|\.)myfantasyleague\.com$/i.test(new URL(String(url)).hostname)) {
+                sent++;
+            }
+            return fetchOutside(url, init);
+        };
     }
 
     // A request to the league's host, spaced: one MFL turns away is waited out and asked again after
@@ -189,5 +201,5 @@ export function mflSession({lib, host, leagueId, userAgent, log, fetchImpl = (ur
     // the login's entry for the league (its franchise_id), or undefined when it isn't in it
     const leagueEntry = () => leagues.find(isThisLeague);
 
-    return {headers, fetch: spaced, ask, page, login, asCommissioner, leagueEntry, requestsSent: () => sent};
+    return {headers, fetch: spaced, ask, page, login, asCommissioner, leagueEntry, countedFetch, requestsSent: () => sent};
 }

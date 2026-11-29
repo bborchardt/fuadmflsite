@@ -3,7 +3,7 @@
 // puts either team over the cap is void (10.3), so it's blocked; the roster limits may be broken by
 // a trade and fixed after (10.5), so they're notices.
 
-import {GAME_HOURS, asArray, mflProgram} from "../lib/mfl.js";
+import {GAME_HOURS, asArray, mflProgram, transactionSides} from "../lib/mfl.js";
 import {projectBids} from "../lib/bids.js";
 import {ROSTER_MAX, ROSTER_MIN, SALARY_CAP, withOthers} from "../lib/rules.js";
 import {firstLast, isIR, projection, surname} from "./moves-model.js";
@@ -118,6 +118,7 @@ export function answerFields(form, {tradeId, leagueId, action, comment = ""}) {
 
 // ---- offers ----
 
+// `pendingTrades`' id lists (`transactions`' are lib/mfl.js transactionSides)
 const idsOf = (text) => String(text || "").split(",").map((id) => id.trim()).filter(Boolean);
 
 // The member's pending trades from `pendingTrades`, both ways: what the member would give and get,
@@ -151,8 +152,7 @@ export function tradeMade(transactions, offer, franchiseId) {
         if (trade.type !== "TRADE" || Number(trade.timestamp) < offer.made) {
             return false;
         }
-        const first = idsOf(trade.franchise1_gave_up);
-        const second = idsOf(trade.franchise2_gave_up);
+        const {franchise1: first, franchise2: second} = transactionSides(trade).gave;
         if (trade.franchise === franchiseId && trade.franchise2 === offer.partner) {
             return sameSet(first, offer.give) && sameSet(second, offer.get);
         }

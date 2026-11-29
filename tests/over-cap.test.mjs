@@ -91,6 +91,8 @@ test("a transaction's sides as MFL writes each kind, its none (0000) left out", 
     assert.deepEqual(sides({type: "WAIVER", added: "1,", dropped: "2,"}), {...empty, added: ["1"], dropped: ["2"]});
     assert.deepEqual(sides({type: "IR", activated: "1,", deactivated: "2,"}), {...empty, activated: ["1"], deactivated: ["2"]});
     assert.deepEqual(sides({type: "TRADE", franchise1_gave_up: "1,FP_0001_2027_1,", franchise2_gave_up: "2,"}), {...empty, gave: [["1", "FP_0001_2027_1"], ["2"]]});
+    // spaces after a comma, as a trade's sides may have them
+    assert.deepEqual(sides({type: "TRADE", franchise1_gave_up: "1, 2", franchise2_gave_up: " 3 ,"}), {...empty, gave: [["1", "2"], ["3"]]});
     assert.deepEqual(sides({type: "AUTO_PROCESS_WAIVERS"}), empty);
     assert.deepEqual(sides({type: "FREE_AGENT", transaction: null}), empty);
 });

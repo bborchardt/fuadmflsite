@@ -234,7 +234,7 @@ export function installPopup({context, franchiseId, teamHref}) {
                 ${member ? `<button type="button" class="fuad-watch" aria-pressed="false" aria-label="Watch" hidden>${STAR}</button>` : ""}
                 <button type="button" class="fuad-close" data-close aria-label="Close">${CLOSE_ICON}</button>
             </div>
-            <p class="fuad-meta fuad-watch-note" role="status"></p>
+            <p class="fuad-meta fuad-watch-note" role="alert"></p>
             <div class="fuad-popup-body"></div>
         </section>`;
         const close = openDialog(layer, {opener, history: true});
@@ -258,7 +258,6 @@ export function installPopup({context, franchiseId, teamHref}) {
                             show(list.has(playerId));
                             star.disabled = false;
                             if (error) {
-                                note.setAttribute("role", "alert");
                                 note.textContent = error.status === 429 ? "Server is busy. Try again in a few seconds." : "Couldn't update your watch list.";
                             }
                         }
@@ -269,12 +268,10 @@ export function installPopup({context, franchiseId, teamHref}) {
                 const on = star.getAttribute("aria-pressed") !== "true";
                 show(on);
                 star.disabled = true;
-                note.setAttribute("role", "status");
                 note.textContent = "";
                 setWatched(context, playerId, on).catch((error) => {
                     console.warn("[fuad] couldn't update the watch list:", error);
                     show(!on);
-                    note.setAttribute("role", "alert");
                     note.textContent = error.status === 429 ? "Server is busy. Try again in a few seconds." : "Couldn't update your watch list.";
                 }).finally(() => {
                     star.disabled = false;

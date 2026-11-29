@@ -43,9 +43,9 @@ export function salariesImportXml(players) {
 
 export const nflCode = (team) => NFL_CODES[team] || team;
 
-// a list of ids in a `transactions` entry, "0000" (MFL's none, as a bid with no drop) left out; draft
-// picks (FP_…, DP_…) are kept
-export const transactionIds = (list) => String(list || "").split(",").filter((id) => id && id !== "0000");
+// a list of ids in a `transactions` entry, spaces around each taken off, "0000" (MFL's none, as a bid
+// with no drop) left out; draft picks (FP_…, DP_…) are kept
+export const transactionIds = (list) => String(list || "").split(",").map((id) => id.trim()).filter((id) => id && id !== "0000");
 
 // A `transactions` entry's sides, as id lists: FREE_AGENT and LOAD_ROSTERS (the commissioner's) write
 // "added,|dropped,", BBID_WAIVER "added,|bid|dropped,", WAIVER and IR their own fields, and TRADE what

@@ -781,6 +781,10 @@ test("the team icons' stills are made, committed and published, from wherever th
     const asked = first.requests.filter((request) => request.url in pictures);
     assert.equal(asked.length, 2);
     assert.ok(asked.every((request) => request.cookie === null && request.userAgent === "fuadmflsite-icons (github.com/bborchardt/fuadmflsite)"));
+    // the picture on MFL's servers counts in the run's requests to MFL; the one elsewhere doesn't
+    const toMfl = first.requests.filter((request) => new URL(request.url).hostname.endsWith("myfantasyleague.com"));
+    assert.ok(toMfl.some((request) => request.url.endsWith("icon0001.png")));
+    assert.ok(first.summary.endsWith(`\n${toMfl.length} requests to MFL.\n`), first.summary);
 
     // the next day, with the still published: nothing to do
     const still = readFileSync(join(first.dataDir, "data", "icons", "0001.webp"));
