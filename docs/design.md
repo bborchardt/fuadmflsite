@@ -120,8 +120,9 @@ Why the league site and the daily job work the way they do. MFL's own behavior i
   Nothing offers it unasked: Chrome's own install bar is held back, so a page in the browser looks as
   it did. The team sheet (the team badge) has the way to it: Install app opens Chrome's install
   dialog while Chrome offers one (not once the app is installed, nor inside it), and in an iPhone's
-  Safari, which gives a page no way to start Add to Home Screen nor says whether the app is there,
-  Install app shows the step, in Safari's words (`wireInstall`). Chrome's menu installs too.
+  browser, which gives a page no way to start Add to Home Screen nor says whether the app is there,
+  Install app shows the steps, in Safari's words (`wireInstall`; a Mac's Safari, which has no touch,
+  gets none). Chrome's menu installs too.
   On Android, Chrome makes the app a WebAPK from the blob manifest, which Play installs (Android 16,
   Chrome 133); a phone with no Google account gets a shortcut that still opens full screen. Either
   shares Chrome's login and storage, so it opens the version chosen in Chrome, and logging out and in

@@ -82,15 +82,15 @@ let installOffer = null;
 const installChanged = new Set();
 
 // The team sheet's way to the app (ui/frame.js): Install app opens Chrome's own install dialog, while
-// Chrome offers it; on an iPhone's Safari, which gives a page no way to start Add to Home Screen nor
-// says whether the app is there, it shows the step, in Safari's words. Nothing inside the app, nor in
-// another browser.
+// Chrome offers it; in an iPhone's browser, which gives a page no way to start Add to Home Screen nor
+// says whether the app is there, it shows the steps, in Safari's words. Nothing inside the app, nor on
+// a computer without Chrome's offer.
 export function installMarkup() {
     return `
         <div class="fuad-install" hidden>
             <button type="button" class="fuad-button fuad-button-quiet" aria-expanded="false">Install app</button>
             <ol class="fuad-install-steps" hidden>
-                <li>Tap Share ${SHARE_ICON} in Safari. If you don’t see it, it’s in the ••• menu.</li>
+                <li>Tap Share ${SHARE_ICON}. If you don’t see it, it’s in the ••• menu.</li>
                 <li>Tap <strong>Add to Home Screen</strong>, then <strong>Add</strong>.</li>
             </ol>
         </div>`;
@@ -104,8 +104,10 @@ export function wireInstall(block, browser = globalThis) {
     }
     const button = block.querySelector("button");
     const step = block.querySelector("ol");
-    // only iOS has navigator.standalone: false in the browser, true in the app
-    if (browser.navigator && browser.navigator.standalone === false) {
+    // navigator.standalone is false in an iPhone's browser and true in its app, but a Mac's Safari has
+    // it too (false), and adds to the Dock instead: touch tells them apart, as an iPad says it's a Mac
+    const nav = browser.navigator;
+    if (nav && nav.standalone === false && nav.maxTouchPoints > 0) {
         block.hidden = false;
         button.addEventListener("click", () => {
             step.hidden = !step.hidden;
@@ -124,6 +126,9 @@ export function wireInstall(block, browser = globalThis) {
         if (!offer) {
             return;
         }
+        // gone before the dialog opens, so a second tap can't prompt the same offer again
+        installOffer = null;
+        installChanged.forEach((run) => run());
         try {
             await offer.prompt();
             // Chrome offers an event once: a declined one comes again on a later page
@@ -131,10 +136,6 @@ export function wireInstall(block, browser = globalThis) {
         } catch (error) {
             console.warn("[fuad] couldn't offer to install the app:", error);
         }
-        if (installOffer === offer) {
-            installOffer = null;
-        }
-        installChanged.forEach((run) => run());
     });
 }
 

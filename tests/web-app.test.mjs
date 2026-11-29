@@ -310,10 +310,13 @@ test("Chrome's install offer: Install app opens its dialog, and goes once Chrome
     browser.listeners.beforeinstallprompt(offer("dismissed"));
     assert.equal(block.hidden, false);
     assert.equal(button.textContent, "Install app");
+    // an offer is good once: it goes as the dialog opens, so a second tap doesn't prompt it again, and
+    // declined, the entry stays gone until Chrome offers again
+    button.click();
+    assert.equal(block.hidden, true);
     button.click();
     await new Promise((resolve) => setTimeout(resolve));
     assert.equal(prompted, 1);
-    // an offer is good once: declined, the entry goes until Chrome offers again
     assert.equal(block.hidden, true);
     browser.listeners.beforeinstallprompt(offer("accepted"));
     assert.equal(block.hidden, false);
@@ -321,22 +324,24 @@ test("Chrome's install offer: Install app opens its dialog, and goes once Chrome
     assert.equal(block.hidden, true);
 });
 
-test("an iPhone's Safari shows the step, as Safari can't start it; nothing in the app or another browser", () => {
-    const safari = installBlock({standalone: false});
+test("an iPhone's browser shows the steps, as it can't start them; nothing in its app, on a Mac, or elsewhere", () => {
+    const safari = installBlock({standalone: false, maxTouchPoints: 5});
     assert.equal(safari.block.hidden, false);
     assert.equal(safari.button.textContent, "Install app");
     assert.equal(safari.step.hidden, true);
     safari.button.click();
     assert.equal(safari.step.hidden, false);
     assert.equal(safari.button.getAttribute("aria-expanded"), "true");
-    assert.deepEqual([...safari.step.children].map((step) => step.textContent.replace(/\s+/g, " ").trim()), ["Tap Share in Safari. If you don’t see it, it’s in the ••• menu.", "Tap Add to Home Screen, then Add."]);
+    assert.deepEqual([...safari.step.children].map((step) => step.textContent.replace(/\s+/g, " ").replace(/ ([.,])/g, "$1").trim()), ["Tap Share. If you don’t see it, it’s in the ••• menu.", "Tap Add to Home Screen, then Add."]);
     safari.button.click();
     assert.equal(safari.step.hidden, true);
     // Chrome's offer doesn't come on an iPhone; if one did, the step still shows
     safari.browser.listeners.beforeinstallprompt({preventDefault() {}});
     assert.equal(safari.button.getAttribute("aria-expanded"), "false");
 
-    assert.equal(installBlock({standalone: true}).block.hidden, true);
-    // Firefox, or desktop Safari: no offer, no step
+    assert.equal(installBlock({standalone: true, maxTouchPoints: 5}).block.hidden, true);
+    // a Mac's Safari has navigator.standalone too, but no touch, and adds to the Dock
+    assert.equal(installBlock({standalone: false, maxTouchPoints: 0}).block.hidden, true);
+    // Firefox: no offer, no step
     assert.equal(installBlock({userAgent: "Mozilla/5.0 Firefox/140.0"}).block.hidden, true);
 });
