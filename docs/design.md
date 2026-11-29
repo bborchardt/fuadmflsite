@@ -667,7 +667,8 @@ check are in each feature's `ui/*-model.js` (Moves' in `add-model.js`, `drop-mod
   isn't caught as a void.
 - While an add's hour is open, each Main tab view reads the message board once.
 - To stay within MFL's limits, v2 keeps what it reads in the browser, shared by every page
-  (`ui/page-fetch.js`): the NFL schedule, the league's settings and the calendar for a day; last
+  (`ui/page-fetch.js`): the NFL schedule, the league's settings, its season's matchups and the
+  calendar for a day; last
   week's injury report for a day, today's for 5 minutes on a game day and an hour otherwise; the
   week's results for an hour; rosters, adjustments, transactions, free agents, pending bids and
   trades, and the message board for 2 minutes, which a move made in v2 clears; MFL's League History
