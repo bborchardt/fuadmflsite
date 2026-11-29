@@ -11,16 +11,24 @@ const TABS = {Main: 0, Standings: 1, Transactions: 2, Contracts: 3, Calendar: 4,
 export const REBUILT = ["Home", "League/Scores", "League/Standings", "League/Power", "League/Winners", "Rosters/My team", "Rosters/Teams", "Rosters/Players", "Rosters/Draft"];
 
 // Lineup on the home page too, while it's tried out in one browser: `?fuadInPage=on` on any page turns
-// it on there, `off` back off. Only for a member's own lineup; the commissioner's view stays MFL's.
+// it on there, `off` back off, and comes out of the address once read (else a view's link, which
+// changes only the #, would load the page again). Only for a member's own lineup; the commissioner's
+// view stays MFL's.
 const IN_PAGE_KEY = "fuad.inPage";
 
 export function inPageStored(browser = globalThis) {
     try {
-        const asked = new URLSearchParams(browser.location.search).get("fuadInPage");
+        const params = new URLSearchParams(browser.location.search);
+        const asked = params.get("fuadInPage");
         if (asked === "on") {
             browser.localStorage.setItem(IN_PAGE_KEY, "lineup");
         } else if (asked === "off") {
             browser.localStorage.removeItem(IN_PAGE_KEY);
+        }
+        if (asked !== null && browser.history && browser.history.replaceState) {
+            params.delete("fuadInPage");
+            const search = params.toString();
+            browser.history.replaceState(browser.history.state, "", `${browser.location.pathname}${search ? `?${search}` : ""}${browser.location.hash}`);
         }
         return browser.localStorage.getItem(IN_PAGE_KEY);
     } catch (error) {
