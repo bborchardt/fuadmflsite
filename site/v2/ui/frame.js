@@ -193,9 +193,13 @@ export function drawFrame({context, watchBack = () => {}}) {
         document.documentElement.classList.toggle("fuad-home-on", page.path === "home" && current === "Home");
         document.documentElement.classList.toggle("fuad-league-on", page.path === "home" && Boolean(page.hash) && current === "League");
         document.documentElement.classList.toggle("fuad-rosters-on", page.path === "home" && Boolean(page.hash) && current === "Rosters" && !gated);
-        // Lineup's own page sets its class itself (routes.js)
+        // Lineup's, Drop's and IR's own pages set their class themselves (routes.js)
         if (page.path === "home") {
-            document.documentElement.classList.toggle("fuad-lineup-on", Boolean(page.hash) && current === "Lineup" && !gated);
+            const shown = Boolean(page.hash) && !gated;
+            const view = here && here.view && here.view.name;
+            document.documentElement.classList.toggle("fuad-lineup-on", shown && current === "Lineup");
+            document.documentElement.classList.toggle("fuad-drop-on", shown && current === "Moves" && view === "Drop");
+            document.documentElement.classList.toggle("fuad-ir-on", shown && current === "Moves" && view === "IR");
         }
         loginPage(gated, `${base}/login?L=${encodeURIComponent(leagueId)}`);
         const sectionLinks = all.map((section) => `<a href="${esc(section.href)}"${section.name === current ? ' aria-current="page"' : ""}>${icon(section.name)}<span>${esc(section.name)}</span></a>`).join("");
@@ -224,6 +228,14 @@ export function drawFrame({context, watchBack = () => {}}) {
             const section = all[[...link.parentElement.children].indexOf(link)];
             if (section) {
                 sectionTapped(section.name);
+            }
+        }
+        // a view's, as a screen that writes on the home page (here.js) is
+        if (link && link.parentElement.classList.contains("fuad-views") && !event.defaultPrevented) {
+            const here = locate(all, pageOf(window.location), franchiseId);
+            const view = here && here.section.views && here.section.views.find((each) => each.href === link.href);
+            if (view) {
+                sectionTapped(`${here.section.name}/${view.name}`);
             }
         }
         if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !leavesPage(link.href)) {

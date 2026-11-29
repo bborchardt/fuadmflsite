@@ -278,7 +278,12 @@ export function mflFallback(body, standAside) {
 // A screen's load failed, MFL's wait (HTTP 429) included: a move is never held up by v2, so it falls
 // back to MFL's page, logged as an error so the header's devices form counts it, and a failure that
 // happens is a design issue to fix (docs/design.md: Outside change)
+// On the home page (no `body`, as MFL's page isn't under it) `standAside` goes to MFL's page.
 export function loadFailed(screen, error, body, standAside) {
     console.error(`[fuad] ${screen} couldn't load, so MFL's page was shown:`, error);
+    if (!body) {
+        standAside();
+        return;
+    }
     mflFallback(body, standAside);
 }

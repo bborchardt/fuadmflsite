@@ -198,9 +198,33 @@ test("a view that couldn't load offers MFL's page it replaces as Basic view, whi
     assert.match(source, /!link\.hasAttribute\("data-fuad-basic"\) && ownHref\(/);
 });
 
-test("a member's Lineup is drawn on the home page; the commissioner's and a logged-out one stay MFL's", async () => {
+test("a member's Lineup, Drop and IR are drawn on the home page; the commissioner's and a logged-out one stay MFL's", async () => {
     const {rebuiltFor} = await import("../site/v2/ui/nav.js");
-    assert.ok(rebuiltFor("0001").includes("Lineup"));
-    assert.ok(!rebuiltFor("0000").includes("Lineup"));
-    assert.ok(!rebuiltFor(null).includes("Lineup"));
+    for (const name of ["Lineup", "Moves/Drop", "Moves/IR"]) {
+        assert.ok(rebuiltFor("0001").includes(name), name);
+        assert.ok(!rebuiltFor("0000").includes(name), name);
+        assert.ok(!rebuiltFor(null).includes(name), name);
+    }
+});
+
+test("a player asked for is read from MFL's page's # or a home page view's, by its own screen only, then taken out, the view kept", async () => {
+    const {askedPlayer, playerHref} = await import("../site/v2/ui/nav.js");
+    assert.equal(playerHref("https://x/2026/home/50965#moves-drop", "14783"), "https://x/2026/home/50965#moves-drop/player-14783");
+    assert.equal(playerHref("https://x/2026/options?L=50965&O=257", "14783"), "https://x/2026/options?L=50965&O=257#player-14783");
+    const browser = (hash) => {
+        const replaced = [];
+        return {replaced, location: {pathname: "/2026/home/50965", search: "", hash},
+            history: {state: {fuadKept: {}}, replaceState: (state, title, url) => replaced.push([state, url])}};
+    };
+    const home = browser("#moves-drop/player-14783");
+    assert.equal(askedPlayer("moves-ir", home), null);
+    assert.equal(askedPlayer("moves-drop", home), "14783");
+    assert.deepEqual(home.replaced, [[{fuadKept: {}}, "/2026/home/50965#moves-drop"]]);
+    const own = browser("#player-14783");
+    assert.equal(askedPlayer("moves-drop", own), null);
+    assert.equal(askedPlayer(null, own), "14783");
+    assert.deepEqual(own.replaced, [[null, "/2026/home/50965"]]);
+    const none = browser("#moves-drop");
+    assert.equal(askedPlayer("moves-drop", none), null);
+    assert.deepEqual(none.replaced, []);
 });

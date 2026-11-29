@@ -5,7 +5,7 @@ export function relayoutWhenTurned(root, selector) {
     let width = window.innerWidth;
     let shown = root.isConnected;
     window.addEventListener("resize", function relayout() {
-        // a view drawn again in a new element (Lineup on the home page) leaves this one for good; one
+        // a view drawn again in a new element (a screen that writes, on the home page) leaves this one for good; one
         // not yet in the page will be
         if (!root.isConnected) {
             if (shown) {

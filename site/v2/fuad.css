@@ -3632,8 +3632,8 @@ body #fuad-home select {
 /* on the home page (ui/lineup.js drawLineupHere) it stays under the other views */
 html:not(.fuad-lineup-on) #fuad-lineup { display: none; }
 
-/* the last drawing while MFL's page is read afresh (drawLineupHere): seen, not acted on */
-#fuad-lineup.fuad-lineup-locked { opacity: 0.55; pointer-events: none; }
+/* the last drawing while MFL's page is read afresh (ui/here.js): seen, not acted on */
+.fuad-here-locked { opacity: 0.55; pointer-events: none; }
 
 #fuad-lineup {
     display: flex;
@@ -5463,6 +5463,8 @@ body .fuad-setup-save button.fuad-saving { opacity: 0.6; pointer-events: none; }
 /* ---- Moves › Drop: MFL's Drop Players page with v2's roster over it ---- */
 
 .fuad-drop-on body .pagebody > :not(#fuad-drop) { display: none !important; }
+/* on the home page (ui/drop.js drawDropHere) it stays under the other views */
+html:not(.fuad-drop-on) #fuad-drop { display: none; }
 
 #fuad-drop {
     display: flex;
@@ -5661,6 +5663,8 @@ body .fuad-setup-save button.fuad-saving { opacity: 0.6; pointer-events: none; }
 /* ---- Moves › IR: MFL's Injured Reserve page with v2's lists over it ---- */
 
 .fuad-ir-on body .pagebody > :not(#fuad-ir) { display: none !important; }
+/* on the home page (ui/ir.js drawIRHere) it stays under the other views */
+html:not(.fuad-ir-on) #fuad-ir { display: none; }
 
 #fuad-ir {
     display: flex;
