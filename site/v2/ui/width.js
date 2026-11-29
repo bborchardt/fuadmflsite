@@ -150,6 +150,7 @@ export function wireWidth(group, context) {
         show(on);
         input.disabled = true;
         status.classList.remove("fuad-looks-failed");
+        status.setAttribute("role", "status");
         status.textContent = "Saving…";
         const keep = () => doc.querySelectorAll('form[name="customize"] input[name^="USE_FULL_WIDTH"]').forEach((radio) => {
             radio.checked = radio.value === (on ? "Yes" : "No");
@@ -167,6 +168,7 @@ export function wireWidth(group, context) {
             console.warn("[fuad] couldn't save Full width:", error);
             show(!on);
             status.classList.add("fuad-looks-failed");
+            status.setAttribute("role", "alert");
             status.textContent = error.status === 429 ? "Server is busy. Try again in a few seconds."
                 : error.noForm ? "Couldn’t open the display settings. Reload and try again." : "Couldn’t save Full width. Try again.";
         } finally {

@@ -1,6 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {overCapMessage, overRosterMessage, recentMoves, tradeOverRoster} from "../jobs/over-cap.mjs";
+import {overCapMessage, overRosterMessage, recentMoves, tradeOverRoster as tradeOver} from "../jobs/over-cap.mjs";
+import {transactionSides} from "../site/v2/lib/mfl.js";
 
 // 2026-10-03 16:00 UTC, noon in New York
 const DAY = Date.UTC(2026, 9, 3, 16) / 1000;
@@ -9,7 +10,8 @@ const players = new Map([
     ["1", {fullName: "Ollie Gordon"}], ["2", {fullName: "Joe Mixon"}], ["3", {fullName: "Tez Johnson"}]
 ]);
 const franchises = new Map([["0001", {teamName: "Alpha"}], ["0002", {teamName: "Beta "}]]);
-const moves = (transactions, franchiseId) => recentMoves(transactions, franchiseId, {players, franchises, since: DAY - 86400, timeZone: "America/Chicago"});
+const moves = (transactions, franchiseId) => recentMoves(transactions, franchiseId, {players, franchises, since: DAY - 86400, timeZone: "America/Chicago", sidesOf: transactionSides});
+const tradeOverRoster = (transactions, franchiseId, since) => tradeOver(transactions, franchiseId, since, transactionSides);
 
 test("moves are described newest first, in words", () => {
     const transactions = [
@@ -75,4 +77,20 @@ test("over 30: a trade that did it is named with the bylaws' deadline, any other
         + "Drop penalties held until it's back to 30: Ollie Gordon (2yrs@10, 10/03).");
     assert.equal(overRosterMessage({text, max: 30, graceHours: 12, timeZone: "America/Chicago", moves: [], held: ["Ollie Gordon (2yrs@10, 10/03)"], trade: null}),
         `${text} Moves in the last 7 days: none. Drop penalties held so the move can be reversed: Ollie Gordon (2yrs@10, 10/03).`);
+});
+
+test("a transaction's sides as MFL writes each kind, its none (0000) left out", () => {
+    const sides = (transaction) => {
+        const {added, dropped, bid, activated, deactivated, gave} = transactionSides(transaction);
+        return {added, dropped, bid, activated, deactivated, gave: [gave.franchise1, gave.franchise2]};
+    };
+    const empty = {added: [], dropped: [], bid: null, activated: [], deactivated: [], gave: [[], []]};
+    assert.deepEqual(sides({type: "FREE_AGENT", transaction: "1,|2,3,"}), {...empty, added: ["1"], dropped: ["2", "3"]});
+    assert.deepEqual(sides({type: "LOAD_ROSTERS", transaction: "1,2,|"}), {...empty, added: ["1", "2"]});
+    assert.deepEqual(sides({type: "BBID_WAIVER", transaction: "1,|4.50|0000,"}), {...empty, added: ["1"], bid: "4.50"});
+    assert.deepEqual(sides({type: "WAIVER", added: "1,", dropped: "2,"}), {...empty, added: ["1"], dropped: ["2"]});
+    assert.deepEqual(sides({type: "IR", activated: "1,", deactivated: "2,"}), {...empty, activated: ["1"], deactivated: ["2"]});
+    assert.deepEqual(sides({type: "TRADE", franchise1_gave_up: "1,FP_0001_2027_1,", franchise2_gave_up: "2,"}), {...empty, gave: [["1", "FP_0001_2027_1"], ["2"]]});
+    assert.deepEqual(sides({type: "AUTO_PROCESS_WAIVERS"}), empty);
+    assert.deepEqual(sides({type: "FREE_AGENT", transaction: null}), empty);
 });

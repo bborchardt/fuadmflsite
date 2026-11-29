@@ -1,6 +1,6 @@
 // What Home shows, from MFL's exports, with no DOM or fetching so it can be tested on saved ones.
 
-import {asArray, nflCode, numberOf} from "../lib/mfl.js";
+import {asArray, nflCode, numberOf, transactionSides} from "../lib/mfl.js";
 import {projectBids} from "../lib/bids.js";
 import {onNflIR, ruleViolations, titleKind} from "../lib/violations.js";
 import {overOnlyByRookies} from "../lib/league.js";
@@ -304,7 +304,6 @@ export function leagueAlerts(league, franchiseId, {now, cutDown = null} = {}) {
         });
 }
 
-const ids = (list) => String(list || "").split(",").filter((id) => id && id !== "0000");
 export const ORDINAL = ["", "1st", "2nd", "3rd", "4th", "5th"];
 
 // A move's line as parts: plain `{text}`, a player's name `{text, player}` (his id), a team's
@@ -354,27 +353,24 @@ export function recentMoves(transactions, {players, franchises, limit = RECENT_M
                 continue;
             }
             parts = [plain("—")];
-        } else if (transaction.type === "FREE_AGENT" || transaction.type === "WAIVER") {
-            const [added, dropped] = transaction.type === "WAIVER"
-                ? [ids(transaction.added), ids(transaction.dropped)]
-                : String(transaction.transaction || "").split("|").map(ids);
-            kind = added.length ? "Add" : "Drop";
-            parts = joined([clause("added ", added), clause("dropped ", dropped)].filter(Boolean), ", ");
-        } else if (transaction.type === "BBID_WAIVER") {
-            const [added, bid, dropped] = String(transaction.transaction || "").split("|");
-            kind = "Bid";
-            parts = joined([[plain("won "), ...named(ids(added).slice(0, 1)), plain(` for $${Number(bid) || 0}`)], clause("dropped ", ids(dropped).slice(0, 1))].filter(Boolean), ", ");
-            // the run is MFL's processed waivers period, the transaction's time (docs/mfl.md)
-            extra = Number.isFinite(at) ? {bid: {period: at, player: ids(added)[0] || "", team: transaction.franchise}} : {};
-        } else if (transaction.type === "IR") {
-            const off = ids(transaction.activated);
-            const on = ids(transaction.deactivated);
-            kind = "IR";
-            parts = joined([clause("moved ", on, " to IR"), clause("moved ", off, " off IR")].filter(Boolean), ", ");
-        } else if (transaction.type === "TRADE") {
-            kind = "Trade";
-            parts = [plain("traded "), ...named(ids(transaction.franchise1_gave_up)), plain(" to "), {text: teamName(transaction.franchise2), team: transaction.franchise2},
-                plain(" for "), ...named(ids(transaction.franchise2_gave_up))];
+        } else {
+            const sides = transactionSides(transaction);
+            if (transaction.type === "FREE_AGENT" || transaction.type === "WAIVER") {
+                kind = sides.added.length ? "Add" : "Drop";
+                parts = joined([clause("added ", sides.added), clause("dropped ", sides.dropped)].filter(Boolean), ", ");
+            } else if (transaction.type === "BBID_WAIVER") {
+                kind = "Bid";
+                parts = joined([[plain("won "), ...named(sides.added.slice(0, 1)), plain(` for $${Number(sides.bid) || 0}`)], clause("dropped ", sides.dropped.slice(0, 1))].filter(Boolean), ", ");
+                // the run is MFL's processed waivers period, the transaction's time (docs/mfl.md)
+                extra = Number.isFinite(at) ? {bid: {period: at, player: sides.added[0] || "", team: transaction.franchise}} : {};
+            } else if (transaction.type === "IR") {
+                kind = "IR";
+                parts = joined([clause("moved ", sides.deactivated, " to IR"), clause("moved ", sides.activated, " off IR")].filter(Boolean), ", ");
+            } else if (transaction.type === "TRADE") {
+                kind = "Trade";
+                parts = [plain("traded "), ...named(sides.gave.franchise1), plain(" to "), {text: teamName(transaction.franchise2), team: transaction.franchise2},
+                    plain(" for "), ...named(sides.gave.franchise2)];
+            }
         }
         const what = textOf(parts);
         if ((kind || what === "—") && what) {

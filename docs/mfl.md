@@ -120,8 +120,9 @@ MFL documents little of this.
 - **API imports:** `blindBidWaiverRequest` takes `PICKS` (`ADD_BID_DROP`, …) and `ROUND` but no
   comment; `messageBoard` lets an owner post (`THREAD` + `BODY`, or `SUBJECT` + `BODY`), posted to
   `/<season>/import?TYPE=messageBoard&L=<league>` from the logged-in page, which answers
-  `<status>OK</status>` or `<error>`, and a post's line breaks are lost, so v2 links to MFL's own
-  post pages instead; `salaries` needs the commissioner's cookie.
+  `<status>OK</status>` or `<error>`, and a post's line breaks are lost. v2 posts through it only
+  what reads the same without them (Home's lengths form and Add's length line, `ui/lengths-form.js`),
+  and links to MFL's own post pages for any other post; `salaries` needs the commissioner's cookie.
 - **Loading results (the clone, 3 Nov 2026):** Load/Unload Rosters (`csetup?C=LOADROST&FRANCHISE=…`)
   posts to `/<year>/load_rosters` with `L`, `FRANCHISE_ID`, `C=LOADROST` and a `ROSTER` field per
   player: the team's whole roster, anyone left out unloaded. It loads a locked player, keeps the

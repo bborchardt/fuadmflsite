@@ -283,6 +283,7 @@ try {
     const logChanged = !dryRun && run.updateChoreLog(dataDir, now);
     setOutput("changed", snapshotWritten || iconsChanged || backupsChanged || logChanged ? "true" : "false");
     setOutput("publish", publish ? "true" : "false");
-    run.writeSummary({file: process.env.GITHUB_STEP_SUMMARY, dryRun,
+    log(`Sent MFL ${session.requestsSent()} requests.`);
+    run.writeSummary({file: process.env.GITHUB_STEP_SUMMARY, dryRun, requests: session.requestsSent(),
         switches: `Chore switches: ${SWITCHES.map((name) => `${name} ${switchState(name)}`).join(", ")}${dryRun ? "; a dry run writes nothing, whatever they say" : ""}.`});
 }

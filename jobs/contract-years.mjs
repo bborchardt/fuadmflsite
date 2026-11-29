@@ -65,7 +65,7 @@ export async function run(ctx, {built, rosters, transactions, playerNames, cutDo
         adds, pending, posts, bidRequests, teams: teamPlayers({rosters, players: playerNames}), contractDeadline
     });
     for (const flag of flags) {
-        needsAttention(`Contract years: ${flag}. Left for the commissioner.`);
+        needsAttention(`Contract years: ${flag}. Set the years on MFL's Edit Player Salaries and Contracts page.`);
     }
     const describe = (contract) => {
         const name = displayName(contract.name);

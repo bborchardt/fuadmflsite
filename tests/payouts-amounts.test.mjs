@@ -5,7 +5,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import settings from "../site/v2/lib/settings.js";
+import {DOLLAR_PAYOUTS, withSettings} from "./fixtures/settings.mjs";
 import {allPlayPrizes, allPlayRecords, divisionWinners, missingPayouts, unpaidPlaces} from "../site/v2/lib/payouts.js";
 import {placesWithoutSeeds} from "../site/v2/lib/rounds.js";
 import {standings, winnings, winningsLine} from "../site/v2/ui/league-model.js";
@@ -19,17 +19,7 @@ const brief = (records) => records.map((record) => `${record.franchise} ${record
 const entry = (franchise, description, amount = 0) => ({franchise_id: franchise, description, amount: String(amount)});
 
 // the friend's payouts, for the time of a test
-function asFriends(run) {
-    const before = {payouts: settings.payouts, tiesBy: settings.playoffs.allPlayTiesBy};
-    settings.payouts = {weeklyHighScore: 20, allPlayTop: [150, 100, 50], placeAmounts: [250, 200, 150, 100, 60, 60], divisionWinner: 100};
-    settings.playoffs.allPlayTiesBy = "points";
-    try {
-        run();
-    } finally {
-        settings.payouts = before.payouts;
-        settings.playoffs.allPlayTiesBy = before.tiesBy;
-    }
-}
+const asFriends = (run) => withSettings(DOLLAR_PAYOUTS, run);
 
 test("dollar payouts: the all-play prizes, each division's winner and the places, with no pot", () => asFriends(() => {
     const {records, problem} = missingPayouts({...season, accounting: {entry: []}, finalWeek: 17});

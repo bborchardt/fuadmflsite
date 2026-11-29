@@ -33,9 +33,13 @@ export function mflSession({lib, host, leagueId, userAgent, log, fetchImpl = (ur
     let leagues = [];
     let commishHeaders = null;
     let nextRequestAt = 0;
+    // every request sent to MFL, each asked again and each hop of a redirect: the job's load on MFL
+    // (REVIEW.md: Performance), in the run's summary
+    let sent = 0;
 
     // spaced even when several start at once: MFL throttles bursts with HTTP 429
     async function spaced(url, init) {
+        sent++;
         const wait = nextRequestAt - clock();
         nextRequestAt = Math.max(clock(), nextRequestAt) + spacing;
         if (wait > 0) {
@@ -185,5 +189,5 @@ export function mflSession({lib, host, leagueId, userAgent, log, fetchImpl = (ur
     // the login's entry for the league (its franchise_id), or undefined when it isn't in it
     const leagueEntry = () => leagues.find(isThisLeague);
 
-    return {headers, fetch: spaced, ask, page, login, asCommissioner, leagueEntry};
+    return {headers, fetch: spaced, ask, page, login, asCommissioner, leagueEntry, requestsSent: () => sent};
 }

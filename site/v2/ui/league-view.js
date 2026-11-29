@@ -3,7 +3,7 @@
 
 import {esc} from "./html.js";
 import {figure, oneLineTimes, clock, dayText} from "./format.js";
-import {WEEKLY_PRIZE, gameText, ledger, pairLines, powerFacts, recordText, winningsLine} from "./league-model.js";
+import {gameText, ledger, pairLines, powerFacts, payoutSettings, recordText, winningsLine} from "./league-model.js";
 import {withIcon} from "./team-pictures.js";
 
 // "R. Stevenson" on phones, the full name on desktop
@@ -357,7 +357,7 @@ export function winnersMarkup(result, {viewer, final, teamHref}) {
         ${prize.team ? `<span class="fuad-prize-team"><a href="${esc(teamHref(prize.team))}">${esc(names.get(prize.team) || "")}</a></span>` : ""}
     </div>`).join("")}</div>`;
     // a result saved before the weekly prize was in it
-    const weeklyPrize = result.weeklyPrize || WEEKLY_PRIZE;
+    const weeklyPrize = result.weeklyPrize || payoutSettings().weekly;
     const pot = `<dl class="fuad-pot">
         <div class="fuad-pot-line"><dt>Pot</dt><dd${result.pot === null ? ' class="fuad-muted"' : ""}>${result.pot === null ? `Not in MFL’s accounting${final ? "" : " yet"}` : esc(ledger(result.pot))}</dd></div>
         ${result.potEntries.map((entry) => `<div class="fuad-pot-entry"><dt>${esc(entry.description)}</dt><dd>${esc(ledger(entry.amount))}</dd></div>`).join("")}

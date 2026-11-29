@@ -4,7 +4,7 @@
 
 import {asArray, mflProgram, numberOf} from "../lib/mfl.js";
 import {figure} from "./format.js";
-import {text} from "./player-page.js";
+import {text} from "./html.js";
 import {GAME_SECONDS, SIMULATIONS, advanceChances, scoreStats, statLine, winProbability} from "./live-scoring.js";
 import {
     allPlayPayout, allPlayPrizes,
@@ -15,7 +15,7 @@ import {lineupPositions, seasonWeeks} from "../lib/rules.js";
 import {pairedIn, roundOf, roundPlaces, weekScores} from "../lib/rounds.js";
 
 export {
-    WEEKLY_PRIZE, allPlayRecords, bracketCount, placeBrackets, playoffPlaces, recordText, weeklyWinners
+    allPlayRecords, bracketCount, payoutSettings, placeBrackets, playoffPlaces, recordText, weeklyWinners
 } from "../lib/payouts.js";
 
 export const PLAYOFF_TEAMS = settings.playoffs.teams;

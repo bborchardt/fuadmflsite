@@ -3,7 +3,7 @@
 // returns null and the popup leaves the player to MFL's own.
 
 import {displayName} from "../lib/mfl.js";
-import {clean} from "./html.js";
+import {clean, text} from "./html.js";
 import {whenText} from "./format.js";
 import {mflTime} from "../lib/zone.js";
 
@@ -21,23 +21,6 @@ export const NFL_TEAMS = {
 
 // MFL's one-letter marks in the weekly status column
 const MARKS = {O: "Out", D: "Doubtful", Q: "Questionable", IR: "IR", S: "Suspended"};
-
-const ENTITIES = {amp: "&", lt: "<", gt: ">", quot: "\"", apos: "'", nbsp: " ", rsquo: "’", lsquo: "‘", ldquo: "“", rdquo: "”", mdash: "—", ndash: "–"};
-
-export function text(markup) {
-    return String(markup || "")
-        .replace(/<br\s*\/?>/gi, " ")
-        .replace(/<[^>]*>/g, "")
-        .replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (whole, code) => {
-            if (code[0] === "#") {
-                const number = code[1].toLowerCase() === "x" ? parseInt(code.slice(2), 16) : parseInt(code.slice(1), 10);
-                return Number.isFinite(number) ? String.fromCodePoint(number) : whole;
-            }
-            return code.toLowerCase() in ENTITIES ? ENTITIES[code.toLowerCase()] : whole;
-        })
-        .replace(/\s+/g, " ")
-        .trim();
-}
 
 // the table whose class or id contains `marker`, up to its end
 function table(html, marker) {

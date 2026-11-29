@@ -28,8 +28,16 @@ export function iconSources(league, asArray) {
     return sources;
 }
 
+// the formats an owner's picture is made into a still from: what browsers show as a team icon. Others
+// (SVG, HEIF, TIFF…) would take bytes from anywhere through sharp's less used decoders.
+export const ICON_FORMATS = new Set(["jpeg", "png", "gif", "webp"]);
+
 // the picture's first frame, centred and cropped square, as WebP (iOS 14 shows it)
 export async function stillIcon(bytes) {
+    const {format} = await sharp(bytes, {limitInputPixels: MAX_INPUT_PIXELS}).metadata();
+    if (!ICON_FORMATS.has(format)) {
+        throw new Error(`the picture is ${format || "not one sharp knows"}, which the job doesn't make a still of`);
+    }
     return sharp(bytes, {pages: 1, limitInputPixels: MAX_INPUT_PIXELS})
         .rotate()
         .resize(ICON_PIXELS, ICON_PIXELS, {fit: "cover", position: "centre"})

@@ -36,9 +36,12 @@ setting:
 
 ## Forking
 
-To run the site from your own repository, change the header's `BASE` to your Pages address, replace
-FUAD's entry in `settings.json` with your league's, and set the job's repository variables. You can
-still test on someone else's copy: paste their `BASE` and a settings line into a test league's header.
+To run the site from your own repository, change the header's `BASE` to your Pages address, add your
+league's entry to `settings.json` beside FUAD's, and set the job's repository variables. Keep FUAD's
+entry: the tests run as FUAD (48571, `npm test`) against pages saved from its league, and fail without
+it. A listed league's entry is checked as a test league's line is, so a misspelt key or a value out of
+range fails `tests/settings.test.mjs` rather than taking the default. You can still test on someone
+else's copy: paste their `BASE` and a settings line into a test league's header.
 
 ## The league
 

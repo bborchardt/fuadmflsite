@@ -500,8 +500,10 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
 
 ## League rules the code relies on
 
-They're in `lib/rules.js` and `lib/violations.js`, with the league's numbers in `settings.json`
-(docs/settings.md); the numbers below are this league's. A rule change means a new version.
+The rules the daily job shares are in `lib/rules.js` and `lib/violations.js`; those only the screens
+check are in each feature's `ui/*-model.js` (Moves' in `add-model.js`, `drop-model.js`,
+`trades-model.js` and `ir-model.js`, League's in `league-model.js`). The league's numbers are in
+`settings.json` (docs/settings.md); the numbers below are this league's. A rule change means a new version.
 
 - **Salary cap:** $300, counting adjustments and drop penalties not yet charged. Cap used counts
   this season's drafted rookies whose length is still due, though bylaw 4.6 counts them only once

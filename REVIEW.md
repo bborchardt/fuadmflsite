@@ -65,7 +65,9 @@ from AGENTS.md.
 ## Complexity budget
 - Defending against outside change at MFL (readers that return null, shape checks, saved pages,
   fallbacks) is accepted cost.
-- A settings mode for another league is welcome, with tests for each mode. It stays in lib/ where
+- A settings mode for another league is welcome, with tests for each mode, run under it through
+  `tests/fixtures/settings.mjs` (`withSettings` for what's read when called, `underSettings` for
+  what lib/ fixes on import). It stays in lib/ where
   it can, so ui/ reads computed results rather than branching on the mode.
 - The old-device minimum (ES2020, one bundled file) is a fixed constraint.
 - New runtime dependencies are rare (today jsdom and sharp).
@@ -101,8 +103,9 @@ from AGENTS.md.
   changes; screens, phases, speed and skins are run by hand.
 - TZ pinned, no network, no skipped tests.
 - The highest-risk code is the job's writes to MFL. Each condition that decides a write has a test
-  that fails without it, and each deadline or limit that decides one is tested at its edge. The
-  per-run caps are exempt: a slip there only makes the job refuse to write.
+  that fails without it, and each deadline or limit that decides one is tested on each side of it,
+  not necessarily at the exact second. The per-run caps are exempt: a slip there only makes the job
+  refuse to write.
 - Each outside service the job uses has a test for it being unreachable.
 
 ## Documentation
@@ -139,8 +142,11 @@ from AGENTS.md.
 - The morning check (jobs/mfl-check.mjs) loads the version's ui/ readers, so it catches an MFL
   change to a page or feed before a member meets it, judged by the same code members' browsers run.
   (design.md: Outside change)
-- A write to MFL is made once per run, never retried: a write that timed out may have landed, so
-  the next run re-reads MFL and does only what's still due. A failed write waits for that run.
+- An import to MFL is sent once per run, never retried: one that timed out may have landed, so the
+  next run re-reads MFL and does only what's still due. A failed import waits for that run. A
+  commissioner's form (Submit Lineup, Recalculate Standings) that MFL turns away is asked again
+  after a wait, as a form posted twice comes to the same (jobs/mfl-session.mjs `REFUSAL_WAITS_MS`);
+  a form whose repeat would do harm passes `waits: []`, as the import does.
 - The Moves fallback line keeps its own wording ("Error loading cap and roster data. Rule checks are
   disabled; …", Reload Page): a warning that the rule checks are off, louder on purpose than v2's
   routine failures. (site/v2/ui/moves.js: `FALLBACK_TEXT`; the commissioner's wording)

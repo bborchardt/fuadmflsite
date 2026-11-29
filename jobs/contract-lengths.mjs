@@ -52,13 +52,13 @@ export async function run(ctx, {built, rosters, playerNames, cutDown}, over, rfa
         const missing = team.due.filter((id) => !years.has(id));
         for (const post of unread) {
             const text = postText(post.body).replace(/\s+/g, " ").trim();
-            needsAttention(`Contract lengths: ${teamName(team.id)} posted lengths without the form, which the job doesn't read: "${text.length > 120 ? `${text.slice(0, 120)}…` : text}". Set them by hand, or ask them to use the form.`);
+            needsAttention(`Contract lengths: ${teamName(team.id)} posted lengths without the form, which the job doesn't read: "${text.length > 120 ? `${text.slice(0, 120)}…` : text}". Set them on MFL's Edit Player Salaries and Contracts page, or ask them to use the form.`);
         }
         const chosen = [...years].map(([id, count]) => ({playerId: id, years: count, source: "the form"}));
         if (built.started) {
             chosen.push(...missing.map((id) => ({playerId: id, years: DEFAULT_YEARS, source: "none by week 1: the default"})));
         } else if (pastCut && missing.length) {
-            needsAttention(`Contract lengths: ${teamName(team.id)} has ${missing.length} player(s) without a length since the cut-down date: ${missing.map(name).join(", ")}. Charge the late penalty by hand (bylaw 12.6).`);
+            needsAttention(`Contract lengths: ${teamName(team.id)} has ${missing.length} player(s) without a length since the cut-down date: ${missing.map(name).join(", ")}. Charge the late penalty on MFL's Edit Salary Adjustments page (bylaw 12.6).`);
         }
         if (chosen.length && over.has(team.id)) {
             choreLog(`Contract lengths: ${teamName(team.id)} held, since the team is over the cap or the roster limit. Left for the commissioner.`);

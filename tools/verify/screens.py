@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check that a change to v2 leaves its screens as they were, without asking MFL anything.
+"""Check that a change to v2 leaves its screens as they were, asking MFL only for its skin stylesheets.
 
     uv run --no-project --with playwright python tools/verify/screens.py compare [--base master] [--only add,trades] [--built]
     uv run --no-project --with playwright python tools/verify/screens.py check [--only add,trades] [--built]

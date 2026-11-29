@@ -11,10 +11,6 @@ import {recordText} from "../lib/payouts.js";
 
 export const SEASONS_SHOWN = 5;
 
-// a rostered player's years as every view writes them: "2 yrs", the commissioner's "RFA" (no salary
-// shown), or "length due" (draft day or an add's hour; lib/league.js markContracts)
-export const contractYears = (player) => (player.years > 0 ? yearsText(player.years) : player.lengthDue ? "length due" : "RFA");
-
 // `byes` is the `nflByeWeeks` export, `points` the `playerScores` export (W=YTD)
 export function byeWeeks(nflByeWeeks) {
     return new Map(asArray(nflByeWeeks && nflByeWeeks.team).map((team) => [team.id, team.bye_week]));

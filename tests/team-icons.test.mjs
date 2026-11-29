@@ -29,6 +29,9 @@ test("an icon's still: its first frame, cropped square, small", async () => {
     const [r, g] = await pixel(await stillIcon(wide));
     assert.ok(g > 200 && r < 60);
     await assert.rejects(stillIcon(Buffer.from("<html>not a picture</html>")));
+    // a picture in a format browsers don't show as an icon isn't made into a still
+    const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10" fill="red"/></svg>');
+    await assert.rejects(stillIcon(svg), /the picture is svg/);
 });
 
 test("the league export's icons: web addresses only", () => {

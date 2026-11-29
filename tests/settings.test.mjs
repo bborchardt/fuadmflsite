@@ -13,6 +13,7 @@ import {CONTRACT_WINDOW_HOURS, CONTRACT_WINDOW_TEXT as CONTRACT_WINDOW_TEXT_FUAD
 import {MAX_YEARS, yearMentions} from "../site/v2/lib/contract-years.js";
 import {isLengthLine, yearsIn} from "../site/v2/ui/add-model.js";
 import {LENGTHS} from "../site/v2/ui/moves-model.js";
+import {underSettings} from "./fixtures/settings.mjs";
 import {lineupPositions, seasonWeeks, withOthers} from "../site/v2/lib/rules.js";
 
 const file = JSON.parse(readFileSync(new URL("../site/v2/settings.json", import.meta.url), "utf8"));
@@ -37,6 +38,20 @@ const FUAD = {
     payouts: {weeklyHighScore: 15, allPlayPerGameOver500: 0.75, places: [0.55, 0.30, 0.15], divisionWinner: 0},
     renumberedFranchises: [{was: "0009", now: "0005", through: 2020}]
 };
+
+// a fork's entry, like FUAD's, is checked as a test league's line is: a misspelt key or a value out of
+// range fails here rather than quietly taking the default the job would then write by
+test("each listed league's entry in settings.json is all settings, each a value it can take", () => {
+    for (const [id, entry] of Object.entries(file.leagues)) {
+        const asLine = resolveSettings(file, "unlisted", entry);
+        assert.deepEqual(asLine.league.problems, [], `league ${id}`);
+        assert.deepEqual(asLine.settings, resolveSettings(file, id).settings, `league ${id}`);
+    }
+    // what it catches
+    const misspelt = {defaults: file.defaults, leagues: {7: {salarycap: 250, timeZone: "EST"}}};
+    assert.deepEqual(resolveSettings(misspelt, "unlisted", misspelt.leagues[7]).league.problems,
+        ["salarycap isn't a setting", "timeZone must be one of ET, CT, MT, PT, AKT, HT, GMT"]);
+});
 
 test("the repo's code reads settings.json", () => {
     assert.deepEqual(settings, FUAD);
@@ -205,17 +220,12 @@ test("what's kept is kept per league, but for what every league shares, and old 
 });
 
 test("what members read follows a test league's roster max and length window", () => {
-    const script = `
-        const {capPanel} = await import(${JSON.stringify(new URL("../site/v2/ui/rosters-view.js", import.meta.url).href)});
-        const {blockedText} = await import(${JSON.stringify(new URL("../site/v2/ui/add-model.js", import.meta.url).href)});
-        const {CONTRACT_WINDOW_TEXT} = await import(${JSON.stringify(new URL("../site/v2/lib/adds.js", import.meta.url).href)});
+    const seen = underSettings({roster: {max: 28}, contracts: {postWithinHours: 2}}, `
+        const {capPanel} = await import("./site/v2/ui/rosters-view.js");
+        const {blockedText} = await import("./site/v2/ui/add-model.js");
+        const {CONTRACT_WINDOW_TEXT} = await import("./site/v2/lib/adds.js");
         const sheet = {active: 27, ir: 0, capUsed: 250, salaries: 240, penaltyTotal: 10, tight: false, seasons: []};
-        console.log(JSON.stringify({active: capPanel(sheet).match(/\\d+ \\/ \\d+/)[0], blocked: blockedText("over roster limit", false), window: CONTRACT_WINDOW_TEXT}));`;
-    const out = execFileSync(process.execPath, ["--input-type=module", "-e", script], {
-        env: {...process.env, DRY_RUN: "true", MFL_LEAGUE_ID: "99999", MFL_SETTINGS: '{"roster": {"max": 28}, "contracts": {"postWithinHours": 2}}'},
-        encoding: "utf8"
-    });
-    const seen = JSON.parse(out);
+        out = {active: capPanel(sheet).match(/\\d+ \\/ \\d+/)[0], blocked: blockedText("over roster limit", false), window: CONTRACT_WINDOW_TEXT};`);
     assert.equal(seen.active, "27 / 28");
     assert.match(seen.blocked, /more than 28 active players/);
     assert.equal(seen.window, "2 hours");

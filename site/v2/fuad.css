@@ -4099,7 +4099,7 @@ body #fuad-home select {
 .fuad-backup-choice:disabled .fuad-backup-name { color: var(--fuad-muted); }
 .fuad-backup-why { font-size: 13px; color: var(--fuad-caution); }
 .fuad-backup-proj { font: 700 18px var(--fuad-display); font-variant-numeric: tabular-nums; color: var(--fuad-soft); }
-.fuad-layer .fuad-backup-group { margin: 14px 0 4px !important; font: 700 13px var(--fuad-body); letter-spacing: 0.04em; text-transform: uppercase; color: var(--fuad-faint); }
+.fuad-layer .fuad-backup-group { margin: 14px 0 4px !important; font: 700 13px var(--fuad-body); letter-spacing: 0.04em; text-transform: uppercase; color: var(--fuad-muted); }
 
 @media (hover: hover) {
     .fuad-backup-choice:not(:disabled):hover .fuad-backup-name { color: var(--fuad-accent); }
