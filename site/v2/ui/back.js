@@ -48,7 +48,7 @@ export function onBack({showing, section, refresh, after = MOVES_KEPT}) {
 // a reload the member didn't ask for, so it isn't taken for their Refresh (fuad.js)
 function reloadOnItsOwn() {
     try {
-        window.sessionStorage.setItem(OWN_RELOAD, "1");
+        window.sessionStorage.setItem(OWN_RELOAD, String(Date.now()));
     } catch (error) {
         // storage is blocked: taken for a Refresh, which only reads more afresh
     }

@@ -209,7 +209,7 @@ test("after a write on this device, a panel shows placeholders, not what it show
     };
     try {
         await drawPanel(mount, {what: "the message board", key: "fuad.test.board", maxAge: 2 * 60 * 1000, load: () => answer, render, refreshes});
-        markWrite(Date.now());
+        markWrite(Date.now() + 1);
         let arrive;
         answer = new Promise((resolve) => {
             arrive = resolve;
@@ -227,7 +227,7 @@ test("after a write on this device, a panel shows placeholders, not what it show
         await Promise.all([again, next]);
         assert.equal(bodyOf(mount).textContent, "after");
         // MFL not answering: the copy from before, dated, rather than nothing
-        markWrite(Date.now() + 1);
+        markWrite(Date.now() + 2);
         const warn = console.warn;
         console.warn = () => {};
         try {
@@ -241,6 +241,6 @@ test("after a write on this device, a panel shows placeholders, not what it show
         assert.equal(bodyOf(mount).textContent, "after");
         assert.equal(mount.querySelector(".fuad-as-of").hidden, false);
     } finally {
-        items.delete("fuad.wroteAt");
+        [...items.keys()].filter((key) => key.startsWith("fuad.wroteAt")).forEach((key) => items.delete(key));
     }
 });

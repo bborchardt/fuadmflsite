@@ -43,6 +43,7 @@ test("a game day is one with a kickoff on today's Central date, or an unknown sc
     assert.equal(gameToday(null, new Date()), true);
 });
 
+// first of the tests to keep anything, as the sweep is once a page
 test("what's expired goes when the page first keeps something, not each time; the viewer's own copy is used", async () => {
     const items = new Map();
     // full, but for what the sweep takes out, until the page's first keep is in
@@ -369,9 +370,9 @@ test("after any write on this device, the page asks again for what's kept less t
         const rosters = league("rosters", "&X=wrote");
         const live = league("liveScoring", "&W=6&X=wrote");
         const settings = league("league", "&X=wrote");
-        // kept by an earlier page, before the write
+        // kept by an earlier page, before the write (and after the writes of the tests before this one)
         const board = league("messageBoard", "&X=wrote");
-        items.set(`fuad.keep.0001|${board}`, JSON.stringify({expires: now + MINUTE, asked: now - 1000, body: '{"messageBoard":{}}'}));
+        items.set(`fuad.keep.0001|${board}`, JSON.stringify({expires: now + MINUTE, asked: now, body: '{"messageBoard":{}}'}));
         await Promise.all([pageFetch(rosters), pageFetch(live), pageFetch(settings), pageFetch(board)]);
         assert.deepEqual(asked, [rosters, live, settings]);
         now += 1000;

@@ -77,9 +77,9 @@ export function saved(key) {
 }
 
 // `keptFor`, in ms: how long anything reads it, after which the sweep takes it out
-export function save(key, value, keptFor) {
+// `storedAt`: when what's kept was asked for, which a write since outdates (beforeWrite)
+export function save(key, value, keptFor, storedAt = Date.now()) {
     sweep();
-    const storedAt = Date.now();
     storage.set(keyOf(key), JSON.stringify(keptFor ? {storedAt, expires: storedAt + keptFor, value} : {storedAt, value}, keepUnknown));
 }
 
@@ -91,20 +91,26 @@ const DAY = 24 * 60 * 60 * 1000;
 // The last write on this device (docs/design.md: Freshness): whatever v2 sends MFL (mflSend), a
 // form of MFL's v2 restyles as it's sent, and a reload. What was read or drawn before it, and is kept
 // less than a day, is out of date: a member's own change shows on the next screen they see.
+// Kept per league, and on the page too, for storage that's full or blocked. A read asked in the
+// same millisecond as the mark is after it: the mark is set as a send ends.
 const WROTE = "fuad.wroteAt";
+let wroteHere = 0;
 
 export function markWrite(now = Date.now()) {
-    storage.set(WROTE, String(now));
+    wroteHere = Math.max(wroteHere, now);
+    storage.set(keyOf(WROTE), String(now));
 }
 
-export const wroteAt = () => Number(storage.get(WROTE)) || 0;
+export const wroteAt = () => Math.max(wroteHere, Number(storage.get(keyOf(WROTE))) || 0);
 
-// sessionStorage's mark on a reload a page makes on its own (ui/back.js), not the member's Refresh
+// sessionStorage's mark on a reload a page makes on its own (ui/back.js), not the member's Refresh:
+// its time, honoured only briefly, so one that didn't happen isn't taken for a later Refresh
 export const OWN_RELOAD = "fuad.ownReload";
+export const OWN_RELOAD_FOR = 10 * 1000;
 
 // whether a copy made at `at`, kept for `maxAge`, is from before the last write, so not to be shown:
 // placeholders take its place until MFL answers
-export const beforeWrite = (at, maxAge) => maxAge < DAY && at <= wroteAt();
+export const beforeWrite = (at, maxAge) => maxAge < DAY && at < wroteAt();
 
 // whether a copy made at `at`, good for `maxAge`, is still to be used
 export function upToDate(at, maxAge, now = Date.now()) {
@@ -146,15 +152,17 @@ export function sweep() {
 }
 
 // `keep(value)` false: the value is used but not kept, so the next call loads again. `keptFor`: how
-// long it's read for, when longer than `maxAge` (cachedOrStale)
-export async function cached(key, maxAge, load, {keep = () => true, keptFor = maxAge} = {}) {
+// long it's read for, when longer than `maxAge` (cachedOrStale). `fromMfl` false: nothing a member
+// writes changes it, so a write doesn't outdate it.
+export async function cached(key, maxAge, load, {keep = () => true, keptFor = maxAge, fromMfl = true} = {}) {
     const entry = saved(key);
-    if (entry && upToDate(entry.storedAt, maxAge)) {
+    if (entry && (fromMfl ? upToDate(entry.storedAt, maxAge) : Date.now() - entry.storedAt < maxAge)) {
         return entry.value;
     }
+    const asked = Date.now();
     const value = await load();
     if (keep(value)) {
-        save(key, value, keptFor);
+        save(key, value, keptFor, asked);
     }
     return value;
 }

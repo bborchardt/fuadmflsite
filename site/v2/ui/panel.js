@@ -87,15 +87,17 @@ export function drawPanel(mount, {heading = "", actions = "", what, key = null, 
         // with nothing shown, or only what was shown before a write on this device, placeholders until
         // MFL answers; a load cut off is tried again before it says so
         const first = !entry || beforeWrite(entry.storedAt, maxAge);
+        // what's kept is as of when it was asked for, so a write meanwhile outdates it
+        const asked = Date.now();
         if (first) {
             mount.setAttribute("aria-busy", "true");
             body.innerHTML = placeholders(rows);
         }
         return (first ? retryCutOff(load, {what}) : Promise.resolve().then(load)).then((value) => {
             if (key) {
-                save(key, value);
+                save(key, value, undefined, asked);
             }
-            entry = {value, storedAt: Date.now()};
+            entry = {value, storedAt: asked};
             asOf.hidden = true;
             show(value);
             return value;

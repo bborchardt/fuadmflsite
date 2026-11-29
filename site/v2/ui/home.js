@@ -402,7 +402,8 @@ export function drawHome({context, franchiseId, league, readings = () => Promise
         if (!runRepo || checking || failed && Date.now() - failed.storedAt < HOUR) {
             return;
         }
-        checking = cached(RUN_KEY, lateRun() ? HOUR : RUN_CHECKED, () => lastRunOf(runRepo), {keptFor: RUN_KEPT})
+        // GitHub's, which no member's write changes
+        checking = cached(RUN_KEY, lateRun() ? HOUR : RUN_CHECKED, () => lastRunOf(runRepo), {keptFor: RUN_KEPT, fromMfl: false})
             .catch((error) => {
                 save(RUN_FAILED_KEY, true, HOUR);
                 console.error("[fuad] My alerts couldn't check the daily chores' last run:", error);

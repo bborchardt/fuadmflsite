@@ -84,7 +84,7 @@ export function keepable(url, body) {
 function keptEntry(key, maxAge) {
     try {
         const entry = JSON.parse(storage.get(key));
-        return entry && entry.expires > Date.now() && (maxAge >= DAY || (entry.asked || 0) > wroteAt()) ? entry : null;
+        return entry && entry.expires > Date.now() && (maxAge >= DAY || (entry.asked || 0) >= wroteAt()) ? entry : null;
     } catch (error) {
         return null;
     }
@@ -191,7 +191,7 @@ const responses = new Map();
 export function pageFetch(url, init) {
     const key = String(url);
     const held = responses.get(key);
-    if (!held || held.until <= Date.now() || (held.short && held.asked <= wroteAt())) {
+    if (!held || held.until <= Date.now() || (held.short && held.asked < wroteAt())) {
         // a failed read is asked again next time, unless a newer one has taken its place
         const drop = () => {
             if ((responses.get(key) || {}).request === request) {

@@ -84,7 +84,7 @@ export function drawScores(mount, data) {
     // what a week shows: its cards, from the lineups and the stats feed. Everything is asked at once,
     // as one after another kept Scores on placeholders; the projections too, though a week whose
     // games are over doesn't use them
-    const loadWeek = async (week, {fresh = false} = {}) => {
+    const readWeek = async (week, {fresh = false} = {}) => {
         const preview = before || week > currentWeek;
         const [names, players, rules, limits, nflSchedule, lineup, stats, rosters, schedule, projected] = await allAtOnce([
             namesFor(), data.players(), data.rules(), data.league().then(starterLimits, () => null),
@@ -116,6 +116,11 @@ export function drawScores(mount, data) {
         // a ranked round's pairings only say who's in: no win chance or leader on them
         const shownCards = round ? cards.map((card) => ({...card, ranked: true})) : cards;
         return {cards: shownCards, round, names, games, limits, state: weekState(cards, games, weekday), noFeed: !stats};
+    };
+
+    const loadWeek = (week, options) => {
+        const readAt = Date.now();
+        return readWeek(week, options).then((shown) => ({...shown, readAt}));
     };
 
     // a ranked playoff round's card (league-model.js roundCard), its earlier weeks and the seeds read only
@@ -164,10 +169,12 @@ export function drawScores(mount, data) {
 
     // what the cards' clicks act on: the week drawn and the cards open in it
     let drawn = null;
+    // when what's drawn was asked for, which a write since outdates (store.js); not when it was drawn,
+    // as Best draws the same again
     let drawnAt = 0;
     const draw = (shown) => {
         lastShown = shown;
-        drawnAt = Date.now();
+        drawnAt = shown.readAt || Date.now();
         const best = state.best && canBest(shown);
         const open = state.open || new Set(shown.preview ? [] : shown.cards.flatMap((card, i) => (card.mine ? [i] : [])));
         const cards = best ? shown.cards.map((card) => bestCard(card, shown.limits))

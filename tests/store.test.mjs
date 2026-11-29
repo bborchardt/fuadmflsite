@@ -279,3 +279,39 @@ test("a write on this device makes what was kept or drawn before it out of date,
     assert.equal(await cached("fuad.test.short", 2 * MINUTE, load), 3);
     assert.equal(await cached("fuad.test.long", DAY, load), 2);
 }));
+
+test("a write is remembered on the page with storage full or blocked; a read in its millisecond is after it", async () => {
+    globalThis.window = {localStorage: {getItem: () => null, setItem: () => {
+        throw new Error("QuotaExceededError");
+    }, removeItem: () => {}}};
+    const warn = console.warn;
+    console.warn = () => {};
+    try {
+        const now = Date.now() + 60 * 1000;
+        markWrite(now);
+        assert.equal(upToDate(now - 1, 2 * 60 * 1000, now + 1), false);
+        assert.equal(upToDate(now, 2 * 60 * 1000, now + 1), true);
+    } finally {
+        console.warn = warn;
+        delete globalThis.window;
+    }
+});
+
+test("cached: a copy is as of when it was asked for, so a write while it loads outdates it; one not from MFL isn't", () => withStorage(async () => {
+    let loads = 0;
+    let release;
+    const slow = () => new Promise((resolve) => {
+        release = () => resolve(++loads);
+    });
+    const first = cached("fuad.test.slow", 2 * 60 * 1000, slow);
+    await new Promise((resolve) => setTimeout(resolve, 2));
+    markWrite();
+    release();
+    assert.equal(await first, 1);
+    const again = cached("fuad.test.slow", 2 * 60 * 1000, async () => ++loads);
+    assert.equal(await again, 2);
+    // GitHub's daily run check: no member's write changes it
+    assert.equal(await cached("fuad.test.github", 60 * 60 * 1000, async () => "run", {fromMfl: false}), "run");
+    markWrite(Date.now() + 5);
+    assert.equal(await cached("fuad.test.github", 60 * 60 * 1000, async () => "again", {fromMfl: false}), "run");
+}));

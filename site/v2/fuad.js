@@ -3,7 +3,7 @@
 
 import {pageContext, start} from "./ui/app.js";
 import {pageOf} from "./ui/nav.js";
-import {OWN_RELOAD, markWrite, storage} from "./ui/store.js";
+import {OWN_RELOAD, OWN_RELOAD_FOR, markWrite, storage} from "./ui/store.js";
 import {LEAVE_BETA, PAGES_BASE, betaOffer, decide, leaveBetaHref, offeredVersion, withParam} from "./loader.js";
 import {applyLook, commishLook, keepResponsive, keepTeamSkin, lookOf, markCommish} from "./ui/looks.js";
 import {LAUNCH, launchedApp, linkWebApp, watchBack} from "./ui/web-app.js";
@@ -89,7 +89,7 @@ function reveal() {
 // markWrite); not one a page makes on its own (ui/back.js). Safari before 15 has only the older
 // performance.navigation.
 function askedReload() {
-    const own = window.sessionStorage.getItem(OWN_RELOAD);
+    const own = Date.now() - Number(window.sessionStorage.getItem(OWN_RELOAD)) < OWN_RELOAD_FOR;
     window.sessionStorage.removeItem(OWN_RELOAD);
     const entry = typeof performance.getEntriesByType === "function" ? performance.getEntriesByType("navigation")[0] : null;
     // eslint-disable-next-line compat/compat -- the fallback for Safari 14, where the entry isn't
