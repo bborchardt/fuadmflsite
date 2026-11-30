@@ -4637,9 +4637,12 @@ body .fuad-setup-save button.fuad-saving { opacity: 0.6; pointer-events: none; }
 .fuad-reply body div.frm.err p,
 .fuad-side body div.frm.err p { margin: 0; color: var(--fuad-text); }
 
-/* ---- Moves › Add (ui/add.js): drawn over MFL's Add/Drop page, whose form stays underneath ---- */
+/* ---- Moves › Add (ui/add.js): MFL's Add/Drop page with v2's controls over it ---- */
 
 .fuad-add-on body .pagebody > :not(#fuad-add) { display: none !important; }
+/* on the home page (ui/add.js drawAddHere) it stays under the other views, its dialog's layer too */
+html:not(.fuad-add-on) #fuad-add,
+html:not(.fuad-add-on) .fuad-add-layer { display: none; }
 
 #fuad-add,
 .fuad-add-layer {

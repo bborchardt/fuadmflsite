@@ -1,6 +1,7 @@
-// Moves › Add: MFL's Add/Drop page with v2's controls over it. A move is picked through MFL's own
-// picker rows and fields and MFL's form is posted in place, then read back from MFL (the pending
-// claims, or the roster) before the page reloads to show it. Claims are reordered and removed with
+// Moves › Add: MFL's Add/Drop page with v2's controls over it, on MFL's page or on the home page
+// (`drawAddHere`, from MFL's page as read). A move fills MFL's form as MFL's picker would (add-form.js)
+// and posts it, then is read back from MFL (the pending claims, or the roster) before the page reloads,
+// or on the home page is read afresh, to show it. Claims are reordered and removed with
 // MFL's own links and edited through MFL's edit page; a copy is a new claim through the same form,
 // so its comment line goes with it. An immediate add's length is posted to the board once MFL has
 // made the add. MFL's form stays in the page underneath; anything v2 can't read leaves MFL's page.
@@ -33,11 +34,13 @@ import {
     lengthLine,
     lineFor,
     maxBid,
-    readPlayerLists,
     rewriteComment,
     yearsIn
 } from "./add-model.js";
 import {firstLast, surname, teamState} from "./moves-model.js";
+import {addFields, readAddPage} from "./add-form.js";
+import {askedPlayer} from "./nav.js";
+import {drawHere} from "./here.js";
 import {
     bannerMarkup, controlSelector, deskHome, dialogMarkup, dropList, freeAgentList, freeAgentRowsMarkup, loadingMarkup, moveChecks, phoneHome, phonePlayers, phoneTitle, reviewForm
 } from "./add-view.js";
@@ -47,79 +50,12 @@ const FLASH_KEY = "fuad.addFlash";
 // ---- MFL's page ----
 
 // MFL opens the form between a table's rows, so its fields belong to it without being inside it
-function addForm(doc = document) {
-    const add = doc.getElementById("add_pid_field_id");
-    const drop = doc.getElementById("drop_pid_field_id");
-    return add && drop && add.form && add.form === drop.form ? add.form : null;
-}
-
-const scriptText = (doc = document) => [...doc.querySelectorAll("script")].map((script) => script.textContent).join("\n");
-
 // MFL's own links in its claims table, by what they do and the claim they name (ROUND_ADD_BID_DROP)
-function claimLink(action, key) {
-    return [...document.querySelectorAll("#waiver_request_list a[href]")].find((a) => {
-        const value = new URL(a.href, window.location.href).searchParams.get(action);
+function claimLink(source, action, key) {
+    return [...source.querySelectorAll("#waiver_request_list a[href]")].find((a) => {
+        const value = new URL(a.getAttribute("href"), source.baseURI || window.location.href).searchParams.get(action);
         return value === key;
     }) || null;
-}
-
-// Picks a row of MFL's picker (or none) the way a click on it would; MFL's picker toggles a row
-// that's already picked, so it's only called for a change
-function pick(list, index) {
-    // a member's saved filter on MFL's page could hide the row; picks need every row drawn
-    if (window.picker_filter_pos && typeof window.update_picker === "function"
-        && (window.picker_filter_pos[list] !== "ALL" || window.picker_filter_nfl[list] !== "ALL" || window.picker_filter_name[list])) {
-        window.picker_filter_pos[list] = "ALL";
-        window.picker_filter_nfl[list] = "ALL";
-        window.picker_filter_name[list] = "";
-        window.update_picker(list);
-    }
-    const current = window.picker_cur_sel ? window.picker_cur_sel[list] : -1;
-    if (index === null) {
-        if (current >= 0) {
-            window.picker_select(list, current, 0);
-        }
-    } else if (current !== index) {
-        window.picker_select(list, index, 0);
-    }
-}
-
-const text = (id) => (document.getElementById(id) || {textContent: ""}).textContent.replace(/\s+/g, " ").trim();
-
-// Fills MFL's form for a claim or an add, through its picker, and checks it holds what was chosen:
-// the hidden ids, MFL's "To Add"/"To Drop" lines, and whether MFL takes it as a bid
-function fillForm(form, lists, {add, drop, bid = null, round = null, comment = ""}) {
-    const addEntry = lists.add.find((player) => player.id === add);
-    const dropEntry = drop ? lists.drop.find((player) => player.id === drop) : null;
-    if (!addEntry || (drop && !dropEntry)) {
-        throw new Error("MFL's page doesn't list that player");
-    }
-    pick("add", addEntry.index);
-    pick("drop", dropEntry ? dropEntry.index : null);
-    const shows = (entry) => `${entry.rawName} ${entry.nfl} ${entry.pos}`;
-    const submit = document.getElementById("add_drop_submit");
-    const asBid = /request/i.test(submit ? submit.value : "");
-    if (form.elements.add_pid.value !== add || form.elements.drop_pid.value !== (drop || "")
-        || text("add_name_field_id") !== shows(addEntry) || text("drop_name_field_id") !== (dropEntry ? shows(dropEntry) : "")) {
-        throw new Error("MFL's form didn't take the pick");
-    }
-    if (asBid !== (bid !== null)) {
-        throw new Error(asBid ? "MFL would take it as a blind bid" : "MFL would make it at once");
-    }
-    if (form.elements.FORCE_WAIVER) {
-        form.elements.FORCE_WAIVER.checked = false;
-    }
-    if (bid !== null) {
-        if (![...form.elements.ROUND.options].some((option) => Number(option.value) === round)) {
-            throw new Error(`MFL's page has no group ${round}`);
-        }
-        form.elements.BBID_AMT.value = String(bid);
-        form.elements.ROUND.value = String(round);
-        form.elements.COMMENTS.value = comment;
-    }
-    const fields = new URLSearchParams(new FormData(form));
-    fields.set("SUBMIT", submit.value);
-    return fields;
 }
 
 // ---- data ----
@@ -182,21 +118,37 @@ async function saveGroup(context, franchiseId, round, change, {read = mflConfirm
     return send(new URL(form.getAttribute("action") || "options", url).href, {method: "POST", body: fields});
 }
 
-export async function drawAdd({context, franchiseId}) {
-    const body = document.querySelector(".pagebody");
-    if (!body) {
+// `source`, `mount`, `standAside`, `flash` and `again`: on the home page (here.js drawHere)
+export async function drawAdd({context, franchiseId, source = document, mount: given = null, standAside: leave = null, flash: left = null, again = null}) {
+    // on the home page there's no MFL page under it to fall back on: its failures leave for MFL's
+    const body = given ? null : document.querySelector(".pagebody");
+    if (!given && !body) {
         return;
     }
-    const mount = document.createElement("div");
+    // the dialog's layer of the drawing this one replaces
+    if (given) {
+        document.querySelectorAll(".fuad-add-layer").forEach((old) => old.remove());
+    }
+    const mount = given || document.createElement("div");
     mount.id = "fuad-add";
     relayoutWhenTurned(mount, ".fuad-add-claim");
     const show = () => {
-        body.prepend(mount);
-        document.documentElement.classList.add("fuad-add-on");
+        if (!given) {
+            body.prepend(mount);
+            document.documentElement.classList.add("fuad-add-on");
+        }
     };
-    const standAside = () => {
+    const standAside = leave || (() => {
         mount.remove();
         document.documentElement.classList.remove("fuad-add-on");
+    });
+    // whether this drawing is the Add the member sees: on the home page one left stays drawn, hidden,
+    // and mustn't touch the frame's bar or Back's steps
+    const shown = () => !given || (mount.isConnected && document.documentElement.classList.contains("fuad-add-on"));
+    const detour = (screen) => {
+        if (window.fuadDetour && shown()) {
+            window.fuadDetour(screen);
+        }
     };
     // logged out MFL shows its login screen instead (and its page, should it ever be served); the
     // commissioner's view stays MFL's
@@ -205,14 +157,13 @@ export async function drawAdd({context, franchiseId}) {
         return;
     }
     // MFL's answer to an add made on its own form (docs/mfl.md: Forms) has no form or lists
-    if (/Transaction Completed/i.test(document.body.textContent)) {
+    if (!given && /Transaction Completed/i.test(document.body.textContent)) {
         standAside();
         return;
     }
-    const form = addForm();
-    const lists = readPlayerLists(scriptText());
-    // not the page v2 knows (MFL changed it): MFL's own page, restyled
-    if (!form || !lists || !lists.add.length || typeof window.picker_select !== "function" || !form.elements.ROUND || !form.elements.COMMENTS) {
+    const page = readAddPage(source);
+    // not the page v2 knows (MFL changed it, its picker included): MFL's own page, restyled
+    if (!page) {
         pageChanged("Add/Drop page");
         standAside();
         return;
@@ -220,8 +171,9 @@ export async function drawAdd({context, franchiseId}) {
     mount.innerHTML = `<section class="fuad-panel">${placeholders(8)}</section>`;
     show();
 
+    const {lists} = page;
     const wide = window.matchMedia(WIDE);
-    const flash = takeFlash(FLASH_KEY);
+    const flash = given ? left || {} : takeFlash(FLASH_KEY);
 
     const state = {
         data: null, screen: "home", compose: null, q: "", pos: "ALL", watching: false, sort: "proj",
@@ -232,6 +184,17 @@ export async function drawAdd({context, franchiseId}) {
     layer.hidden = true;
     document.body.append(layer);
     let closeDialog = null;
+    // on the home page, the desktop dialog closes as Add is left (here.js leave)
+    if (given) {
+        window.addEventListener("fuad-add-left", function left() {
+            if (!mount.isConnected) {
+                window.removeEventListener("fuad-add-left", left);
+                layer.remove();
+            } else if (closeDialog) {
+                closeDialog({restore: false});
+            }
+        });
+    }
     // the member's watch list (watch.js), for the Watching chip; a star in the player popup changes it
     let watched = null;
     watchList(context).then((list) => {
@@ -241,7 +204,7 @@ export async function drawAdd({context, franchiseId}) {
         }
     }, (error) => console.warn("[fuad] couldn't load the watch list:", error));
     window.addEventListener("fuad-watch", () => {
-        if (state.watching && state.data) {
+        if (state.watching && state.data && mount.isConnected) {
             whenPopupClosed(render);
         }
     });
@@ -276,7 +239,7 @@ export async function drawAdd({context, franchiseId}) {
     function view() {
         return {
             state, team: team(), phase: checks(), banner: theBanner(), groups: views(), rounds: rounds(), nextRound: nextRound(), maxGroups: state.data.maxGroups, positions: state.data.positions, lists, names,
-            wide: wide.matches, watched, runsLeft: runsLeft(), now: now(), franchiseId, canMove: (action, key) => Boolean(claimLink(action, key))
+            wide: wide.matches, watched, runsLeft: runsLeft(), now: now(), franchiseId, canMove: (action, key) => Boolean(claimLink(source, action, key))
         };
     }
 
@@ -301,9 +264,7 @@ export async function drawAdd({context, franchiseId}) {
         }
         const v = view();
         if (wide.matches) {
-            if (window.fuadDetour) {
-                window.fuadDetour(null);
-            }
+            detour(null);
             mount.innerHTML = deskHome(v);
             if (state.compose) {
                 // the dialog's section stays, so the focus trap keeps working across redraws
@@ -338,12 +299,10 @@ export async function drawAdd({context, franchiseId}) {
             }
             const screen = state.compose || state.screen === "players" ? state.screen : "home";
             const c = state.compose;
-            if (window.fuadDetour) {
-                window.fuadDetour(screen === "home" ? null : {
-                    title: phoneTitle(v, screen),
-                    onTitle: screen === "drops" && c ? (opener) => window.fuadOpenPlayer && window.fuadOpenPlayer(c.add, {opener}) : null
-                });
-            }
+            detour(screen === "home" ? null : {
+                title: phoneTitle(v, screen),
+                onTitle: screen === "drops" && c ? (opener) => window.fuadOpenPlayer && window.fuadOpenPlayer(c.add, {opener}) : null
+            });
             mount.innerHTML = screen === "players" ? phonePlayers(v) : screen === "drops" ? dropList(v) : screen === "review" ? reviewForm(v, {withPicks: true}) : phoneHome(v);
             mount.dataset.screen = screen;
         }
@@ -372,6 +331,8 @@ export async function drawAdd({context, franchiseId}) {
     // ---- moving between the phone's screens: each a history entry, so Back returns ----
 
     let depth = 0;
+    // a step's own address: `#players` on MFL's page; on the home page Add's own, the step in the entry
+    const stepUrl = (screen) => (given ? window.location.href : `#${screen}`);
     // `replace`: Rosters' Add lands on the drop step, so Back returns to Rosters
     function go(screen, {replace = false} = {}) {
         if (wide.matches) {
@@ -384,16 +345,24 @@ export async function drawAdd({context, franchiseId}) {
         }
         state.screen = screen;
         if (replace) {
-            window.history.replaceState({fuadAdd: screen, depth}, "", `#${screen}`);
+            window.history.replaceState({...(window.history.state || {}), fuadAdd: screen, depth}, "", stepUrl(screen));
         } else {
             depth++;
-            window.history.pushState({fuadAdd: screen, depth}, "", `#${screen}`);
+            window.history.pushState({fuadAdd: screen, depth}, "", stepUrl(screen));
         }
         render();
         window.scrollTo(0, 0);
     }
 
-    window.addEventListener("popstate", (event) => {
+    window.addEventListener("popstate", function step(event) {
+        // a drawing a newer one replaced, or one the member has left
+        if (given && !mount.isConnected) {
+            window.removeEventListener("popstate", step);
+            return;
+        }
+        if (!shown()) {
+            return;
+        }
         const entry = event.state && event.state.fuadAdd ? event.state : null;
         // Back that only closed a dialog over this screen
         if ((entry ? entry.depth : 0) === depth && (entry ? entry.fuadAdd : "home") === state.screen) {
@@ -410,14 +379,49 @@ export async function drawAdd({context, franchiseId}) {
         render();
     });
 
-    // a reload on one of the phone's screens starts over at Add
-    if (/^#(players|drops|review)$/.test(window.location.hash)) {
+    // a reload on one of the phone's screens starts over at Add; on the home page, so does coming back
+    // to one after leaving Add mid-move, a move half made being left behind (docs/design.md)
+    if (!given && /^#(players|drops|review)$/.test(window.location.hash)) {
         window.history.replaceState(null, "", window.location.pathname + window.location.search);
     }
+    const entry = window.history.state;
+    if (given && entry && entry.fuadAdd) {
+        if (entry.depth > 0) {
+            window.history.go(-entry.depth);
+        } else {
+            const rest = {...entry};
+            delete rest.fuadAdd;
+            delete rest.depth;
+            window.history.replaceState(Object.keys(rest).length ? rest : null, "", window.location.href);
+        }
+    }
 
-    // Shows the result after MFL's page reloads: back to Add's own entry first, so Back from it
-    // leaves the page rather than landing on a finished move's screens
+    // Shows the result after MFL's page reloads, or on the home page is read afresh: back to Add's own
+    // entry first, so Back from it leaves Add rather than landing on a finished move's screens
     function reloadWith(next) {
+        if (again) {
+            if (!shown()) {
+                again(next);
+                return;
+            }
+            const toHome = () => {
+                const rest = {...(window.history.state || {})};
+                delete rest.fuadAdd;
+                delete rest.depth;
+                window.history.replaceState(Object.keys(rest).length ? rest : null, "", window.location.href);
+                detour(null);
+                again(next);
+            };
+            // a popup open over the step is an entry of its own too (dialog.js replaceEntry)
+            const steps = (wide.matches ? 0 : depth) + (window.history.state && window.history.state.fuadDialog ? 1 : 0);
+            if (steps > 0) {
+                window.addEventListener("popstate", toHome, {once: true});
+                window.history.go(-steps);
+            } else {
+                toHome();
+            }
+            return;
+        }
         leaveFlash(FLASH_KEY, next);
         const url = `${window.location.origin}/${context.season}/add_drop?L=${encodeURIComponent(context.leagueId)}`;
         replaceEntry(url, wide.matches ? 0 : depth);
@@ -544,14 +548,14 @@ export async function drawAdd({context, franchiseId}) {
                 const others = view ? view.claims.map((claim) => claim.addMfl) : [];
                 const line = lengthLine(fa.mflName, c.years, others);
                 const claim = {add: c.add, bid: checks.bid, drop: c.drop || null};
-                const body = fillForm(form, lists, {...claim, round: c.round, comment: line});
-                await claimMade(await sendMove(form.action, () => ({method: "POST", body})), c.round, claim);
+                const body = addFields(page, {...claim, round: c.round, comment: line});
+                await claimMade(await sendMove(page.form.action, () => ({method: "POST", body})), c.round, claim);
                 const kept = await ensureLine(c.round, fa.mflName, line, others).catch(() => false);
                 reloadWith({highlight: claimKey(c.round, claim), done: kept ? null : {text: `Bid made, but MFL didn’t keep group ${c.round}’s comment as it was: check its lengths with Edit.`, failed: true}});
                 return;
             }
-            const body = fillForm(form, lists, {add: c.add, drop: c.drop || null});
-            await confirm(await sendMove(form.action, () => ({method: "POST", body})), () => rosterStatuses(context, franchiseId), (found) => found.has(c.add), "roster");
+            const body = addFields(page, {add: c.add, drop: c.drop || null});
+            await confirm(await sendMove(page.form.action, () => ({method: "POST", body})), () => rosterStatuses(context, franchiseId), (found) => found.has(c.add), "roster");
             const dropped = c.drop ? surname(names(c.drop).mflName) : null;
             const made = `${surname(fa.mflName)} added${dropped ? `, ${dropped} dropped.` : "."}`;
             const line = lengthLine(fa.mflName, c.years);
@@ -582,7 +586,7 @@ export async function drawAdd({context, franchiseId}) {
         }
         await run(act === "remove" ? `remove your bid on ${who}` : act === "copy" ? `copy your bid on ${who} to group ${round}` : `move your bid on ${who}`, async () => {
             if (act === "up" || act === "down") {
-                const link = claimLink(act === "up" ? "MOVE_UP" : "MOVE_DOWN", key);
+                const link = claimLink(source, act === "up" ? "MOVE_UP" : "MOVE_DOWN", key);
                 if (!link) {
                     throw new Error("MFL's page has no link for that");
                 }
@@ -594,7 +598,7 @@ export async function drawAdd({context, franchiseId}) {
                 await confirm(sent, () => freshPending(context), (fresh) => at(fresh.groups) >= 0 && at(fresh.groups) !== before, "bids");
                 reloadWith({highlight: key});
             } else if (act === "remove") {
-                const link = claimLink("DELETE", key);
+                const link = claimLink(source, "DELETE", key);
                 if (!link) {
                     throw new Error("MFL's page has no link for that");
                 }
@@ -613,8 +617,8 @@ export async function drawAdd({context, franchiseId}) {
                 const years = yearsIn(claim.line);
                 const line = years ? lengthLine(claim.addMfl, years, others) : claim.line || "";
                 const copy = {add: claim.add, bid: claim.bid, drop: claim.drop || null};
-                const body = fillForm(form, lists, {...copy, round, comment: line});
-                await claimMade(await sendMove(form.action, () => ({method: "POST", body})), round, copy);
+                const body = addFields(page, {...copy, round, comment: line});
+                await claimMade(await sendMove(page.form.action, () => ({method: "POST", body})), round, copy);
                 const kept = await ensureLine(round, claim.addMfl, line, others).catch(() => false);
                 reloadWith({highlight: claimKey(round, copy), done: kept ? null : {text: `Copied, but MFL didn’t keep group ${round}’s comment as it was: check its lengths with Edit.`, failed: true}});
             }
@@ -797,12 +801,19 @@ export async function drawAdd({context, franchiseId}) {
     layer.addEventListener("click", onClick);
     mount.addEventListener("input", onInput);
     layer.addEventListener("input", onInput);
-    wide.addEventListener("change", () => {
+    wide.addEventListener("change", function relayout() {
+        if (given && !mount.isConnected) {
+            wide.removeEventListener("change", relayout);
+            return;
+        }
+        if (!shown()) {
+            return;
+        }
         if (!wide.matches && state.compose && state.screen === "home") {
             // a history entry, so Back returns to Add rather than leaving it
             depth++;
             state.screen = "review";
-            window.history.pushState({fuadAdd: "review", depth}, "", "#review");
+            window.history.pushState({fuadAdd: "review", depth}, "", stepUrl("review"));
         }
         // the dialog closes for the phone's screens without dropping the move
         keepCompose = true;
@@ -839,10 +850,9 @@ export async function drawAdd({context, franchiseId}) {
             return;
         }
         render();
-        // Rosters' Add opens with its player chosen (`#player-<id>`)
-        const asked = (window.location.hash.match(/^#player-(\d+)$/) || [])[1];
+        // Rosters' Add opens with its player chosen (`#player-<id>`, on the home page `#moves-add/player-<id>`)
+        const asked = askedPlayer(given ? "moves-add" : null);
         if (asked && state.data && !addsClosed(phase())) {
-            window.history.replaceState(null, "", window.location.pathname + window.location.search);
             if (freeAgent(asked) && !freeAgentList(view()).find((row) => row.player.id === asked).off && !addBlock(team(), {phase: checks()})) {
                 startCompose(asked, {replace: true});
             }
@@ -850,4 +860,19 @@ export async function drawAdd({context, franchiseId}) {
     }
     load();
     return {standAside};
+}
+
+// Add on the home page (`#moves-add`), from MFL's Add/Drop page as read (here.js)
+export function drawAddHere({context, franchiseId}) {
+    return drawHere({
+        id: "fuad-add", on: "fuad-add-on", tap: "Moves/Add", what: "free agents",
+        url: `${window.location.origin}/${context.season}/add_drop?L=${encodeURIComponent(context.leagueId)}`,
+        leave: () => {
+            window.dispatchEvent(new CustomEvent("fuad-add-left"));
+            if (window.fuadDetour) {
+                window.fuadDetour(null);
+            }
+        },
+        draw: ({source, mount, standAside, flash, again}) => drawAdd({context, franchiseId, source, mount, standAside, flash, again})
+    });
 }

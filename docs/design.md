@@ -30,16 +30,18 @@ Why the league site and the daily job work the way they do. MFL's own behavior i
   members know from MFL's pages, rather than an app's, where each tab keeps its state however it's
   come back to. Paging (Scores' weeks, All bids' runs) isn't an entry of its own, so Back leaves the
   view rather than stepping back a page.
-- **A view shown again shows what's true now** (`ui/back.js`): Home, and each of League's and
-  Rosters' views, when its section is tapped, another view on the same page is left for it, the app
-  or tab is come back to, or Back finds it in the browser's cache, refreshes its panels once what it
-  shows is 2 minutes old or older than the last write on this device, keeping them on screen until the new answers are in (unless drawn before a write, below), and what was set on
-  it (Scores' week, Players' filters) as `ui/kept.js` has it. Lineup, Drop, IR and Trades read MFL's page afresh on every arrival (below). A page of
-  its own (Moves' Add, All moves, Rules, a screen that writes on its own page) loads again instead, unless the member has tapped or typed on it since it loaded, so what
-  they've started stays as they left it; MFL's forms v2 restyles (Franchise setup, the message
-  board's pages) stay as left, as loading one again could send it again. Nothing runs while it's
-  away, and in view it refreshes only as its own polling does (Chat; Scores while games are on).
-  `tests/back.test.mjs` fails on a screen that doesn't take part.
+- **A view shown again shows what's true now** (`ui/back.js`): Home, and each of League's and Rosters'
+  views, when its section is tapped, another view on the same page is left for it, the app or tab is
+  come back to, or Back finds it in the browser's cache, refreshes its panels once what it shows is 2
+  minutes old or older than the last write on this device, keeping them on screen until the new
+  answers are in (unless drawn before a write, below), and what was set on it (Scores' week, Players'
+  filters) as `ui/kept.js` has it. Lineup, Add, Drop, IR and Trades read MFL's page afresh on every
+  arrival (below). A page of its own (All moves, Rules, a screen that writes on its own page) loads
+  again instead, unless the member has tapped or typed on it since it loaded, so what they've started
+  stays as they left it; MFL's forms v2 restyles (Franchise setup, the message board's pages) stay as
+  left, as loading one again could send it again. Nothing runs while it's away, and in view it
+  refreshes only as its own polling does (Chat; Scores while games are on). `tests/back.test.mjs`
+  fails on a screen that doesn't take part.
 - **A member's own change shows on the next screen they see** (`markWrite` in `ui/store.js`): the
   browser keeps the time of the last write on this device in this league. A write counts when what
   it changes is shown anywhere else on the site from a kept copy: a move (Rosters, Home, League), a
@@ -57,31 +59,35 @@ Why the league site and the daily job work the way they do. MFL's own behavior i
   league's settings kept a day, isn't either. A change on another device, or on an MFL page v2
   doesn't restyle, shows once those copies are 2 minutes old; MFL's own lag after a change is MFL's.
 - **A member's screens that write are on the home page** (`ui/here.js`; `drawLineupHere`,
-  `drawDropHere`, `drawIRHere`, `drawTradesHere`; `rebuiltFor` in `ui/nav.js`): Lineup and Moves ›
-  Drop, IR and Trades are home page views (`#lineup`, `#moves-drop`, `#moves-ir`, `#moves-trades`), so
-  a tap loads no MFL page, its scripts or v2 again. Trades' proposal is a page under its list
-  (`#moves-trades/0002`; a counter `/counter-1003`, kept in the address; Rosters' Propose a trade
-  `/player-<id>`, taken out once read): a change between them is an arrival, and on a phone its steps
-  are each a Back entry, which moving between keeps its picks. A proposal shown again after the member
-  left starts afresh at its first step, and Send returns to the list, the proposal's steps out of
-  Back, as on MFL's page. A screen that writes starts afresh however it's come back to, Back included,
-  apart from Back between its own steps (a proposal's): what the member had picked or typed and not
-  sent goes with it, filters and search included, as the screen reads MFL afresh and a move half made
-  on an older read could be wrong unnoticed (a player claimed meanwhile, a group gone). It costs a
-  member who leaves by mistake a few taps; none of these screens has a link that leaves it mid-move to
-  look something up (the player popup stays on the screen), so a member doesn't lose a move by
+  `drawAddHere`, `drawDropHere`, `drawIRHere`, `drawTradesHere`; `rebuiltFor` in `ui/nav.js`): Lineup
+  and Moves › Add, Drop, IR and Trades are home page views (`#lineup`, `#moves-add`, `#moves-drop`,
+  `#moves-ir`, `#moves-trades`), so a tap loads no MFL page, its scripts or v2 again. Trades' proposal
+  is a page under its list (`#moves-trades/0002`; a counter `/counter-1003`, kept in the address;
+  Rosters' Propose a trade `/player-<id>`, taken out once read): a change between them is an arrival,
+  and on a phone its steps are each a Back entry, which moving between keeps its picks. A proposal
+  shown again after the member left starts afresh at its first step, and Send returns to the list, the
+  proposal's steps out of Back, as on MFL's page. A screen that writes starts afresh however it's come
+  back to, Back included, apart from Back between its own steps (a proposal's, Add's player list, drop
+  and review, which keep the address): what the member had picked or typed and not sent goes with it,
+  filters and search included, as the screen reads MFL afresh and a move half made on an older read
+  could be wrong unnoticed (a player claimed meanwhile, a group gone). It costs a member who leaves by
+  mistake a few taps; none of these screens has a link that leaves it mid-move to look something up
+  (the player popup stays on the screen, and on Add has no links), so a member doesn't lose a move by
   following one. A link like that added to one, a team's roster from a proposal say, is a reason to
   look at this again. Each fetches MFL's page for it, its links made whole, and draws it as that
   page's own screen does, moves included. A screen that writes reads MFL's page afresh on every
   arrival (its section or view tapped, another view left for it, Back to it), showing its last drawing
   dimmed and locked meanwhile, so what the member changed and didn't save goes when they leave; coming
   back to the app reads it afresh too, unless they've started on it, and an arrival during a save or
-  move waits for it. A move (a drop, an IR save, a trade answered or withdrawn) reads the page afresh
-  to show its outcome, where MFL's page reloads. If MFL doesn't answer, it says so with Retry rather
-  than show the last drawing. A page it can't use, or checks that can't load, are replaced by MFL's
-  page (so Back skips it), where the screen draws as its own page. Rosters' Drop and IR on a player
-  open his row (`#moves-drop/player-<id>`). The commissioner's view and a logged-out one keep MFL's
-  pages.
+  move waits for it. A move (an add or bid, a drop, an IR save, a trade answered or withdrawn) reads
+  the page afresh to show its outcome, where MFL's page reloads. If MFL doesn't answer, it says so
+  with Retry rather than show the last drawing. A page it can't use, or checks that can't load, are
+  replaced by MFL's page (so Back skips it), where the screen draws as its own page. Rosters' Drop and
+  IR on a player open his row (`#moves-drop/player-<id>`), and its Add his move at the drop step
+  (`#moves-add/player-<id>`), Back returning to Rosters. Add fills MFL's form as MFL's picker script
+  would (`ui/add-form.js`), as the page isn't run: only the picker at the version v2 copies, set up on
+  the page as v2 copies it, else MFL's page (Outside change). The commissioner's view and a logged-out
+  one keep MFL's pages.
 - Within **MFL's rules**.
 - **As few chores as possible** for the commissioner, stable year to year.
 
@@ -330,14 +336,16 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   changed, or no longer has (HTTP 404), fails the run like a flag, naming the page, or the item and
   field, usually before a member opens it. One MFL didn't give this time (a refusal, an error, its
   home page) fails the run too, at once, named apart from a change, as a lasting refusal (a feed
-  answering 403) is a change v2 would meet. It only reads, and nothing of a page goes in the
-  run's log, which is public. Out of season it leaves out what's of a week (live scoring, projections,
-  the stats feed); Lineup passes as v2 takes it, MFL's refusal included (the season over). Pages are parsed with jsdom, not a browser, and MFL's scripts aren't run:
-  Add/Drop's fields are found on the page rather than in its form, which MFL puts inside a table and
-  jsdom, unlike a browser, doesn't give them to. `tests/readers.test.mjs` fails on a reader of MFL's
-  pages that neither the check nor a chore tries on MFL's page. Not seen: how a page draws, what MFL's
-  scripts give (Add's picker), the message board's pages (restyled, with no reader), and what only a
-  member's own settings change.
+  answering 403) is a change v2 would meet. It only reads, and nothing of a page goes in the run's
+  log, which is public. Out of season it leaves out what's of a week (live scoring, projections, the
+  stats feed); Lineup passes as v2 takes it, MFL's refusal included (the season over). Pages are
+  parsed with jsdom, not a browser, and MFL's scripts aren't run: Add/Drop's fields are found by their
+  place in the page (`ui/add-form.js`), as v2's home page finds them, MFL's form being inside a table,
+  which a parsed page doesn't give them to. MFL's picker script, which Add copies, is checked against
+  the saved copy (`tools/verify/screens/picker.js`): its pick and its bid rule.
+  `tests/readers.test.mjs` fails on a reader of MFL's pages that neither the check nor a chore tries
+  on MFL's page. Not seen: how a page draws, what MFL's other scripts give, the message board's pages
+  (restyled, with no reader), and what only a member's own settings change.
 - **The job keeps MFL's pages as it finds them,** for `tests/fixtures/pages/`: a page the check flags
   as v2 can't read is saved on the run, so its fix starts from MFL's new page, and a dry run with
   "Save pages" saves every page the check reads, so the saved samples can follow the season (its
@@ -400,11 +408,13 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   | Check | When | Catches | Blind to |
   |---|---|---|---|
   | `tests/readers.test.mjs` | every pull request | A reader that takes another page, the login page or an empty one for "none"; a reader no check or chore tries on MFL's page | MFL's live page |
+  | `tools/verify/picker.py` (Chromium, WebKit) | every pull request | v2 filling Add's form otherwise than MFL's picker script does, on every saved Add/Drop page: any field, and which moves are bids | Pages not saved; MFL's live script (the daily job's) |
+  | Add's read of MFL's page (`readAddPage`, `ui/add-form.js`) | each time Add opens | MFL's picker at another version, or set up otherwise on the page: Add gives way to MFL's page, which runs MFL's own | A change to the script that keeps its version (the daily job's) |
   | `tests/export-shapes.test.mjs` | every pull request | A rule that doesn't fail without its field; an export the job reads with no rules | MFL's live exports |
   | `tests/checked.test.mjs` | every pull request | A read in v2's screens without `check: strict` or `lenient` | Whether the chosen one is right |
   | `tests/stage-pages.test.mjs` | every pull request | A reader that no longer reads a season stage's saved page | Stages not saved |
   | `pages.py` | pull requests that touch the site, header or harness | Which screen takes each saved page, each season stage's and a member's own home page layout included | Pages not saved; what changed since they were saved |
-  | The daily job's check (`jobs/mfl-check.mjs`) | every morning | An export, page or feed v2 reads that MFL changed or removed, as the commissioner's team sees it | How a page draws; MFL's scripts; the message board's pages; what only a member's own settings change; the commissioner's own pages |
+  | The daily job's check (`jobs/mfl-check.mjs`) | every morning | An export, page or feed v2 reads that MFL changed or removed, as the commissioner's team sees it; MFL's picker script's pick or bid rule changed from the saved copy Add follows | How a page draws; MFL's other scripts; the message board's pages; what only a member's own settings change; the commissioner's own pages |
   | `lib/rounds.js` (`roundPlaces`), in a league with `playoffs.rounds` | each time League › Winners or Rosters › Draft loads in the playoffs | The commissioner's playoff-week matchups not fitting the rounds: a round's weeks not MFL's, a week with none, a team back after going out, a head-to-head round's winners not going on, or a ranked round's top scores, or its `advance`, not going on; all but the last two show a note in place of the places | Matchups that fit the rounds but aren't what the league decided; on League › Scores, a ranked round's card is left out when a round's team has no matchup that week, with nothing said |
   | The devices form's rows (Devices) | each page with errors | A fallback, a "Couldn't load" or an "MFL's … has changed" a member met | What no member opened |
 

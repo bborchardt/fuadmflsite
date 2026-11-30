@@ -37,7 +37,15 @@ export function addForm(doc) {
     const next = forms.find((each) => before(form, each) && !form.contains(each));
     const fields = [...doc.querySelectorAll(FIELDS)].filter((field) => before(form, field) && (!next || before(field, next)));
     const named = (name) => fields.find((field) => field.name === name) || null;
-    return {action: form.getAttribute("action") || "add_drop", fields, named};
+    // whole, as a page drawn on the home page would otherwise post to the home page's address
+    const written = form.getAttribute("action") || "add_drop";
+    let action = written;
+    try {
+        action = new URL(written, doc.baseURI).href;
+    } catch (error) {
+        // a page parsed with no address of its own (the daily job's), which never posts it
+    }
+    return {action, fields, named};
 }
 
 // what the browser would post: the fields in order, a box only when ticked, no buttons

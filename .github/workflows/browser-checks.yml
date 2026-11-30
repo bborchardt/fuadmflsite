@@ -28,6 +28,8 @@ jobs:
         include:
           - {name: pages, run: "tools/verify/pages.py", browsers: webkit}
           - {name: header, run: "tools/verify/header.py --built", browsers: "chromium webkit"}
+          # Add's form filled as MFL's picker script fills it, on every saved Add/Drop page
+          - {name: picker, run: "tools/verify/picker.py", browsers: "chromium webkit"}
           - {name: requests, run: "tools/verify/requests.py --built --base \"origin/$BASE_REF\" ${MORE_INTENDED:+--more-intended}", browsers: webkit}
           # WebKit, which iPhones draw with, at every width, in four jobs to stay within 10 minutes;
           # Chromium and Firefox at a phone's and a desktop's

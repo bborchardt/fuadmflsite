@@ -223,8 +223,10 @@ Each is an ordinary page form, posted from the logged-in browser.
     recently, `!` game started, `#` locked by the global player lock (from the Sunday noon lock to
     the Wednesday night run, and a dropped player until the run after two days), `(R)` rookie. Only
     a free agent with no flag can be added at once.
-  - The form opens between the table's rows, so its fields belong to it without being inside it
-    (`input.form`, not `form.querySelector`).
+  - The form opens between the table's rows, so on the page a browser runs its fields belong to it
+    without being inside it (`input.form`, not `form.querySelector`). A page only parsed may not give
+    them to it: Chromium's `DOMParser` and jsdom leave the form empty, WebKit's doesn't. v2 takes them
+    by their place in the page, after the form and before the next (`ui/add-form.js`).
   - `picker.js` draws the rows (`tr#add_<id>`, `tr#drop_<id>`). A click fills the hidden id and the
     "To Add"/"To Drop" cells (`#add_name_field_id`, `#drop_name_field_id`), then
     `picker_locked_check(...)` shows or hides the bid, group and comment rows (`#amt_field_id`,
