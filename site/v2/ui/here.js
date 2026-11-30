@@ -46,6 +46,9 @@ export function drawHere({id, on, tap, url, what, draw, reads: started = null, l
     // the page the last read was of
     let drawnOf = null;
     let current = null;
+    // the last drawing of MFL's page, which a move's outcome is drawn after, though placeholders have
+    // taken its place
+    let drawn = null;
     let touched = false;
     // only the latest read is drawn, as arrivals can come close together; `reading` while one waits on MFL
     let latest = 0;
@@ -69,19 +72,20 @@ export function drawHere({id, on, tap, url, what, draw, reads: started = null, l
         mount.innerHTML = `<section class="fuad-panel">${failedMarkup(what, error, page())}</section>`;
         current.replaceWith(mount);
         current = mount;
+        drawn = null;
         touched = false;
         armRetry(mount.querySelector("button"), error, () => {
             mount.innerHTML = `<section class="fuad-panel">${placeholders(8)}</section>`;
             read(false, flash);
         });
     };
-    // an arrival's: the last drawing would show what may no longer be MFL's, then give way to the new
-    // one's placeholders and then to it, where placeholders give way once
+    // an arrival's: the last drawing may no longer be MFL's
     let blanked = null;
     const blank = () => {
         if (current === blanked) {
             return;
         }
+        leave();
         const mount = fresh();
         blanked = mount;
         mount.innerHTML = `<section class="fuad-panel">${placeholders(8)}</section>`;
@@ -128,6 +132,7 @@ export function drawHere({id, on, tap, url, what, draw, reads: started = null, l
         const mount = fresh();
         current.replaceWith(mount);
         current = mount;
+        drawn = mount;
         touched = false;
         await draw({
             source: doc, mount, flash, reads,
@@ -141,7 +146,7 @@ export function drawHere({id, on, tap, url, what, draw, reads: started = null, l
             },
             // the read after a move, which an arrival waiting for the move takes as its own (below)
             again: (next) => {
-                if (current === mount) {
+                if (drawn === mount) {
                     read(false, next);
                 }
             }
@@ -166,9 +171,11 @@ export function drawHere({id, on, tap, url, what, draw, reads: started = null, l
     };
     // arrivals close together (a section tap and the view it shows) read once
     let queued = false;
-    const arrive = () => {
+    // `keep`: coming back to the app, not to the view, which keeps the drawing, and the member's place
+    // in it, dimmed until the read
+    const arrive = ({keep = false} = {}) => {
         // at once, before the view is drawn again; a save or move under way keeps its drawing (below)
-        if (showing() && !current.classList.contains(SAVING)) {
+        if (!keep && showing() && !current.classList.contains(SAVING)) {
             blank();
         }
         if (queued) {
@@ -186,13 +193,16 @@ export function drawHere({id, on, tap, url, what, draw, reads: started = null, l
             }
             queued = false;
             if (showing() && latest === since) {
-                blank();
+                if (!keep) {
+                    blank();
+                }
                 read();
             }
         };
         setTimeout(go, 0);
     };
     current = fresh();
+    blanked = current;
     current.innerHTML = `<section class="fuad-panel">${placeholders(8)}</section>`;
     (document.querySelector(".pagebody") || document.body).prepend(current);
     let wasShowing = showing();
@@ -212,7 +222,7 @@ export function drawHere({id, on, tap, url, what, draw, reads: started = null, l
             arrive();
         }
     });
-    onSectionTap(tap, arrive);
+    onSectionTap(tap, () => arrive());
     window.addEventListener("pageshow", (event) => {
         if (event.persisted) {
             arrive();
@@ -220,7 +230,7 @@ export function drawHere({id, on, tap, url, what, draw, reads: started = null, l
     });
     document.addEventListener("visibilitychange", () => {
         if (!document.hidden && !touched) {
-            arrive();
+            arrive({keep: true});
         }
     });
     return read(true);
