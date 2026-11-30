@@ -125,9 +125,10 @@ export async function drawAdd({context, franchiseId, source = document, mount: g
     if (!given && !body) {
         return;
     }
-    // the dialog's layer of the drawing this one replaces
+    // the drawing this one replaces closes its dialog, which holds the page's scroll and focus, and
+    // takes its layer away
     if (given) {
-        document.querySelectorAll(".fuad-add-layer").forEach((old) => old.remove());
+        window.dispatchEvent(new CustomEvent("fuad-add-left"));
     }
     const mount = given || document.createElement("div");
     mount.id = "fuad-add";
@@ -161,7 +162,8 @@ export async function drawAdd({context, franchiseId, source = document, mount: g
         standAside();
         return;
     }
-    const page = readAddPage(source);
+    // MFL's Add/Drop page itself, should its form name no address to post to
+    const page = readAddPage(source, given ? `${window.location.origin}/${context.season}/add_drop?L=${encodeURIComponent(context.leagueId)}` : window.location.href);
     // not the page v2 knows (MFL changed it, its picker included): MFL's own page, restyled
     if (!page) {
         pageChanged("Add/Drop page");
@@ -187,11 +189,12 @@ export async function drawAdd({context, franchiseId, source = document, mount: g
     // on the home page, the desktop dialog closes as Add is left (here.js leave)
     if (given) {
         window.addEventListener("fuad-add-left", function left() {
+            if (closeDialog) {
+                closeDialog({restore: false});
+            }
             if (!mount.isConnected) {
                 window.removeEventListener("fuad-add-left", left);
                 layer.remove();
-            } else if (closeDialog) {
-                closeDialog({restore: false});
             }
         });
     }
@@ -354,6 +357,8 @@ export async function drawAdd({context, franchiseId, source = document, mount: g
         window.scrollTo(0, 0);
     }
 
+    // on the home page, stepping back to Add's own entry as it starts afresh (below)
+    let settling = false;
     window.addEventListener("popstate", function step(event) {
         // a drawing a newer one replaced, or one the member has left
         if (given && !mount.isConnected) {
@@ -361,6 +366,11 @@ export async function drawAdd({context, franchiseId, source = document, mount: g
             return;
         }
         if (!shown()) {
+            return;
+        }
+        if (settling) {
+            settling = false;
+            plain();
             return;
         }
         const entry = event.state && event.state.fuadAdd ? event.state : null;
@@ -384,15 +394,23 @@ export async function drawAdd({context, franchiseId, source = document, mount: g
     if (!given && /^#(players|drops|review)$/.test(window.location.hash)) {
         window.history.replaceState(null, "", window.location.pathname + window.location.search);
     }
+    // Add's own entry without a step's mark: the one it lands on may be a step too (Rosters' Add
+    // replaces its entry with the drop step)
+    function plain() {
+        const rest = {...(window.history.state || {})};
+        delete rest.fuadAdd;
+        delete rest.depth;
+        window.history.replaceState(Object.keys(rest).length ? rest : null, "", window.location.href);
+        depth = 0;
+        state.screen = "home";
+    }
     const entry = window.history.state;
     if (given && entry && entry.fuadAdd) {
         if (entry.depth > 0) {
+            settling = true;
             window.history.go(-entry.depth);
         } else {
-            const rest = {...entry};
-            delete rest.fuadAdd;
-            delete rest.depth;
-            window.history.replaceState(Object.keys(rest).length ? rest : null, "", window.location.href);
+            plain();
         }
     }
 
@@ -405,10 +423,7 @@ export async function drawAdd({context, franchiseId, source = document, mount: g
                 return;
             }
             const toHome = () => {
-                const rest = {...(window.history.state || {})};
-                delete rest.fuadAdd;
-                delete rest.depth;
-                window.history.replaceState(Object.keys(rest).length ? rest : null, "", window.location.href);
+                plain();
                 detour(null);
                 again(next);
             };

@@ -35,11 +35,15 @@ export function replaceEntry(url, steps = 0) {
     }
 }
 
-// a reload with a dialog's entry current: nothing is open over it
-if (ownsEntry()) {
+// the current entry no longer a dialog's
+function unmark() {
     const rest = {...window.history.state};
     delete rest.fuadDialog;
     window.history.replaceState(Object.keys(rest).length ? rest : null, "");
+}
+// a reload with a dialog's entry current: nothing is open over it
+if (ownsEntry()) {
+    unmark();
 }
 
 // `layer` is the full-screen backdrop holding `panel`; `opener` gets focus back (Safari doesn't
@@ -96,6 +100,12 @@ export function openDialog(layer, {panel = layer.firstElementChild, opener = doc
                 close({restore: false});
             } else {
                 close({restore: false, keepEntry: true});
+                // Safari keeps an entry's state through a replace that changes only the #, which would
+                // leave the page the link leads to marked as a dialog's (a move counting it as one to
+                // step back past)
+                if (ownsEntry()) {
+                    unmark();
+                }
                 window.location.replace(link.href);
             }
             return;

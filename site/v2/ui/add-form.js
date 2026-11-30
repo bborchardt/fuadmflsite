@@ -25,7 +25,7 @@ export const pageScripts = (doc) => [...doc.querySelectorAll("script")].map((scr
 // (docs/mfl.md), but a page only parsed may not (Chromium's DOMParser leaves the form empty). They're
 // the named fields after it, in the page's order, up to the next form, read as a browser would post them.
 const FIELDS = "input[name], select[name], textarea[name], button[name]";
-export function addForm(doc) {
+export function addForm(doc, base = doc.baseURI) {
     const add = doc.getElementById("add_pid_field_id");
     const forms = [...doc.querySelectorAll("form")];
     // Node.DOCUMENT_POSITION_FOLLOWING, which a page parsed in the daily job (jsdom) has no global for
@@ -37,11 +37,11 @@ export function addForm(doc) {
     const next = forms.find((each) => before(form, each) && !form.contains(each));
     const fields = [...doc.querySelectorAll(FIELDS)].filter((field) => before(form, field) && (!next || before(field, next)));
     const named = (name) => fields.find((field) => field.name === name) || null;
-    // whole, as a page drawn on the home page would otherwise post to the home page's address
+    // whole: `base` is MFL's page, as a page drawn on the home page would otherwise post to its address
     const written = form.getAttribute("action") || "add_drop";
     let action = written;
     try {
-        action = new URL(written, doc.baseURI).href;
+        action = new URL(written, base).href;
     } catch (error) {
         // a page parsed with no address of its own (the daily job's), which never posts it
     }
@@ -68,8 +68,8 @@ function posted(form) {
 }
 
 // {form, lists, submit} from MFL's Add/Drop page, or null when it isn't the page v2 knows
-export function readAddPage(doc) {
-    const form = addForm(doc);
+export function readAddPage(doc, base = doc.baseURI) {
+    const form = addForm(doc, base);
     const scripts = pageScripts(doc);
     const lists = readPlayerLists(scripts);
     const picker = [...doc.querySelectorAll("script[src]")].map((script) => script.getAttribute("src")).filter((src) => /\/picker\.js(\?|$)/.test(src));
