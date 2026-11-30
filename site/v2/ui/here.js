@@ -185,8 +185,9 @@ export function drawHere({id, on, tap, url, what, draw, reads: started = null, l
             return;
         }
         queued = true;
-        // a read still waiting on MFL counts as begun since
-        const since = reading ? latest - 1 : latest;
+        // a read still waiting on MFL counts as begun since, if it's of the page now asked for (not
+        // Trades' list, a proposal tapped as it loads)
+        const since = reading && drawnOf === page() ? latest - 1 : latest;
         const go = () => {
             // a save or move under way finishes first; a read begun since the arrival (the move's
             // own, drawing its outcome) is as fresh as the arrival asks, so it's the arrival's read
