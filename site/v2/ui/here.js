@@ -1,4 +1,4 @@
-// A screen that writes, drawn on the home page (Lineup, Moves › Drop and IR; docs/design.md: A
+// A screen that writes, drawn on the home page (Lineup, Moves › Drop, IR and Trades' list; docs/design.md: A
 // member's screens that write) from MFL's own page for it, fetched and read as that page's own screen
 // reads it, without loading MFL's page, its scripts or v2 again. MFL's page is read afresh on every
 // arrival (its section or view tapped, another view left for it, Back to it), the last drawing shown
@@ -39,8 +39,9 @@ export function drawHere({id, on, tap, url, what, draw}) {
     const showing = () => root.classList.contains(on);
     let current = null;
     let touched = false;
-    // only the latest read is drawn, as arrivals can come close together
+    // only the latest read is drawn, as arrivals can come close together; `reading` while one waits on MFL
     let latest = 0;
+    let reading = false;
     const fresh = () => {
         const mount = document.createElement("div");
         mount.id = id;
@@ -73,6 +74,7 @@ export function drawHere({id, on, tap, url, what, draw}) {
             current.classList.add("fuad-here-locked");
         }
         current.setAttribute("aria-busy", "true");
+        reading = true;
         let doc;
         try {
             const response = await mflFetch(url, {credentials: "include", cache: "no-store"});
@@ -82,6 +84,7 @@ export function drawHere({id, on, tap, url, what, draw}) {
             doc = anchored(new DOMParser().parseFromString(await response.text(), "text/html"), url);
         } catch (error) {
             if (asked === latest) {
+                reading = false;
                 console.error(`[fuad] couldn't read ${what}'s page:`, error);
                 // not the last drawing, which may no longer be MFL's
                 failed(error, flash);
@@ -91,6 +94,7 @@ export function drawHere({id, on, tap, url, what, draw}) {
         if (asked !== latest) {
             return;
         }
+        reading = false;
         const mount = fresh();
         current.replaceWith(mount);
         current = mount;
@@ -105,11 +109,9 @@ export function drawHere({id, on, tap, url, what, draw}) {
                     window.location.replace(url);
                 }
             },
-            // the read after a move: an arrival waiting for the move is this read, so its outcome stays
+            // the read after a move, which an arrival waiting for the move takes as its own (below)
             again: (next) => {
                 if (current === mount) {
-                    clearTimeout(waiting);
-                    queued = false;
                     read(false, next);
                 }
             }
@@ -134,24 +136,26 @@ export function drawHere({id, on, tap, url, what, draw}) {
     };
     // arrivals close together (a section tap and the view it shows) read once
     let queued = false;
-    let waiting = null;
     const arrive = () => {
         if (queued) {
             return;
         }
         queued = true;
+        // a read still waiting on MFL counts as begun since
+        const since = reading ? latest - 1 : latest;
         const go = () => {
-            // a save under way finishes first, so its outcome is shown and then read afresh, once
+            // a save or move under way finishes first; a read begun since the arrival (the move's
+            // own, drawing its outcome) is as fresh as the arrival asks, so it's the arrival's read
             if (current.classList.contains(SAVING)) {
-                waiting = setTimeout(go, 250);
+                setTimeout(go, 250);
                 return;
             }
             queued = false;
-            if (showing()) {
+            if (showing() && latest === since) {
                 read();
             }
         };
-        waiting = setTimeout(go, 0);
+        setTimeout(go, 0);
     };
     current = fresh();
     current.innerHTML = `<section class="fuad-panel">${placeholders(8)}</section>`;

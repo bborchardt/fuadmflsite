@@ -93,10 +93,19 @@ export async function drawTrades({context, franchiseId, addHref, teamHref, listH
     show();
 
     const wide = window.matchMedia(WIDE);
-    // what a move left: on the home page from its fresh read, or from a proposal sent on MFL's page
+    // what a move left: on the home page from its fresh read, or from a proposal sent on MFL's page,
+    // left again for MFL's Trades page should the home page give way to it
     const flash = left || takeFlash(FLASH_KEY);
+    const giveWay = () => {
+        if (given && (flash.done || flash.error || flash.note)) {
+            leaveFlash(FLASH_KEY, flash);
+        }
+        standAside();
+    };
     const listUrl = `${window.location.origin}/${context.season}/options?L=${encodeURIComponent(context.leagueId)}&O=05`;
-    const list = listHref || listUrl;
+    // a move on MFL's own Trades page reloads it, where the home page gave way to it; a proposal
+    // returns to the member's list
+    const list = (proposal && listHref) || listUrl;
     const proposeUrl = (partner) => `${listUrl}&FRANCHISE=${franchiseId},${partner}`;
     const state = {
         data: null, games: null, busy: null,
@@ -499,7 +508,7 @@ export async function drawTrades({context, franchiseId, addHref, teamHref, listH
             state.games = await games;
             state.data = data;
         } catch (error) {
-            loadFailed("Trades", error, body, standAside);
+            loadFailed("Trades", error, body, giveWay);
             return;
         }
         if (proposal && !state.expires) {
