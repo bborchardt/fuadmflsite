@@ -76,8 +76,8 @@ Why the league site and the daily job work the way they do. MFL's own behavior i
   following one. A link like that added to one, a team's roster from a proposal say, is a reason to
   look at this again. Each fetches MFL's page for it, its links made whole, and draws it as that
   page's own screen does, moves included. A Moves screen's own reads (the rosters, pending bids and
-  the rest) start with that fetch rather than after it, a round trip or more on a phone; Lineup's
-  depend on the week MFL's page shows. A screen that writes reads MFL's page afresh on every
+  the rest) start with that fetch, as the two in turn would cost a round trip or more on a phone;
+  Lineup's depend on the week MFL's page shows. A screen that writes reads MFL's page afresh on every
   arrival (its section or view tapped, another view left for it, Back to it), showing its last drawing
   dimmed and locked meanwhile, so what the member changed and didn't save goes when they leave; coming
   back to the app reads it afresh too, unless they've started on it, and an arrival during a save or

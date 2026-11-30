@@ -42,7 +42,7 @@ function formFields(form, playerId) {
     return fields;
 }
 
-// `source`, `mount`, `standAside`, `flash` and `again`: on the home page (here.js drawHere)
+// `source`, `mount`, `standAside`, `flash`, `again` and `reads`: on the home page (here.js drawHere)
 export async function drawDrop({context, franchiseId, source = document, mount: given = null, standAside: leave = null, flash: left = null, again = null, reads = null}) {
     // on the home page there's no MFL page under it to fall back on: its failures leave for MFL's
     const body = given ? null : document.querySelector(".pagebody");

@@ -118,13 +118,13 @@ async function saveGroup(context, franchiseId, round, change, {read = mflConfirm
     return send(new URL(form.getAttribute("action") || "options", url).href, {method: "POST", body: fields});
 }
 
-// `source`, `mount`, `standAside`, `flash` and `again`: on the home page (here.js drawHere)
 // what Add reads besides MFL's page: the data, and the week's projections, as Scores has them
 // (ui/projections.js), so the list is sorted by them as it first shows
 function addReads(context, franchiseId) {
     return Promise.all([loadData(context, franchiseId), weekFeed(context, Number(window.liveScoringWeek))]);
 }
 
+// `source`, `mount`, `standAside`, `flash`, `again` and `reads`: on the home page (here.js drawHere)
 export async function drawAdd({context, franchiseId, source = document, mount: given = null, standAside: leave = null, flash: left = null, again = null, reads = null}) {
     // on the home page there's no MFL page under it to fall back on: its failures leave for MFL's
     const body = given ? null : document.querySelector(".pagebody");

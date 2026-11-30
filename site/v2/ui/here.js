@@ -35,7 +35,7 @@ export function anchored(doc, base) {
 // change between them is an arrival); `leave()`: undoes what a drawing set outside its element (a
 // phone's step bar), as the view is left or another of its pages shown; `what`: "your lineup", as
 // failedMarkup names it. `reads()`: the screen's own reads, which don't wait on MFL's page, started with
-// it on each read of it rather than after it (a round trip or more on a phone). `draw({source, mount,
+// each read of it, as the two in turn would cost a round trip or more on a phone. `draw({source, mount,
 // standAside, flash, again, reads})` draws MFL's page `source` into `mount` with those reads;
 // `again(flash)` reads MFL's page afresh after a move and draws it with `flash` (what the move left: its
 // done line, its error).

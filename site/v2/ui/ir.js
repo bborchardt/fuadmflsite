@@ -19,7 +19,6 @@ import {askedPlayer} from "./nav.js";
 
 const FLASH_KEY = "fuad.irFlash";
 
-// `source`, `mount`, `standAside`, `flash` and `again`: on the home page (here.js drawHere)
 // what IR reads besides MFL's page: the data, and today's report of who the NFL lists on IR and when
 // he's expected back
 function irReads(context, franchiseId) {
@@ -29,6 +28,7 @@ function irReads(context, franchiseId) {
     ]);
 }
 
+// `source`, `mount`, `standAside`, `flash`, `again` and `reads`: on the home page (here.js drawHere)
 export async function drawIR({context, franchiseId, dropHref, source = document, mount: given = null, standAside: leave = null, flash: left = null, again = null, reads = null}) {
     // on the home page there's no MFL page under it to fall back on: its failures leave for MFL's
     const body = given ? null : document.querySelector(".pagebody");

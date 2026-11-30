@@ -48,8 +48,6 @@ async function loadGames(context) {
     return {teams, all: [...teams.values(), ...teamKickoffs(nextWeek).values()], deadline};
 }
 
-// `listHref`: the member's Trades list (nav.js), where a move's outcome is shown. `source`, `mount`,
-// `standAside`, `flash` and `again`: on the home page (here.js drawHere), the list only
 // what Trades reads besides MFL's page: the data, then the games. A schedule MFL changed fails it once
 // the data is in; if the data fails first, that's the failure
 async function tradeReads(context, franchiseId) {
@@ -59,6 +57,8 @@ async function tradeReads(context, franchiseId) {
     return {data, games: await games};
 }
 
+// `listHref`: the member's Trades list (nav.js), where a move's outcome is shown. `source`, `mount`,
+// `standAside`, `flash`, `again` and `reads`: on the home page (here.js drawHere), the list only
 export async function drawTrades({context, franchiseId, addHref, teamHref, listHref = null, source = document, mount: given = null, standAside: leave = null, flash: left = null, again = null, reads = null}) {
     // on the home page there's no MFL page under it to fall back on: its failures leave for MFL's
     const body = given ? null : document.querySelector(".pagebody");
