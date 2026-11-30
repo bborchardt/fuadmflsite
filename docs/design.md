@@ -78,11 +78,13 @@ Why the league site and the daily job work the way they do. MFL's own behavior i
   page's own screen does, moves included. A Moves screen's own reads (the rosters, pending bids and
   the rest) start with that fetch, as the two in turn would cost a round trip or more on a phone;
   Lineup's depend on the week MFL's page shows. A screen that writes reads MFL's page afresh on every
-  arrival (its section or view tapped, another view left for it, Back to it), showing its last drawing
-  dimmed and locked meanwhile, so what the member changed and didn't save goes when they leave; coming
+  arrival (its section or view tapped, another view left for it, Back to it), showing placeholders
+  meanwhile as on the first, so what the member changed and didn't save goes when they leave; coming
   back to the app reads it afresh too, unless they've started on it, and an arrival during a save or
-  move waits for it. A move (an add or bid, a drop, an IR save, a trade answered or withdrawn) reads
-  the page afresh to show its outcome, where MFL's page reloads. If MFL doesn't answer, it says so
+  move waits for it. The last drawing isn't shown meanwhile: it may no longer be MFL's, and it gave
+  way to the new drawing's own placeholders and then to it, a flash where placeholders give way once.
+  A move (an add or bid, a drop, an IR save, a trade answered or withdrawn) reads the page afresh to
+  show its outcome, where MFL's page reloads, its drawing dimmed and locked until then. If MFL doesn't answer, it says so
   with Retry rather than show the last drawing. A page it can't use, or checks that can't load, are
   replaced by MFL's page (so Back skips it), where the screen draws as its own page. Rosters' Drop and
   IR on a player open his row (`#moves-drop/player-<id>`), and its Add his move at the drop step

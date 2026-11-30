@@ -1,8 +1,8 @@
 // A screen that writes, drawn on the home page (Lineup, Moves › Drop, IR and Trades; docs/design.md: A
 // member's screens that write) from MFL's own page for it, fetched and read as that page's own screen
 // reads it, without loading MFL's page, its scripts or v2 again. MFL's page is read afresh on every
-// arrival (its section or view tapped, another view left for it, Back to it), the last drawing shown
-// meanwhile, locked: what the member changed and didn't save goes when they leave. Coming back to the
+// arrival (its section or view tapped, another view left for it, Back to it), with placeholders
+// meanwhile, as on the first: what the member changed and didn't save goes when they leave. Coming back to the
 // app reads it afresh too, unless they've started on it. A page v2 can't use (MFL changed it, a
 // refusal, logged out since) sends the member to MFL's page itself, where the screen draws as it
 // always has.
@@ -75,9 +75,23 @@ export function drawHere({id, on, tap, url, what, draw, reads: started = null, l
             read(false, flash);
         });
     };
+    // an arrival's: the last drawing would show what may no longer be MFL's, then give way to the new
+    // one's placeholders and then to it, where placeholders give way once
+    let blanked = null;
+    const blank = () => {
+        if (current === blanked) {
+            return;
+        }
+        const mount = fresh();
+        blanked = mount;
+        mount.innerHTML = `<section class="fuad-panel">${placeholders(8)}</section>`;
+        current.replaceWith(mount);
+        current = mount;
+        touched = false;
+    };
     const load = async (flash = null) => {
         const asked = ++latest;
-        // the last drawing stays, locked, until MFL's page is in (placeholders need no lock)
+        // the drawing a move leaves stays, locked, until MFL's page is in (placeholders need no lock)
         if (!current.querySelector(".fuad-placeholder")) {
             current.classList.add("fuad-here-locked");
         }
@@ -153,6 +167,10 @@ export function drawHere({id, on, tap, url, what, draw, reads: started = null, l
     // arrivals close together (a section tap and the view it shows) read once
     let queued = false;
     const arrive = () => {
+        // at once, before the view is drawn again; a save or move under way keeps its drawing (below)
+        if (showing() && !current.classList.contains(SAVING)) {
+            blank();
+        }
         if (queued) {
             return;
         }
@@ -168,6 +186,7 @@ export function drawHere({id, on, tap, url, what, draw, reads: started = null, l
             }
             queued = false;
             if (showing() && latest === since) {
+                blank();
                 read();
             }
         };
