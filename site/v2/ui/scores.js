@@ -464,6 +464,17 @@ export function drawScores(mount, data) {
     };
     // drawn as it shows next (resume), unless it's on screen
     let stale = false;
+    // the current week, as first drawn: an open matchup and its bench closed too
+    const afresh = () => {
+        const fresh = {week: currentWeek, season: false, best: false};
+        if (stale || !same(fresh) || state.open !== null || state.bench.size) {
+            stale = false;
+            state.open = null;
+            state.bench = new Set();
+            setView(fresh);
+        }
+        keep();
+    };
     onSectionTap("League", () => {
         const fresh = {week: currentWeek, season: false, best: false};
         if (!data.showing()) {
@@ -476,10 +487,13 @@ export function drawScores(mount, data) {
             return;
         }
         // tapped on Scores itself, which stays in this entry
-        if (!same(fresh)) {
-            setView(fresh);
+        afresh();
+    });
+    // Scores' own tab, tapped on Scores: as its section's link (a tab from another view is a new entry)
+    onSectionTap("League/Scores", () => {
+        if (data.showing()) {
+            afresh();
         }
-        keep();
     });
 
     const start = fromKept(keptHere(KEPT));
@@ -492,10 +506,13 @@ export function drawScores(mount, data) {
         // back on Scores from another view: as its entry has it (Back), or afresh (a tab, the menu, a link)
         resume: () => {
             const kept = fromKept(keptHere(KEPT));
-            const view = kept || {week: currentWeek, season: false, best: false};
-            if (stale || !same(view)) {
+            if (!kept) {
+                afresh();
+                return;
+            }
+            if (stale || !same(kept)) {
                 stale = false;
-                setView(view);
+                setView(kept);
             }
             keep();
         }

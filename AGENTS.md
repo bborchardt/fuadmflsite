@@ -52,7 +52,8 @@ docs/design.md and docs/mfl.md explain why things are as they are; MFL behaves i
 
 ## Conventions
 - A view that holds state a member sets (a week, a filter, a search) keeps it through `ui/kept.js`:
-  its section's link starts it afresh, its tab finds it as left, Back restores it (docs/design.md).
+  Back restores it as it was left, and any other way to it (its section's link, its tab, the menu, a
+  link) starts it afresh (docs/design.md). A screen that writes starts afresh even on Back.
 - Before merging, a reviewer pass focused on functional breakage, repeated until no blockers.
 - Comments only where the code is non-obvious, saying why. Docs describe the current state, with no
   history.

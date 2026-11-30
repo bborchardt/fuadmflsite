@@ -310,6 +310,14 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                 },
                 reset: () => take(null)
             });
+            // Players' own tab, tapped on Players, starts it afresh in this entry, as its section's link
+            // does; a tab from another view is a new entry, which resume starts afresh
+            onSectionTap("Rosters/Players", () => {
+                if (window.location.hash === "#rosters-players") {
+                    take(null);
+                    keep();
+                }
+            });
             // the member's watch list (watch.js) for the Watching chip; a star in the player popup changes it
             let watched = null;
             let redrawn = () => {};
@@ -488,6 +496,13 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                 reset: () => {
                     want = null;
                     showRounds();
+                }
+            });
+            onSectionTap("Rosters/Draft", () => {
+                if (window.location.hash === "#rosters-draft" && first) {
+                    want = null;
+                    showRounds();
+                    keepHere("draft", openRounds());
                 }
             });
             drawPanel(mount, {
