@@ -119,7 +119,13 @@ async function saveGroup(context, franchiseId, round, change, {read = mflConfirm
 }
 
 // `source`, `mount`, `standAside`, `flash` and `again`: on the home page (here.js drawHere)
-export async function drawAdd({context, franchiseId, source = document, mount: given = null, standAside: leave = null, flash: left = null, again = null}) {
+// what Add reads besides MFL's page: the data, and the week's projections, as Scores has them
+// (ui/projections.js), so the list is sorted by them as it first shows
+function addReads(context, franchiseId) {
+    return Promise.all([loadData(context, franchiseId), weekFeed(context, Number(window.liveScoringWeek))]);
+}
+
+export async function drawAdd({context, franchiseId, source = document, mount: given = null, standAside: leave = null, flash: left = null, again = null, reads = null}) {
     // on the home page there's no MFL page under it to fall back on: its failures leave for MFL's
     const body = given ? null : document.querySelector(".pagebody");
     if (!given && !body) {
@@ -839,9 +845,8 @@ export async function drawAdd({context, franchiseId, source = document, mount: g
     async function load() {
         render();
         try {
-            // the week's projections, as Scores has them (ui/projections.js), with the data, so the
-            // list is sorted by them as it first shows; MFL's own where the feed has none
-            const [data, feed] = await Promise.all([loadData(context, franchiseId), weekFeed(context, Number(window.liveScoringWeek))]);
+            // MFL's own projection where the feed has none
+            const [data, feed] = await (reads || addReads(context, franchiseId));
             if (feed) {
                 for (const player of lists.add.concat(lists.drop)) {
                     // none for a week he doesn't play (a bye, no team), as Scores has it
@@ -888,6 +893,7 @@ export function drawAddHere({context, franchiseId}) {
                 window.fuadDetour(null);
             }
         },
-        draw: ({source, mount, standAside, flash, again}) => drawAdd({context, franchiseId, source, mount, standAside, flash, again})
+        reads: () => addReads(context, franchiseId),
+        draw: ({source, mount, standAside, flash, again, reads}) => drawAdd({context, franchiseId, source, mount, standAside, flash, again, reads})
     });
 }

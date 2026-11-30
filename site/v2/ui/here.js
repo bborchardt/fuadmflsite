@@ -34,10 +34,12 @@ export function anchored(doc, base) {
 // the address, when the view's # names one of several (Trades' list, or a proposal with one team: a
 // change between them is an arrival); `leave()`: undoes what a drawing set outside its element (a
 // phone's step bar), as the view is left or another of its pages shown; `what`: "your lineup", as
-// failedMarkup names it. `draw({source, mount, standAside, flash, again})` draws MFL's page `source`
-// into `mount`; `again(flash)` reads MFL's page afresh after a move and draws it with `flash` (what the
-// move left: its done line, its error).
-export function drawHere({id, on, tap, url, what, draw, leave = () => {}}) {
+// failedMarkup names it. `reads()`: the screen's own reads, which don't wait on MFL's page, started with
+// it on each read of it rather than after it (a round trip or more on a phone). `draw({source, mount,
+// standAside, flash, again, reads})` draws MFL's page `source` into `mount` with those reads;
+// `again(flash)` reads MFL's page afresh after a move and draws it with `flash` (what the move left: its
+// done line, its error).
+export function drawHere({id, on, tap, url, what, draw, reads: started = null, leave = () => {}}) {
     const root = document.documentElement;
     const showing = () => root.classList.contains(on);
     const page = typeof url === "function" ? url : () => url;
@@ -84,6 +86,11 @@ export function drawHere({id, on, tap, url, what, draw, leave = () => {}}) {
         // a # in it (a proposal's counter) is for MFL's page itself, should the view give way to it
         const of = page();
         drawnOf = of;
+        const reads = started ? started() : null;
+        // a read not drawn (a newer one since, MFL's page not one v2 can use) fails unheard
+        if (reads) {
+            reads.catch(() => {});
+        }
         let doc;
         try {
             const response = await mflFetch(of.split("#")[0], {credentials: "include", cache: "no-store"});
@@ -109,7 +116,7 @@ export function drawHere({id, on, tap, url, what, draw, leave = () => {}}) {
         current = mount;
         touched = false;
         await draw({
-            source: doc, mount, flash,
+            source: doc, mount, flash, reads,
             // MFL's page in the view's place, so Back doesn't come back to it and go on again; a
             // drawing a newer one has replaced stays where it is, as does one the member has left,
             // read again when they come back

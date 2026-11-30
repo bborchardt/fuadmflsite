@@ -50,7 +50,16 @@ async function loadGames(context) {
 
 // `listHref`: the member's Trades list (nav.js), where a move's outcome is shown. `source`, `mount`,
 // `standAside`, `flash` and `again`: on the home page (here.js drawHere), the list only
-export async function drawTrades({context, franchiseId, addHref, teamHref, listHref = null, source = document, mount: given = null, standAside: leave = null, flash: left = null, again = null}) {
+// what Trades reads besides MFL's page: the data, then the games. A schedule MFL changed fails it once
+// the data is in; if the data fails first, that's the failure
+async function tradeReads(context, franchiseId) {
+    const games = loadGames(context);
+    games.catch(() => {});
+    const data = await loadData(context, franchiseId, {more: ["pendingTrades"]});
+    return {data, games: await games};
+}
+
+export async function drawTrades({context, franchiseId, addHref, teamHref, listHref = null, source = document, mount: given = null, standAside: leave = null, flash: left = null, again = null, reads = null}) {
     // on the home page there's no MFL page under it to fall back on: its failures leave for MFL's
     const body = given ? null : document.querySelector(".pagebody");
     if (!given && !body) {
@@ -559,17 +568,13 @@ export async function drawTrades({context, franchiseId, addHref, teamHref, listH
     async function load() {
         render();
         try {
-            const games = loadGames(context);
-            // a schedule MFL changed fails the load as below, once the data is in; if the data fails
-            // first, that's the failure shown
-            games.catch(() => {});
-            const data = await loadData(context, franchiseId, {more: ["pendingTrades"]});
+            // the screens read both, so neither is kept until both are in: a redraw meanwhile (Back,
+            // a phone turned) still shows the placeholder
+            const {data, games} = await (reads || tradeReads(context, franchiseId));
             if (!data.league.franchises.get(franchiseId) || (proposal && !data.league.franchises.get(proposal.partner))) {
                 throw new Error("the teams aren't in the rosters");
             }
-            // the screens read both, so neither is kept until both are in: a redraw meanwhile (Back,
-            // a phone turned) still shows the placeholder
-            state.games = await games;
+            state.games = games;
             state.data = data;
         } catch (error) {
             loadFailed("Trades", error, body, giveWay);
@@ -601,6 +606,7 @@ export function drawTradesHere({context, franchiseId, addHref, teamHref, listHre
                 window.fuadDetour(null);
             }
         },
-        draw: ({source, mount, standAside, flash, again}) => drawTrades({context, franchiseId, addHref, teamHref, listHref, source, mount, standAside, flash, again})
+        reads: () => tradeReads(context, franchiseId),
+        draw: ({source, mount, standAside, flash, again, reads}) => drawTrades({context, franchiseId, addHref, teamHref, listHref, source, mount, standAside, flash, again, reads})
     });
 }
