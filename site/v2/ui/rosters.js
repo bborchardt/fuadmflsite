@@ -300,15 +300,23 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
             };
             take(keptHere("players"));
             shown.set("players", {
+                // Back finds the list as it was left, any other way here afresh (ui/kept.js)
                 resume: () => {
                     const kept = keptHere("players");
-                    if (kept) {
-                        take(kept);
-                    } else {
+                    take(kept);
+                    if (!kept) {
                         keep();
                     }
                 },
                 reset: () => take(null)
+            });
+            // Players' own tab, tapped on Players, starts it afresh in this entry, as its section's link
+            // does; a tab from another view is a new entry, which resume starts afresh
+            onSectionTap("Rosters/Players", () => {
+                if (window.location.hash === "#rosters-players") {
+                    take(null);
+                    keep();
+                }
             });
             // the member's watch list (watch.js) for the Watching chip; a star in the player popup changes it
             let watched = null;
@@ -460,7 +468,7 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
             });
         },
         draft: (mount, route, refreshes) => {
-            // the rounds open, as each way here expects (ui/kept.js): as drawn, unless kept
+            // the rounds open, as each way here expects (ui/kept.js): as drawn, unless Back finds them kept
             const toggles = () => [...mount.querySelectorAll(".fuad-round-toggle")];
             const openRounds = () => toggles().filter((toggle) => toggle.getAttribute("aria-expanded") === "true").map((toggle) => toggle.getAttribute("aria-controls"));
             let first = null;
@@ -479,16 +487,22 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
             shown.set("draft", {
                 resume: () => {
                     const kept = keptHere("draft");
-                    if (kept) {
-                        want = kept;
-                        showRounds();
-                    } else if (first) {
+                    want = kept;
+                    showRounds();
+                    if (!kept && first) {
                         keepHere("draft", openRounds());
                     }
                 },
                 reset: () => {
                     want = null;
                     showRounds();
+                }
+            });
+            onSectionTap("Rosters/Draft", () => {
+                if (window.location.hash === "#rosters-draft" && first) {
+                    want = null;
+                    showRounds();
+                    keepHere("draft", openRounds());
                 }
             });
             drawPanel(mount, {

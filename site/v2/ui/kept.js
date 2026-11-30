@@ -1,6 +1,6 @@
-// What a screen shows (Scores' week, Players' filters, Draft's open rounds) as each way to it expects
-// (docs/design.md): its section's link starts it afresh, its tab finds it as it was left, and Back
-// returns to it as it was left, from its own history entry, even after another page.
+// What a screen shows (Scores' week, Players' filters, Draft's open rounds) as a browser has it
+// (docs/design.md): Back returns to it as it was left, from its own history entry, even after another
+// page; any other way to it (its section's link, its tab, the menu, a link) starts it afresh.
 
 const SECTION = "fuad-section";
 
