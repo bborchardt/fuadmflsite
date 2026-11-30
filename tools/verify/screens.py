@@ -191,13 +191,6 @@ for _name in TRADE_SCREENS:
 SCREENS["trades-offer-gone"] = (SCREENS["trades-offer"][0], {**SCREENS["trades-offer"][1], "moves": "gone"})
 for _name in ["lineup", "lineup-locked", "lineup-backups"]:
     SEEDS[f"{_name}-here"] = SEEDS[_name]
-# Drop and IR on the home page (`#moves-drop`, `#moves-ir`), drawn from MFL's page fetched there: each
-# move as on MFL's page, its outcome read afresh rather than reloaded (so no planted -done line). Not
-# -fallback: on the home page checks that can't load go to MFL's page, which drop- and ir-fallback are
-for _name in [name for name in list(SCREENS) if name.split("-")[0] in ("drop", "ir") and not name.endswith(("-done", "-fallback"))]:
-    SCREENS[f"{_name}-here"] = (f"/2026/home/{LEAGUE}#moves-{_name.split('-')[0]}", SCREENS[_name][1])
-    if _name in SEEDS:
-        SEEDS[f"{_name}-here"] = SEEDS[_name]
 SEEDS["trades-offer-gone"] = [["answer", "send-answer"]]
 for _how in ["taken", "taken-lags", "taken-unread", "elsewhere"]:
     SCREENS[f"trades-{_how}"] = (SCREENS["trades"][0], {**SCREENS["trades"][1], "moves": _how})
@@ -229,6 +222,14 @@ for _how in ["lands", "fails", "fails-made", "refuses", "unread", "lands-noteam"
 for _how in ["lands", "fails", "fails-made", "refuses", "then-fails"]:
     SCREENS[f"counter-{_how}"] = (SCREENS["propose"][0] + "#counter-1003", {**SCREENS["trades-offer"][1], "moves": _how})
     SEEDS[f"counter-{_how}"] = [["send"], ["next", "next", "send"]]
+# Drop, IR and Trades' list on the home page (`#moves-drop`, `#moves-ir`, `#moves-trades`), drawn from
+# MFL's page fetched there: each move as on MFL's page, its outcome read afresh rather than reloaded
+# (so no planted -done line). Not -fallback: on the home page checks that can't load go to MFL's page,
+# which the -fallback screens are
+for _name in [name for name in list(SCREENS) if name.split("-")[0] in ("drop", "ir", "trades") and not name.endswith(("-done", "-fallback"))]:
+    SCREENS[f"{_name}-here"] = (f"/2026/home/{LEAGUE}#moves-{_name.split('-')[0]}", SCREENS[_name][1])
+    if _name in SEEDS:
+        SEEDS[f"{_name}-here"] = SEEDS[_name]
 
 EXPORTS = {
     "nflSchedule": "nflSchedule-W6.json", "liveScoring": "liveScoring-W6.json", "projectedScores": "projectedScores-W6.json",
@@ -1100,7 +1101,7 @@ def check(found):
         if not how:
             continue
         # a player for a pick, the league's trades unread: no players to get, so nothing to tell by
-        expect = UNCHECKED if how.endswith("-noteam") or name == "trades-picks-taken-unread" else OUTCOMES[how]
+        expect = UNCHECKED if how.endswith("-noteam") or name.removesuffix("-here") == "trades-picks-taken-unread" else OUTCOMES[how]
         for width in WIDTHS:
             # the steps after the screen first shows
             steps = {key: result for key, result in found.items() if key.startswith(f"{name} {width} ") and key != f"{name} {width} "}

@@ -267,11 +267,13 @@ export async function start({dataBase, beta = null, inBeta = null, onTrouble = (
                 onDrawn();
             });
     }
-    const moves = [["Drop", "fuad-drop-on", () => import("./drop.js"), "drawDropHere"], ["IR", "fuad-ir-on", () => import("./ir.js"), "drawIRHere"]];
+    const moves = [["Drop", "fuad-drop-on", () => import("./drop.js"), "drawDropHere"], ["IR", "fuad-ir-on", () => import("./ir.js"), "drawIRHere"],
+        ["Trades", "fuad-trades-on", () => import("./trades.js"), "drawTradesHere"]];
     for (const [name, on, module, draw] of moves.filter(([each]) => rebuiltFor(franchiseId).includes(`Moves/${each}`))) {
+        const view = viewLinks(context, franchiseId);
         whenShown(on)
             .then(module)
-            .then((screen) => drawn(screen[draw]({context, franchiseId, dropHref: viewLinks(context, franchiseId)("Moves", "Drop")})))
+            .then((screen) => drawn(screen[draw]({context, franchiseId, dropHref: view("Moves", "Drop"), addHref: view("Moves", "Add"), listHref: view("Moves", "Trades"), teamHref: teamLink(view)})))
             .catch((error) => {
                 console.error(`[fuad] couldn't draw ${name}:`, error);
                 onTrouble();
