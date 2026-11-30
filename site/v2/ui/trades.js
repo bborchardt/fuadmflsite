@@ -2,9 +2,9 @@
 // <theirs>`) with v2's screens over them. Answers post MFL's own answer form, Withdraw follows its
 // revoke link, and a proposal posts its proposal form, each in place, then `pendingTrades` is read
 // back before the page shows the result. MFL's forms stay in the page underneath; anything v2
-// can't read leaves MFL's page. The list is also on the home page (`#moves-trades`, drawTradesHere),
-// drawn from MFL's Trades page fetched there, where a move reads it afresh rather than reload; the
-// proposal is MFL's page only.
+// can't read leaves MFL's page. Both are also on the home page (`#moves-trades`, a proposal
+// `#moves-trades/<theirs>`; drawTradesHere), drawn from MFL's page fetched there, where a move reads the
+// list afresh rather than reload.
 
 import {API_BASE, exportUrl, fetchExport} from "../lib/mfl.js";
 import {TRADE_DEADLINE_WEEK} from "../lib/rules.js";
@@ -23,6 +23,7 @@ import {
 } from "./trades-view.js";
 import {replaceEntry} from "./dialog.js";
 import {drawHere, markSaving} from "./here.js";
+import {askedProposal, proposalHref} from "./nav.js";
 
 const FLASH_KEY = "fuad.tradesFlash";
 
@@ -76,9 +77,11 @@ export async function drawTrades({context, franchiseId, addHref, teamHref, listH
         standAside();
         return;
     }
-    const proposal = given ? null : readProposal(source, franchiseId);
+    // on the home page, the proposal the # names (nav.js askedProposal)
+    const here = given ? askedProposal(window.location.hash) : null;
+    const proposal = !given || here ? readProposal(source, franchiseId) : null;
     const page = readTradesPage(source);
-    const asked = given ? null : new URLSearchParams(window.location.search).get("FRANCHISE");
+    const asked = given ? here && here.partner : new URLSearchParams(window.location.search).get("FRANCHISE");
     // not the page v2 knows (MFL changed it, or another team's): MFL's own page, restyled
     if (!page) {
         pageChanged("Trades page");
@@ -106,7 +109,8 @@ export async function drawTrades({context, franchiseId, addHref, teamHref, listH
     // a move on MFL's own Trades page reloads it, where the home page gave way to it; a proposal
     // returns to the member's list
     const list = (proposal && listHref) || listUrl;
-    const proposeUrl = (partner) => `${listUrl}&FRANCHISE=${franchiseId},${partner}`;
+    // a proposal: on the home page a page under its list, else MFL's
+    const proposeUrl = (partner, then = "") => proposalHref(given ? listHref : listUrl, {franchiseId, partner, then});
     const state = {
         data: null, games: null, busy: null,
         done: flash.done || "", error: flash.error || "", note: flash.note || "", stillOpen: flash.stillOpen || null,
@@ -144,6 +148,10 @@ export async function drawTrades({context, franchiseId, addHref, teamHref, listH
         }
         const v = view();
         if (!proposal) {
+            // the list after a proposal on the home page: its steps' bar goes
+            if (given && window.fuadDetour) {
+                window.fuadDetour(null);
+            }
             mount.innerHTML = listMarkup(v);
         } else if (v.closed) {
             mount.innerHTML = closedMarkup(v);
@@ -172,6 +180,25 @@ export async function drawTrades({context, franchiseId, addHref, teamHref, listH
     // Back to the proposal page's own entry first, so Back from the result leaves it rather than
     // landing on a finished proposal's steps; on the home page, the list read afresh
     const reloadList = (next) => {
+        if (again && proposal) {
+            // on the home page as on MFL's: back to the proposal's first entry, which becomes the list
+            const toList = () => {
+                const rest = {...(window.history.state || {})};
+                delete rest.fuadTrade;
+                window.history.replaceState(Object.keys(rest).length ? rest : null, "", listHref);
+                if (window.fuadDetour) {
+                    window.fuadDetour(null);
+                }
+                again(next);
+            };
+            if (state.depth > 0) {
+                window.addEventListener("popstate", toList, {once: true});
+                window.history.go(-state.depth);
+            } else {
+                toList();
+            }
+            return;
+        }
         if (again) {
             again(next);
             return;
@@ -328,7 +355,12 @@ export async function drawTrades({context, franchiseId, addHref, teamHref, listH
 
     // the proposal's only: the list has no steps, and on the home page is drawn again on each arrival
     if (proposal) {
-        window.addEventListener("popstate", (event) => {
+        window.addEventListener("popstate", function step(event) {
+            // a drawing on the home page that a newer one has replaced
+            if (given && !mount.isConnected) {
+                window.removeEventListener("popstate", step);
+                return;
+            }
             const entry = (event.state && event.state.fuadTrade) || {step: "give", editing: false, depth: 0};
             // Back that only closed a dialog over this step
             if ((entry.depth || 0) === state.depth && entry.step === state.step && entry.editing === state.editing) {
@@ -358,7 +390,7 @@ export async function drawTrades({context, franchiseId, addHref, teamHref, listH
             }
             const {id, answer: picked} = target.dataset;
             if (picked === "counter") {
-                window.location.assign(`${proposeUrl(offer().partner)}#counter-${encodeURIComponent(id)}`);
+                window.location.assign(proposeUrl(offer().partner, `counter-${encodeURIComponent(id)}`));
                 return;
             }
             state.answer[id] = state.answer[id] === picked ? null : picked;
@@ -386,7 +418,7 @@ export async function drawTrades({context, franchiseId, addHref, teamHref, listH
         edit: (target) => goStep(target.dataset.step, {editing: true}),
         back: () => {
             // the screen just left, or the Trades list when this page was opened directly
-            if (document.referrer.startsWith(window.location.origin)) {
+            if (given ? window.history.length > 1 : document.referrer.startsWith(window.location.origin)) {
                 window.history.back();
             } else {
                 window.location.assign(list);
@@ -469,14 +501,14 @@ export async function drawTrades({context, franchiseId, addHref, teamHref, listH
         const hash = window.location.hash;
         const mineIds = new Set(proposal.mine.map((item) => item.id));
         const theirIds = new Set(proposal.theirs.map((item) => item.id));
-        const counter = (hash.match(/^#counter-(\d+)$/) || [])[1];
+        const counter = here ? here.counter : (hash.match(/^#counter-(\d+)$/) || [])[1];
         const offer = counter && offers().find((entry) => entry.id === counter && entry.received && entry.partner === proposal.partner);
         if (offer) {
             state.counter = offer.id;
             offer.give.filter((id) => mineIds.has(id)).forEach((id) => state.give.add(id));
             offer.get.filter((id) => theirIds.has(id)).forEach((id) => state.get.add(id));
         }
-        const player = (hash.match(/^#player-(\d+)$/) || [])[1];
+        const player = here ? here.player : (hash.match(/^#player-(\d+)$/) || [])[1];
         if (player && theirIds.has(player)) {
             state.get.add(player);
         } else if (player && mineIds.has(player)) {
@@ -489,7 +521,19 @@ export async function drawTrades({context, franchiseId, addHref, teamHref, listH
             state.expKey = first.key;
             state.expires = first.at;
         }
-        window.history.replaceState({fuadTrade: {step: "give", editing: false, depth: 0}}, "");
+        if (!given) {
+            window.history.replaceState({fuadTrade: {step: "give", editing: false, depth: 0}}, "");
+            return;
+        }
+        // on the home page a proposal starts afresh at its first step: shown again from a later step's
+        // entry, back to its first; the player comes out of the address, a counter stays in it
+        const at = (window.history.state && window.history.state.fuadTrade && window.history.state.fuadTrade.depth) || 0;
+        if (at > 0) {
+            window.history.go(-at);
+            return;
+        }
+        window.history.replaceState({...window.history.state, fuadTrade: {step: "give", editing: false, depth: 0}}, "",
+            proposeUrl(proposal.partner, here.counter ? `counter-${here.counter}` : ""));
     }
 
     async function load() {
@@ -520,11 +564,23 @@ export async function drawTrades({context, franchiseId, addHref, teamHref, listH
     return {standAside};
 }
 
-// Moves › Trades' list on the home page (`#moves-trades`), as a screen that writes (here.js)
+// Moves › Trades on the home page (`#moves-trades`, a proposal `#moves-trades/<theirs>`), as a screen
+// that writes (here.js); a proposal's counter goes with MFL's page as its #, should the view give way
 export function drawTradesHere({context, franchiseId, addHref, teamHref, listHref}) {
+    const listUrl = `${window.location.origin}/${context.season}/options?L=${encodeURIComponent(context.leagueId)}&O=05`;
     return drawHere({
         id: "fuad-trades", on: "fuad-trades-on", tap: "Moves/Trades", what: "your trades",
-        url: `${window.location.origin}/${context.season}/options?L=${encodeURIComponent(context.leagueId)}&O=05`,
+        url: () => {
+            const asked = askedProposal(window.location.hash);
+            return asked ? proposalHref(listUrl, {franchiseId, partner: asked.partner, then: asked.counter ? `counter-${asked.counter}` : ""}) : listUrl;
+        },
+        // a proposal's phone steps show their name in the frame's bar (render), until the view is left
+        leave: () => {
+            document.documentElement.classList.remove("fuad-trades-barred");
+            if (window.fuadDetour) {
+                window.fuadDetour(null);
+            }
+        },
         draw: ({source, mount, standAside, flash, again}) => drawTrades({context, franchiseId, addHref, teamHref, listHref, source, mount, standAside, flash, again})
     });
 }

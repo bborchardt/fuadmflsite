@@ -228,3 +228,18 @@ test("a player asked for is read from MFL's page's # or a home page view's, by i
     assert.equal(askedPlayer("moves-drop", none), null);
     assert.deepEqual(none.replaced, []);
 });
+
+test("a proposal on the home page is a page under Trades' list, its counter kept and its player read", async () => {
+    const {askedProposal, proposalHref} = await import("../site/v2/ui/nav.js");
+    assert.deepEqual(askedProposal("#moves-trades/0002"), {partner: "0002", counter: null, player: null});
+    assert.deepEqual(askedProposal("#moves-trades/0002/counter-1003"), {partner: "0002", counter: "1003", player: null});
+    assert.deepEqual(askedProposal("#moves-trades/0002/player-14783"), {partner: "0002", counter: null, player: "14783"});
+    for (const hash of ["#moves-trades", "#moves-trades/2", "#moves-drop/0002", "#moves-trades/0002/x-1", "", null]) {
+        assert.equal(askedProposal(hash), null, hash);
+    }
+    const home = "https://x/2026/home/50965#moves-trades";
+    const mfl = "https://x/2026/options?L=50965&O=05";
+    assert.equal(proposalHref(home, {franchiseId: "0001", partner: "0002"}), `${home}/0002`);
+    assert.equal(proposalHref(home, {franchiseId: "0001", partner: "0002", then: "counter-1003"}), `${home}/0002/counter-1003`);
+    assert.equal(proposalHref(mfl, {franchiseId: "0001", partner: "0002", then: "player-14783"}), `${mfl}&FRANCHISE=0001,0002#player-14783`);
+});
