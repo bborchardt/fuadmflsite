@@ -171,6 +171,8 @@ export function drawHere({id, on, tap, url, what, draw, reads: started = null, l
     };
     // arrivals close together (a section tap and the view it shows) read once
     let queued = false;
+    // whether the queued arrival is all coming back to the app, which a later one to the view isn't
+    let keepQueued = false;
     // `keep`: coming back to the app, not to the view, which keeps the drawing, and the member's place
     // in it, dimmed until the read
     const arrive = ({keep = false} = {}) => {
@@ -178,6 +180,7 @@ export function drawHere({id, on, tap, url, what, draw, reads: started = null, l
         if (!keep && showing() && !current.classList.contains(SAVING)) {
             blank();
         }
+        keepQueued = queued ? keepQueued && keep : keep;
         if (queued) {
             return;
         }
@@ -193,7 +196,7 @@ export function drawHere({id, on, tap, url, what, draw, reads: started = null, l
             }
             queued = false;
             if (showing() && latest === since) {
-                if (!keep) {
+                if (!keepQueued) {
                     blank();
                 }
                 read();

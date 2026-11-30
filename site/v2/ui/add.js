@@ -40,7 +40,7 @@ import {
 import {firstLast, surname, teamState} from "./moves-model.js";
 import {addFields, readAddPage} from "./add-form.js";
 import {askedPlayer} from "./nav.js";
-import {drawHere} from "./here.js";
+import {drawHere, markSaving} from "./here.js";
 import {
     bannerMarkup, controlSelector, deskHome, dialogMarkup, dropList, freeAgentList, freeAgentRowsMarkup, loadingMarkup, moveChecks, phoneHome, phonePlayers, phoneTitle, reviewForm
 } from "./add-view.js";
@@ -258,6 +258,7 @@ export async function drawAdd({context, franchiseId, source = document, mount: g
     let keepCompose = false;
 
     function render() {
+        markSaving(mount, state.busy);
         // a field being typed in keeps its focus and caret
         const active = document.activeElement;
         const ours = active && (mount.contains(active) || layer.contains(active)) && active.dataset;
