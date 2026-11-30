@@ -52,6 +52,7 @@ function savedPage(path) {
                 : name === "live_stats_05.txt" ? "live-stats-w5.txt"
                     : name === "live_proj_06.txt" ? "live-proj-w6.txt"
                         : name === "50965_chat.xml" ? "chat.xml"
+                            : name === "picker.js" ? "../../tools/verify/screens/picker.js"
                             : `pages/member/${name}.html`;
     return {status: 200, body: fixture(file)};
 }
@@ -189,4 +190,14 @@ test("a page v2 can't read is offered to keep, and its flag says when it was kep
     assert.deepEqual(changed, ["Power Rankings (/2026/options?L=50965&O=101): v2 can't read it; MFL's page is saved on the run"]);
     assert.ok(offered.some(([name, unread]) => name === "add_drop.html" && !unread));
     assert.ok(offered.some(([name, unread]) => name === "options-O101.html" && unread));
+});
+
+test("MFL's picker script is checked against the saved copy add-form.js follows", async () => {
+    const {samePicker} = await import("../jobs/mfl-check.mjs");
+    const saved = readFileSync(join(import.meta.dirname, "..", "tools", "verify", "screens", "picker.js"), "utf8");
+    assert.equal(samePicker(saved), true);
+    assert.equal(samePicker(saved.replace(/\n {4}\n/g, "\n\n")), true, "whitespace aside");
+    assert.equal(samePicker(saved.replace('pos_star = player_name.indexOf("!");', 'pos_star = player_name.indexOf("~");')), false);
+    assert.equal(samePicker(saved.replace("pidf.value = idx == -1", "pidf.value = idx < 0")), false);
+    assert.equal(samePicker(""), false);
 });

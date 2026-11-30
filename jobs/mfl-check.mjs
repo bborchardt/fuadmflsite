@@ -5,6 +5,7 @@
 
 import {pathToFileURL} from "node:url";
 import {join} from "node:path";
+import {readFileSync} from "node:fs";
 import {mflHomePage} from "./mfl-form.mjs";
 import {pageSaver} from "./saved-pages.mjs";
 import {networkError} from "./network-error.mjs";
@@ -17,6 +18,19 @@ const documentOfLoaded = async () => {
 };
 const scripts = (doc) => [...doc.querySelectorAll("script")].map((script) => script.textContent).join("\n");
 const two = (week) => String(week).padStart(2, "0");
+
+// picker.js's two functions ui/add-form.js copies, their whitespace aside, against the saved copy's
+const SAVED_PICKER = join(import.meta.dirname, "..", "tools", "verify", "screens", "picker.js");
+const pickerParts = (text) => ["picker_select", "picker_locked_check"].map((name) => {
+    const start = text.indexOf(`function ${name}(`);
+    const end = start < 0 ? -1 : text.indexOf("\nfunction ", start + 1);
+    return start < 0 ? null : text.slice(start, end < 0 ? undefined : end).replace(/\s+/g, " ").trim();
+});
+export function samePicker(text, saved = readFileSync(SAVED_PICKER, "utf8")) {
+    const found = pickerParts(text);
+    const kept = pickerParts(saved);
+    return found.every((part, at) => part !== null && part === kept[at]);
+}
 
 // The exports, beyond the chores' own and the live scoring read first for the week: `when` leaves one
 // out at a time it has nothing to give. {base: "api"} is MFL's shared host, otherwise the league's.
@@ -47,22 +61,25 @@ export function exportChecks({week, inSeason}) {
 export async function pageChecks({season, leagueId, franchise, partner, playerId, week, inSeason}, version = "v2") {
     const documentOf = await documentOfLoaded();
     const ui = (name) => import(pathToFileURL(join(import.meta.dirname, "..", "site", version, "ui", name)).href);
-    const [{readPlayerLists}, {readRoster}, {readBidRun}, {lineupForm, lineupRefusal, readLineupPage}, {readProposal, readTradesPage}, {readIRPage},
+    const [{readPlayerLists}, {readAddPage, PICKER_VERSION}, {readRoster}, {readBidRun}, {lineupForm, lineupRefusal, readLineupPage}, {readProposal, readTradesPage}, {readIRPage},
         {readScoring, readSettings}, {readPowerPage}, {readCareer, readChampions, readSeries}, {readSkinForm}, {readCustomizeForm},
         {readSetupNav}, {readArticle, readPlayerPage}, {readProjections, readStats}, {readChat}] = await Promise.all([
-        "add-model.js", "drop-model.js", "bids-model.js", "lineup-model.js", "trades-model.js", "ir-model.js", "rules-model.js",
+        "add-model.js", "add-form.js", "drop-model.js", "bids-model.js", "lineup-model.js", "trades-model.js", "ir-model.js", "rules-model.js",
         "league-model.js", "history-model.js", "looks.js", "width.js", "setup.js", "player-page.js", "live-scoring.js", "home-feeds.js"
     ].map(ui));
     const L = encodeURIComponent(leagueId);
     const option = (number, more = "") => `/${season}/options?L=${L}&O=${number}${more}`;
     const onDoc = (read) => (html) => Boolean(read(documentOf(html)));
     return [
-        // the fields add.js and drop.js post besides the lists they read; MFL's Add/Drop form is inside a
-        // table, which jsdom, unlike a browser, doesn't give its fields to, so they're found on the page
-        {uses: ["readPlayerLists"], what: "Add/Drop", name: "add_drop.html", members: true, path: `/${season}/add_drop?L=${L}`, read: onDoc((doc) => {
+        // the form add.js fills as MFL's picker would (ui/add-form.js), the picker's version and set-up
+        // included, and the lists it reads
+        {uses: ["readPlayerLists", "readAddPage"], what: "Add/Drop", name: "add_drop.html", members: true, path: `/${season}/add_drop?L=${L}`, read: onDoc((doc) => {
             const lists = readPlayerLists(scripts(doc));
-            return lists && lists.add.length && ["#add_pid_field_id", "#drop_pid_field_id", "[name=ROUND]", "[name=COMMENTS]"].every((field) => doc.querySelector(field));
+            return lists && lists.add.length && readAddPage(doc);
         })},
+        // MFL's picker script at that version, which add-form.js copies: its pick and its bid rule as the
+        // saved copy has them, should MFL change them without a new version
+        {uses: [], what: "Add/Drop's picker script", name: "picker.js", path: `/picker.js?VERSION=${PICKER_VERSION}`, read: (text) => samePicker(text)},
         {uses: ["readRoster"], what: "Drop Players", name: "options-O257.html", members: true, path: option("257"), read: onDoc((doc) => {
             const select = doc.querySelector("select[name=drop_pid]");
             return readRoster(scripts(doc)) && select && select.form && select.form.elements.OPTION && select.form.elements.OPTION.value === "257";
