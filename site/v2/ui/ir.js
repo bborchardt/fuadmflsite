@@ -19,8 +19,17 @@ import {askedPlayer} from "./nav.js";
 
 const FLASH_KEY = "fuad.irFlash";
 
-// `source`, `mount`, `standAside`, `flash` and `again`: on the home page (here.js drawHere)
-export async function drawIR({context, franchiseId, dropHref, source = document, mount: given = null, standAside: leave = null, flash: left = null, again = null}) {
+// what IR reads besides MFL's page: the data, and today's report of who the NFL lists on IR and when
+// he's expected back
+function irReads(context, franchiseId) {
+    return Promise.all([
+        loadData(context, franchiseId),
+        fetchExport(exportUrl(API_BASE, context.season, "injuries"), "injuries", {fetchImpl: pageFetch, check: strict}).catch(unlessChanged(null))
+    ]);
+}
+
+// `source`, `mount`, `standAside`, `flash`, `again` and `reads`: on the home page (here.js drawHere)
+export async function drawIR({context, franchiseId, dropHref, source = document, mount: given = null, standAside: leave = null, flash: left = null, again = null, reads = null}) {
     // on the home page there's no MFL page under it to fall back on: its failures leave for MFL's
     const body = given ? null : document.querySelector(".pagebody");
     if (!given && !body) {
@@ -234,11 +243,7 @@ export async function drawIR({context, franchiseId, dropHref, source = document,
     async function load() {
         render();
         try {
-            const [data, injuries] = await Promise.all([
-                loadData(context, franchiseId),
-                // today's report: who the NFL lists on IR, and when he's expected back
-                fetchExport(exportUrl(API_BASE, context.season, "injuries"), "injuries", {fetchImpl: pageFetch, check: strict}).catch(unlessChanged(null))
-            ]);
+            const [data, injuries] = await (reads || irReads(context, franchiseId));
             if (!data.league.franchises.get(franchiseId)) {
                 throw new Error("your team isn't in the rosters");
             }
@@ -272,6 +277,7 @@ export function drawIRHere({context, franchiseId, dropHref}) {
     return drawHere({
         id: "fuad-ir", on: "fuad-ir-on", tap: "Moves/IR", what: "your IR moves",
         url: `${window.location.origin}/${context.season}/options?L=${encodeURIComponent(context.leagueId)}&O=18`,
-        draw: ({source, mount, standAside, flash, again}) => drawIR({context, franchiseId, dropHref, source, mount, standAside, flash, again})
+        reads: () => irReads(context, franchiseId),
+        draw: ({source, mount, standAside, flash, again, reads}) => drawIR({context, franchiseId, dropHref, source, mount, standAside, flash, again, reads})
     });
 }

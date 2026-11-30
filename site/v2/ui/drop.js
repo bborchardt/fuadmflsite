@@ -42,8 +42,8 @@ function formFields(form, playerId) {
     return fields;
 }
 
-// `source`, `mount`, `standAside`, `flash` and `again`: on the home page (here.js drawHere)
-export async function drawDrop({context, franchiseId, source = document, mount: given = null, standAside: leave = null, flash: left = null, again = null}) {
+// `source`, `mount`, `standAside`, `flash`, `again` and `reads`: on the home page (here.js drawHere)
+export async function drawDrop({context, franchiseId, source = document, mount: given = null, standAside: leave = null, flash: left = null, again = null, reads = null}) {
     // on the home page there's no MFL page under it to fall back on: its failures leave for MFL's
     const body = given ? null : document.querySelector(".pagebody");
     if (!given && !body) {
@@ -263,7 +263,7 @@ export async function drawDrop({context, franchiseId, source = document, mount: 
     async function load() {
         render();
         try {
-            state.data = await loadData(context, franchiseId);
+            state.data = await (reads || loadData(context, franchiseId));
             if (!state.data.league.franchises.get(franchiseId)) {
                 throw new Error("your team isn't in the rosters");
             }
@@ -295,6 +295,7 @@ export function drawDropHere({context, franchiseId}) {
     return drawHere({
         id: "fuad-drop", on: "fuad-drop-on", tap: "Moves/Drop", what: "your roster",
         url: `${window.location.origin}/${context.season}/options?L=${encodeURIComponent(context.leagueId)}&O=257`,
-        draw: ({source, mount, standAside, flash, again}) => drawDrop({context, franchiseId, source, mount, standAside, flash, again})
+        reads: () => loadData(context, franchiseId),
+        draw: ({source, mount, standAside, flash, again, reads}) => drawDrop({context, franchiseId, source, mount, standAside, flash, again, reads})
     });
 }
