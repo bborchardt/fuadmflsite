@@ -136,12 +136,31 @@ export async function drawTrades({context, franchiseId, addHref, teamHref, listH
     const nameOf = (id) => names().get(id) || "another team";
     const offers = () => offersOf(state.data.fresh.pendingTrades, franchiseId);
 
+    // whether this drawing is the Trades page the member sees: on the home page one left (another view,
+    // the list for a proposal, another proposal) stays drawn, hidden, and mustn't touch the frame's
+    // bar, the page's padding or Back's steps
+    const shown = () => {
+        if (!given) {
+            return true;
+        }
+        const asked = askedProposal(window.location.hash);
+        return mount.isConnected && document.documentElement.classList.contains("fuad-trades-on")
+            && (proposal ? Boolean(asked) && asked.partner === proposal.partner : !asked);
+    };
+    const detour = (screen) => {
+        if (window.fuadDetour && shown()) {
+            window.fuadDetour(screen);
+        }
+    };
+
     function render() {
         markSaving(mount, Boolean(state.busy));
         const active = document.activeElement;
         const acted = active && mount.contains(active) && active.dataset && active.dataset.act ? controlSelector(active.dataset) : null;
         const caret = active && active.tagName === "TEXTAREA" ? [active.selectionStart, active.selectionEnd] : null;
-        document.documentElement.classList.toggle("fuad-trades-barred", Boolean(proposal && state.data && !wide.matches && state.step !== "review"));
+        if (shown()) {
+            document.documentElement.classList.toggle("fuad-trades-barred", Boolean(proposal && state.data && !wide.matches && state.step !== "review"));
+        }
         if (!state.data) {
             mount.innerHTML = loadingMarkup(state);
             return;
@@ -149,21 +168,17 @@ export async function drawTrades({context, franchiseId, addHref, teamHref, listH
         const v = view();
         if (!proposal) {
             // the list after a proposal on the home page: its steps' bar goes
-            if (given && window.fuadDetour) {
-                window.fuadDetour(null);
+            if (given) {
+                detour(null);
             }
             mount.innerHTML = listMarkup(v);
         } else if (v.closed) {
             mount.innerHTML = closedMarkup(v);
         } else if (wide.matches) {
-            if (window.fuadDetour) {
-                window.fuadDetour(null);
-            }
+            detour(null);
             mount.innerHTML = deskProposal(v);
         } else {
-            if (window.fuadDetour) {
-                window.fuadDetour({title: stepTitle(state)});
-            }
+            detour({title: stepTitle(state)});
             mount.innerHTML = phoneProposal(v);
         }
         const again = acted && mount.querySelector(acted);
@@ -180,7 +195,7 @@ export async function drawTrades({context, franchiseId, addHref, teamHref, listH
     // Back to the proposal page's own entry first, so Back from the result leaves it rather than
     // landing on a finished proposal's steps; on the home page, the list read afresh
     const reloadList = (next) => {
-        if (again && proposal) {
+        if (again && proposal && shown()) {
             // on the home page as on MFL's: back to the proposal's first entry, which becomes the list
             const toList = () => {
                 const rest = {...(window.history.state || {})};
@@ -191,9 +206,11 @@ export async function drawTrades({context, franchiseId, addHref, teamHref, listH
                 }
                 again(next);
             };
-            if (state.depth > 0) {
+            // a popup open over the step is an entry of its own too (dialog.js replaceEntry)
+            const steps = state.depth + (window.history.state && window.history.state.fuadDialog ? 1 : 0);
+            if (steps > 0) {
                 window.addEventListener("popstate", toList, {once: true});
-                window.history.go(-state.depth);
+                window.history.go(-steps);
             } else {
                 toList();
             }
@@ -361,6 +378,9 @@ export async function drawTrades({context, franchiseId, addHref, teamHref, listH
                 window.removeEventListener("popstate", step);
                 return;
             }
+            if (!shown()) {
+                return;
+            }
             const entry = (event.state && event.state.fuadTrade) || {step: "give", editing: false, depth: 0};
             // Back that only closed a dialog over this step
             if ((entry.depth || 0) === state.depth && entry.step === state.step && entry.editing === state.editing) {
@@ -418,7 +438,7 @@ export async function drawTrades({context, franchiseId, addHref, teamHref, listH
         edit: (target) => goStep(target.dataset.step, {editing: true}),
         back: () => {
             // the screen just left, or the Trades list when this page was opened directly
-            if (given ? window.history.length > 1 : document.referrer.startsWith(window.location.origin)) {
+            if (document.referrer.startsWith(window.location.origin)) {
                 window.history.back();
             } else {
                 window.location.assign(list);
