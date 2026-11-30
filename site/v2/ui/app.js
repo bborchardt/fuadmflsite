@@ -267,7 +267,7 @@ export async function start({dataBase, beta = null, inBeta = null, onTrouble = (
                 onDrawn();
             });
     }
-    const moves = [["Drop", "fuad-drop-on", () => import("./drop.js"), "drawDropHere"], ["IR", "fuad-ir-on", () => import("./ir.js"), "drawIRHere"],
+    const moves = [["Add", "fuad-add-on", () => import("./add.js"), "drawAddHere"], ["Drop", "fuad-drop-on", () => import("./drop.js"), "drawDropHere"], ["IR", "fuad-ir-on", () => import("./ir.js"), "drawIRHere"],
         ["Trades", "fuad-trades-on", () => import("./trades.js"), "drawTradesHere"]];
     for (const [name, on, module, draw] of moves.filter(([each]) => rebuiltFor(franchiseId).includes(`Moves/${each}`))) {
         const view = viewLinks(context, franchiseId);

@@ -11,6 +11,7 @@ import {mflProgram} from "../site/v2/lib/mfl.js";
 import {readLineupDetails, readTopicPage} from "../site/v2/lib/backups.js";
 import {readProcessedWaivers} from "../site/v2/lib/contract-years.js";
 import {readPlayerLists} from "../site/v2/ui/add-model.js";
+import {readAddPage} from "../site/v2/ui/add-form.js";
 import {readRoster} from "../site/v2/ui/drop-model.js";
 import {readBidRun} from "../site/v2/ui/bids-model.js";
 import {readLineupPage} from "../site/v2/ui/lineup-model.js";
@@ -47,6 +48,7 @@ const READERS = {
     readTopicPage: [readTopicPage, fixture("backups/topic-conditional-starters.html")],
     readLineupForm: [(html) => readLineupForm(html, {team: "0002", week: 8}), fixture("backups/lineup-commish.html")],
     readPlayerLists: [readPlayerLists, fixture("pages/member/add_drop.html")],
+    readAddPage: [onDoc(readAddPage), fixture("pages/member/add_drop.html")],
     readRoster: [readRoster, fixture("pages/member/options-O257.html")],
     readBidRun: [readBidRun, fixture("pages/member/processed_waivers.html")],
     readLineupPage: [onDoc(readLineupPage), fixture("pages/member/lineup.html")],

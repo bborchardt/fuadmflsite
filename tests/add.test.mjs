@@ -296,3 +296,20 @@ test("the drop list names the other groups that already drop a player", () => {
     assert.deepEqual(findClaim(groups, "b"), {group: groups[0], claim: {key: "b"}});
     assert.equal(findClaim(groups, "c"), null);
 });
+
+test("MFL's Add page is taken only with the picker v2 copies, at its version and set up as v2 copies it", async () => {
+    const {readFileSync} = await import("node:fs");
+    const {parseHTML} = await import("./fixtures/dom.mjs");
+    const {readAddPage, asBidOnMfl} = await import("../site/v2/ui/add-form.js");
+    const html = readFileSync(new URL("./fixtures/pages/member/add_drop.html", import.meta.url), "utf8");
+    const read = (text) => readAddPage(parseHTML(text).document);
+    const page = read(html);
+    assert.ok(page);
+    assert.equal(page.submit, "Perform Add/Drop");
+    assert.ok(page.form.named("ROUND") && page.form.named("add_settings"));
+    assert.equal(read(html.replace("picker.js?VERSION=2.06", "picker.js?VERSION=2.07")), null);
+    assert.equal(read(html.replace("'add_note_field_id',0,", "'add_note_field_id',1,")), null);
+    assert.equal(read(html.replace('init_picker("drop","drop_pid_field_id","drop_name_field_id",-1,1,"");', 'init_picker("drop","drop_pid_field_id","drop_name_field_id",-1,0,"");')), null);
+    // picker_locked_check's marks, not the rookie's
+    assert.deepEqual(["Haskins, Hassan#", "Fant, Noah*", "Moreau, Foster!", "Montgomery, Tyren (R)", "White, Mike"].map(asBidOnMfl), [true, true, true, false, false]);
+});

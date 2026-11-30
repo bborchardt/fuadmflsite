@@ -222,11 +222,11 @@ for _how in ["lands", "fails", "fails-made", "refuses", "unread", "lands-noteam"
 for _how in ["lands", "fails", "fails-made", "refuses", "then-fails"]:
     SCREENS[f"counter-{_how}"] = (SCREENS["propose"][0] + "#counter-1003", {**SCREENS["trades-offer"][1], "moves": _how})
     SEEDS[f"counter-{_how}"] = [["send"], ["next", "next", "send"]]
-# Drop, IR and Trades' list on the home page (`#moves-drop`, `#moves-ir`, `#moves-trades`), drawn from
-# MFL's page fetched there: each move as on MFL's page, its outcome read afresh rather than reloaded
-# (so no planted -done line). Not -fallback: on the home page checks that can't load go to MFL's page,
-# which the -fallback screens are
-for _name in [name for name in list(SCREENS) if name.split("-")[0] in ("drop", "ir", "trades") and not name.endswith(("-done", "-fallback"))]:
+# Add, Drop, IR and Trades' list on the home page (`#moves-add`, `#moves-drop`, `#moves-ir`,
+# `#moves-trades`), drawn from MFL's page fetched there: each move as on MFL's page, its outcome read
+# afresh rather than reloaded (so no planted -done or -warn line). Not -fallback: on the home page checks
+# that can't load go to MFL's page, which the -fallback screens are
+for _name in [name for name in list(SCREENS) if name.split("-")[0] in ("add", "drop", "ir", "trades") and not name.endswith(("-done", "-warn", "-fallback"))]:
     SCREENS[f"{_name}-here"] = (f"/2026/home/{LEAGUE}#moves-{_name.split('-')[0]}", SCREENS[_name][1])
     if _name in SEEDS:
         SEEDS[f"{_name}-here"] = SEEDS[_name]

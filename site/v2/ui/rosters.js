@@ -60,7 +60,7 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
         // Moves › IR opens with him ticked
         ir: (playerId) => playerHref(moveHref("IR"), playerId),
         // Moves › Add opens with him chosen
-        add: (playerId) => `${moveHref("Add")}#player-${encodeURIComponent(playerId)}`,
+        add: (playerId) => playerHref(moveHref("Add"), playerId),
         // Moves › Trades' proposal for the two teams, with the player chosen if one is named
         trade: (teamId, playerId = null) => (viewer ? proposalHref(moveHref("Trades"), {franchiseId: viewer, partner: teamId, then: playerId ? `player-${encodeURIComponent(playerId)}` : ""}) : null)
     };
