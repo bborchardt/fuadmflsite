@@ -300,11 +300,11 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
             };
             take(keptHere("players"));
             shown.set("players", {
+                // Back finds the list as it was left, any other way here afresh (ui/kept.js)
                 resume: () => {
                     const kept = keptHere("players");
-                    if (kept) {
-                        take(kept);
-                    } else {
+                    take(kept);
+                    if (!kept) {
                         keep();
                     }
                 },
@@ -460,7 +460,7 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
             });
         },
         draft: (mount, route, refreshes) => {
-            // the rounds open, as each way here expects (ui/kept.js): as drawn, unless kept
+            // the rounds open, as each way here expects (ui/kept.js): as drawn, unless Back finds them kept
             const toggles = () => [...mount.querySelectorAll(".fuad-round-toggle")];
             const openRounds = () => toggles().filter((toggle) => toggle.getAttribute("aria-expanded") === "true").map((toggle) => toggle.getAttribute("aria-controls"));
             let first = null;
@@ -479,10 +479,9 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
             shown.set("draft", {
                 resume: () => {
                     const kept = keptHere("draft");
-                    if (kept) {
-                        want = kept;
-                        showRounds();
-                    } else if (first) {
+                    want = kept;
+                    showRounds();
+                    if (!kept && first) {
                         keepHere("draft", openRounds());
                     }
                 },

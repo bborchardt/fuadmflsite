@@ -441,8 +441,8 @@ export function drawScores(mount, data) {
         }
     };
 
-    // the week, Season and Best, as each way here expects (ui/kept.js): League's link starts afresh, the
-    // tab finds them as they were, and Back as they were left
+    // the week, Season and Best, as each way here expects (ui/kept.js): Back finds them as they were
+    // left, any other way here starts afresh
     const KEPT = "scores";
     const keep = () => keepHere(KEPT, {week: state.week, season: state.season, best: state.best});
     const fromKept = (kept) => (kept && Number.isInteger(kept.week) && kept.week >= 1 && kept.week <= lastWeek()
@@ -489,20 +489,15 @@ export function drawScores(mount, data) {
         showWeek();
     }
     return {
-        // back on Scores from another view: as its entry has it (Back), or as it was (a tab, or League's
-        // link, which started it afresh)
+        // back on Scores from another view: as its entry has it (Back), or afresh (a tab, the menu, a link)
         resume: () => {
             const kept = fromKept(keptHere(KEPT));
-            if (kept && (stale || !same(kept))) {
+            const view = kept || {week: currentWeek, season: false, best: false};
+            if (stale || !same(view)) {
                 stale = false;
-                setView(kept);
-                return;
+                setView(view);
             }
             keep();
-            if (stale) {
-                stale = false;
-                setView(state);
-            }
         }
     };
 }

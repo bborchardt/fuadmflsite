@@ -22,17 +22,19 @@ Why the league site and the daily job work the way they do. MFL's own behavior i
   reach, named for it (the board's ‹ Messages). Steps of a move (Add, Trades on phones) and v2's
   dialogs are history entries, so Back steps back through them or closes them, Android's Back and
   an iPhone's edge swipe included.
-- **What a view shows is kept as each way to it expects** (`ui/kept.js`: Scores' week, Season and
-  Best; Players' filters, search and sort; Draft's open rounds; All moves' filters): a section's link
-  starts it afresh, as Lineup and Moves' pages always are; its tab, or the menu, finds it as it was
-  left; and Back returns to it as it was left, from its own history entry, even after another page.
-  Paging (Scores' weeks, All bids' runs) isn't an entry of its own, so Back leaves the view rather
-  than stepping back a page. Moves' Add is a page of its own and starts afresh.
+- **Back returns to a view as it was left; any other way to it starts it afresh** (`ui/kept.js`:
+  Scores' week, Season and Best; Players' filters, search and sort; Draft's open rounds; All moves'
+  filters), as a browser has it: a section's link, a view's tab, the menu or a link starts it afresh,
+  and Back returns to it as it was left, from its own history entry, even after another page. The
+  frame's own Back and Refresh make it feel like a browser, so it keeps a browser's rule, the one
+  members know from MFL's pages, rather than an app's, where each tab keeps its state however it's
+  come back to. Paging (Scores' weeks, All bids' runs) isn't an entry of its own, so Back leaves the
+  view rather than stepping back a page.
 - **A view shown again shows what's true now** (`ui/back.js`): Home, and each of League's and
   Rosters' views, when its section is tapped, another view on the same page is left for it, the app
   or tab is come back to, or Back finds it in the browser's cache, refreshes its panels once what it
   shows is 2 minutes old or older than the last write on this device, keeping them on screen until the new answers are in (unless drawn before a write, below), and what was set on
-  it (Scores' week, Players' filters) as it was. Lineup, Drop, IR and Trades read MFL's page afresh on every arrival (below). A page of
+  it (Scores' week, Players' filters) as `ui/kept.js` has it. Lineup, Drop, IR and Trades read MFL's page afresh on every arrival (below). A page of
   its own (Moves' Add, All moves, Rules, a screen that writes on its own page) loads again instead, unless the member has tapped or typed on it since it loaded, so what
   they've started stays as they left it; MFL's forms v2 restyles (Franchise setup, the message
   board's pages) stay as left, as loading one again could send it again. Nothing runs while it's
@@ -62,7 +64,14 @@ Why the league site and the daily job work the way they do. MFL's own behavior i
   `/player-<id>`, taken out once read): a change between them is an arrival, and on a phone its steps
   are each a Back entry, which moving between keeps its picks. A proposal shown again after the member
   left starts afresh at its first step, and Send returns to the list, the proposal's steps out of
-  Back, as on MFL's page. Each fetches MFL's page for it, its links made whole, and draws it as that
+  Back, as on MFL's page. A screen that writes starts afresh however it's come back to, Back included,
+  apart from Back between its own steps (a proposal's): what the member had picked or typed and not
+  sent goes with it, filters and search included, as the screen reads MFL afresh and a move half made
+  on an older read could be wrong unnoticed (a player claimed meanwhile, a group gone). It costs a
+  member who leaves by mistake a few taps; none of these screens has a link that leaves it mid-move to
+  look something up (the player popup stays on the screen), so a member doesn't lose a move by
+  following one. A link like that added to one, a team's roster from a proposal say, is a reason to
+  look at this again. Each fetches MFL's page for it, its links made whole, and draws it as that
   page's own screen does, moves included. A screen that writes reads MFL's page afresh on every
   arrival (its section or view tapped, another view left for it, Back to it), showing its last drawing
   dimmed and locked meanwhile, so what the member changed and didn't save goes when they leave; coming
