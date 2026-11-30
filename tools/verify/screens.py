@@ -230,6 +230,12 @@ for _name in [name for name in list(SCREENS) if name.split("-")[0] in ("drop", "
     SCREENS[f"{_name}-here"] = (f"/2026/home/{LEAGUE}#moves-{_name.split('-')[0]}", SCREENS[_name][1])
     if _name in SEEDS:
         SEEDS[f"{_name}-here"] = SEEDS[_name]
+# Trades' proposal and counter on the home page, a page under the list (`#moves-trades/0002`, its counter
+# `/counter-1003`), the same steps as on MFL's proposal page
+for _name in [name for name in list(SCREENS) if name.split("-")[0] in ("propose", "counter") and not name.endswith(("-done", "-fallback", "-here"))]:
+    SCREENS[f"{_name}-here"] = (f"/2026/home/{LEAGUE}#moves-trades/0002{'/counter-1003' if _name.startswith('counter') else ''}", SCREENS[_name][1])
+    if _name in SEEDS:
+        SEEDS[f"{_name}-here"] = SEEDS[_name]
 
 EXPORTS = {
     "nflSchedule": "nflSchedule-W6.json", "liveScoring": "liveScoring-W6.json", "projectedScores": "projectedScores-W6.json",

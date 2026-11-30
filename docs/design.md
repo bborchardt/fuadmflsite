@@ -27,13 +27,13 @@ Why the league site and the daily job work the way they do. MFL's own behavior i
   starts it afresh, as Lineup and Moves' pages always are; its tab, or the menu, finds it as it was
   left; and Back returns to it as it was left, from its own history entry, even after another page.
   Paging (Scores' weeks, All bids' runs) isn't an entry of its own, so Back leaves the view rather
-  than stepping back a page. Moves' Add and Trades' proposal are pages of their own and start afresh.
+  than stepping back a page. Moves' Add is a page of its own and starts afresh.
 - **A view shown again shows what's true now** (`ui/back.js`): Home, and each of League's and
   Rosters' views, when its section is tapped, another view on the same page is left for it, the app
   or tab is come back to, or Back finds it in the browser's cache, refreshes its panels once what it
   shows is 2 minutes old or older than the last write on this device, keeping them on screen until the new answers are in (unless drawn before a write, below), and what was set on
-  it (Scores' week, Players' filters) as it was. Lineup, Drop, IR and Trades' list read MFL's page afresh on every arrival (below). A page of
-  its own (Moves' Add and Trades' proposal, All moves, Rules, a screen that writes on its own page) loads again instead, unless the member has tapped or typed on it since it loaded, so what
+  it (Scores' week, Players' filters) as it was. Lineup, Drop, IR and Trades read MFL's page afresh on every arrival (below). A page of
+  its own (Moves' Add, All moves, Rules, a screen that writes on its own page) loads again instead, unless the member has tapped or typed on it since it loaded, so what
   they've started stays as they left it; MFL's forms v2 restyles (Franchise setup, the message
   board's pages) stay as left, as loading one again could send it again. Nothing runs while it's
   away, and in view it refreshes only as its own polling does (Chat; Scores while games are on).
@@ -55,12 +55,15 @@ Why the league site and the daily job work the way they do. MFL's own behavior i
   league's settings kept a day, isn't either. A change on another device, or on an MFL page v2
   doesn't restyle, shows once those copies are 2 minutes old; MFL's own lag after a change is MFL's.
 - **A member's screens that write are on the home page** (`ui/here.js`; `drawLineupHere`,
-  `drawDropHere`, `drawIRHere`, `drawTradesHere`; `rebuiltFor` in `ui/nav.js`): Lineup, Moves › Drop,
-  IR and Trades' list are home page views (`#lineup`, `#moves-drop`, `#moves-ir`, `#moves-trades`), so
-  a tap loads no MFL page, its scripts or v2 again. Trades' proposal (`O=05&FRANCHISE=…`, its steps
-  each a Back entry) is still MFL's page; a proposal or counter sent there returns to the list on the
-  home page, its outcome on top. Each fetches MFL's page for it, its links made whole, and draws it as
-  that page's own screen does, moves included. A screen that writes reads MFL's page afresh on every
+  `drawDropHere`, `drawIRHere`, `drawTradesHere`; `rebuiltFor` in `ui/nav.js`): Lineup and Moves ›
+  Drop, IR and Trades are home page views (`#lineup`, `#moves-drop`, `#moves-ir`, `#moves-trades`), so
+  a tap loads no MFL page, its scripts or v2 again. Trades' proposal is a page under its list
+  (`#moves-trades/0002`; a counter `/counter-1003`, kept in the address; Rosters' Propose a trade
+  `/player-<id>`, taken out once read): a change between them is an arrival, and on a phone its steps
+  are each a Back entry, which moving between keeps its picks. A proposal shown again after the member
+  left starts afresh at its first step, and Send returns to the list, the proposal's steps out of
+  Back, as on MFL's page. Each fetches MFL's page for it, its links made whole, and draws it as that
+  page's own screen does, moves included. A screen that writes reads MFL's page afresh on every
   arrival (its section or view tapped, another view left for it, Back to it), showing its last drawing
   dimmed and locked meanwhile, so what the member changed and didn't save goes when they leave; coming
   back to the app reads it afresh too, unless they've started on it, and an arrival during a save or

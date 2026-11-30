@@ -12,7 +12,7 @@ import {lenient} from "./checked.js";
 import {pageFetch} from "./page-fetch.js";
 import {lineupPositions} from "../lib/rules.js";
 import {beforeWeek1} from "./context.js";
-import {basicHref, playerHref, rebuiltFor, sections} from "./nav.js";
+import {basicHref, playerHref, proposalHref, rebuiltFor, sections} from "./nav.js";
 import {franchiseView} from "./franchise-view.js";
 import {careers, champions, series} from "./history.js";
 import {watchList, whenPopupClosed} from "./watch.js";
@@ -62,7 +62,7 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
         // Moves › Add opens with him chosen
         add: (playerId) => `${moveHref("Add")}#player-${encodeURIComponent(playerId)}`,
         // Moves › Trades' proposal for the two teams, with the player chosen if one is named
-        trade: (teamId, playerId = null) => (viewer ? `${base}/options?L=${context.leagueId}&O=05&FRANCHISE=${viewer},${teamId}${playerId ? `#player-${encodeURIComponent(playerId)}` : ""}` : null)
+        trade: (teamId, playerId = null) => (viewer ? proposalHref(moveHref("Trades"), {franchiseId: viewer, partner: teamId, then: playerId ? `player-${encodeURIComponent(playerId)}` : ""}) : null)
     };
 
     // A figure MFL left out of an export shows "—" (ui/checked.js lenient). `optional`: done without

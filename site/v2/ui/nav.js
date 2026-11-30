@@ -26,8 +26,25 @@ export function askedPlayer(view = null, browser = globalThis) {
     return found[2];
 }
 
-// and a member's own screens that write (here.js): Lineup, Moves › Drop, IR and Trades' list (its
-// proposal page stays MFL's); the commissioner's view and a logged-out one stay MFL's
+// Trades' proposal on the home page, a page under Trades' list (`#moves-trades/0002`): the team, and a
+// counter (`/counter-1003`, kept in the address, as a fresh read needs it) or a player to start with
+// (`/player-14783`, Rosters' popup's Propose a trade, taken out once read); null for the list itself
+export function askedProposal(hash) {
+    const found = String(hash || "").match(/^#moves-trades\/(\d{4})(?:\/(counter|player)-(\d+))?$/);
+    return found ? {partner: found[1], counter: found[2] === "counter" ? found[3] : null, player: found[2] === "player" ? found[3] : null} : null;
+}
+
+// a proposal with `partner` under Trades' list `href`: on the home page as a page under it, else MFL's
+// proposal page; `then`: "counter-1003" or "player-14783"
+export function proposalHref(href, {franchiseId, partner, then = ""}) {
+    if (href.includes("#")) {
+        return `${href}/${partner}${then ? `/${then}` : ""}`;
+    }
+    return `${href}&FRANCHISE=${franchiseId},${partner}${then ? `#${then}` : ""}`;
+}
+
+// and a member's own screens that write (here.js): Lineup, Moves › Drop, IR and Trades, its proposals
+// included; the commissioner's view and a logged-out one stay MFL's
 export function rebuiltFor(franchiseId) {
     return franchiseId && franchiseId !== "0000" ? [...REBUILT, "Lineup", "Moves/Drop", "Moves/IR", "Moves/Trades"] : REBUILT;
 }

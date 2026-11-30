@@ -1,4 +1,4 @@
-// A screen that writes, drawn on the home page (Lineup, Moves › Drop, IR and Trades' list; docs/design.md: A
+// A screen that writes, drawn on the home page (Lineup, Moves › Drop, IR and Trades; docs/design.md: A
 // member's screens that write) from MFL's own page for it, fetched and read as that page's own screen
 // reads it, without loading MFL's page, its scripts or v2 again. MFL's page is read afresh on every
 // arrival (its section or view tapped, another view left for it, Back to it), the last drawing shown
@@ -30,13 +30,19 @@ export function anchored(doc, base) {
 }
 
 // `id`: the screen's element; `on`: the root's class while it's the view (frame.js); `tap`: the
-// section or view whose tap starts it afresh (kept.js); `url`: MFL's page; `what`: "your lineup", as
+// section or view whose tap starts it afresh (kept.js); `url`: MFL's page, or a function giving it from
+// the address, when the view's # names one of several (Trades' list, or a proposal with one team: a
+// change between them is an arrival); `leave()`: undoes what a drawing set outside its element (a
+// phone's step bar), as the view is left or another of its pages shown; `what`: "your lineup", as
 // failedMarkup names it. `draw({source, mount, standAside, flash, again})` draws MFL's page `source`
 // into `mount`; `again(flash)` reads MFL's page afresh after a move and draws it with `flash` (what the
 // move left: its done line, its error).
-export function drawHere({id, on, tap, url, what, draw}) {
+export function drawHere({id, on, tap, url, what, draw, leave = () => {}}) {
     const root = document.documentElement;
     const showing = () => root.classList.contains(on);
+    const page = typeof url === "function" ? url : () => url;
+    // the page the last read was of
+    let drawnOf = null;
     let current = null;
     let touched = false;
     // only the latest read is drawn, as arrivals can come close together; `reading` while one waits on MFL
@@ -58,7 +64,7 @@ export function drawHere({id, on, tap, url, what, draw}) {
     const failed = (error, flash = null) => {
         const mount = document.createElement("div");
         mount.id = id;
-        mount.innerHTML = `<section class="fuad-panel">${failedMarkup(what, error, url)}</section>`;
+        mount.innerHTML = `<section class="fuad-panel">${failedMarkup(what, error, page())}</section>`;
         current.replaceWith(mount);
         current = mount;
         touched = false;
@@ -75,13 +81,16 @@ export function drawHere({id, on, tap, url, what, draw}) {
         }
         current.setAttribute("aria-busy", "true");
         reading = true;
+        // a # in it (a proposal's counter) is for MFL's page itself, should the view give way to it
+        const of = page();
+        drawnOf = of;
         let doc;
         try {
-            const response = await mflFetch(url, {credentials: "include", cache: "no-store"});
+            const response = await mflFetch(of.split("#")[0], {credentials: "include", cache: "no-store"});
             if (!response.ok) {
                 throw Object.assign(new Error(`MFL answered ${httpStatus(response)}`), {status: response.status});
             }
-            doc = anchored(new DOMParser().parseFromString(await response.text(), "text/html"), url);
+            doc = anchored(new DOMParser().parseFromString(await response.text(), "text/html"), of);
         } catch (error) {
             if (asked === latest) {
                 reading = false;
@@ -106,7 +115,7 @@ export function drawHere({id, on, tap, url, what, draw}) {
             // read again when they come back
             standAside: () => {
                 if (current === mount && showing()) {
-                    window.location.replace(url);
+                    window.location.replace(of);
                 }
             },
             // the read after a move, which an arrival waiting for the move takes as its own (below)
@@ -165,9 +174,18 @@ export function drawHere({id, on, tap, url, what, draw}) {
         const now = showing();
         if (now && !wasShowing) {
             arrive();
+        } else if (!now && wasShowing) {
+            leave();
         }
         wasShowing = now;
     }).observe(root, {attributes: true, attributeFilter: ["class"]});
+    // another of the view's pages (a proposal from the list, the list from a proposal)
+    window.addEventListener("hashchange", () => {
+        if (showing() && drawnOf !== null && page() !== drawnOf) {
+            leave();
+            arrive();
+        }
+    });
     onSectionTap(tap, arrive);
     window.addEventListener("pageshow", (event) => {
         if (event.persisted) {
