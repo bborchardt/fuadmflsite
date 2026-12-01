@@ -1,16 +1,16 @@
 # MFL's skin stylesheets (tools/verify/skins.json), which the browser checks draw the fallback screens
 # in, kept in a cache saved on master: a pull request's runs can restore master's caches but not
-# another pull request's, so without this each new pull request's jobs all asked MFL for them at once,
-# and one that MFL answered slowly failed its check.
+# another pull request's, and a pull request's jobs shouldn't ask MFL for them at once.
 name: Skins cache
 
 on:
   push:
     branches: [master]
     paths: [tools/verify/skins.json, .github/workflows/skins-cache.yml]
-  # weekly, so the cache isn't evicted for going unused
+  # every 3 days, as GitHub evicts a cache unused for 7; GitHub turns a schedule off after 60 days
+  # with no activity in the repository, after which a pull request's run fetches the skins itself
   schedule:
-    - cron: "17 9 * * 1"
+    - cron: "17 9 */3 * *"
   workflow_dispatch:
 
 permissions:
@@ -32,7 +32,7 @@ jobs:
       - if: steps.cache.outputs.cache-hit != 'true'
         run: |
           python3 - <<'EOF'
-          import hashlib, json, pathlib, time, urllib.request
+          import hashlib, http.client, json, pathlib, time, urllib.error, urllib.request
           here = pathlib.Path("tools/verify")
           for name, want in json.loads((here / "skins.json").read_text()).items():
               path = here / "mfl-skins" / name
@@ -42,8 +42,9 @@ jobs:
                       with urllib.request.urlopen(request, timeout=30) as response:
                           body = response.read()
                       break
-                  except OSError:
-                      if attempt == 2:
+                  except (OSError, http.client.HTTPException) as error:
+                      # MFL refusing the file won't change on a retry
+                      if attempt == 2 or (isinstance(error, urllib.error.HTTPError) and error.code < 500):
                           raise
                       time.sleep(10)
               if hashlib.sha256(body).hexdigest() != want:

@@ -259,7 +259,7 @@ def measure_screen(browser, site, name, width, shots, engine="webkit"):
         context, page = load(browser, site, name, (w, h), app)
         if css:
             try:
-                # long enough for a busy CI machine (2 s wasn't); a control that isn't there still fails
+                # long enough for a busy CI machine; a control that isn't there still fails
                 page.locator(css).first.click(timeout=10000)
             except Exception as error:
                 out.append((name, width, state, "missing", f"couldn't open it with {css}: {str(error).splitlines()[0]}"))
@@ -273,15 +273,15 @@ def measure_screen(browser, site, name, width, shots, engine="webkit"):
             page.screenshot(path=str(Path(shots) / f"{name}-{width}-{engine}{'-' + state.replace(' ', '-') if state else ''}.png"), full_page=True)
         context.close()
     # A height Safari keeps from before the turn does so every time; one that differs only now and then
-    # is the page caught mid-change on a busy CI machine (IR on large phones, 26 px for 30, passing when
-    # run again), so a turn that finds one is tried again from the start, and only a second is reported
+    # is the page caught mid-change on a busy CI machine, so a turn that finds one is tried again from
+    # the start, and only a second fails the check: a first alone is a warning on the run
     found = turned_check(browser, site, name, first, (w, h), app)
     if found:
         again = turned_check(browser, site, name, first, (w, h), app)
         if again:
             out.append((name, width, None, "stale", again))
         else:
-            print(f"stale once, not again: {found} on {name} {width}", file=sys.stderr)
+            print(f"::warning title=layout.py::stale once, not again: {found} on {name} {width}", flush=True)
     return out
 
 
