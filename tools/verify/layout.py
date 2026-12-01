@@ -259,7 +259,8 @@ def measure_screen(browser, site, name, width, shots, engine="webkit"):
         context, page = load(browser, site, name, (w, h), app)
         if css:
             try:
-                page.locator(css).first.click(timeout=2000)
+                # long enough for a busy CI machine (2 s wasn't); a control that isn't there still fails
+                page.locator(css).first.click(timeout=10000)
             except Exception as error:
                 out.append((name, width, state, "missing", f"couldn't open it with {css}: {str(error).splitlines()[0]}"))
                 context.close()
@@ -271,22 +272,37 @@ def measure_screen(browser, site, name, width, shots, engine="webkit"):
         if shots and found:
             page.screenshot(path=str(Path(shots) / f"{name}-{width}-{engine}{'-' + state.replace(' ', '-') if state else ''}.png"), full_page=True)
         context.close()
-    # turned: laid out the other way round first, then at this size, against the same page laid out afresh
+    # A height Safari keeps from before the turn does so every time; one that differs only now and then
+    # is the page caught mid-change on a busy CI machine (IR on large phones, 26 px for 30, passing when
+    # run again), so a turn that finds one is tried again from the start, and only a second is reported
+    found = turned_check(browser, site, name, first, (w, h), app)
+    if found:
+        again = turned_check(browser, site, name, first, (w, h), app)
+        if again:
+            out.append((name, width, None, "stale", again))
+        else:
+            print(f"stale once, not again: {found} on {name} {width}", file=sys.stderr)
+    return out
+
+
+def turned_check(browser, site, name, first, size, app):
+    """laid out the other way round first, then at `size`, against the same page laid out afresh: what
+    differs, or None"""
     context, page = load(browser, site, name, first, app)
-    page.set_viewport_size({"width": w, "height": h})
+    page.set_viewport_size({"width": size[0], "height": size[1]})
     # a view that redraws for the new width (Scores' lineups) has done so, so only layout differs
     screens.settle(page)
     turned = settled_heights(page)
     page.evaluate(RELAYOUT)
     fresh = page.evaluate(HEIGHTS)
+    context.close()
     differ = sorted(int(i) for i in fresh if i in turned and abs(turned[i][0] - fresh[i][0]) > 2)
     # the first that differs with nothing inside it differing says where: its boxes around it differ with it
     inner = [i for i in differ if not any(i < j <= fresh[str(i)][2] for j in differ)]
-    if inner:
-        first = fresh[str(inner[0])]
-        out.append((name, width, None, "stale", f"{first[1]} {turned[str(inner[0])][0]}px, afresh {first[0]}px ({len(differ)} heights in all)"))
-    context.close()
-    return out
+    if not inner:
+        return None
+    box = fresh[str(inner[0])]
+    return f"{box[1]} {turned[str(inner[0])][0]}px, afresh {box[0]}px ({len(differ)} heights in all)"
 
 
 def main():
