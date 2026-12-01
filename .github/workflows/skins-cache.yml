@@ -1,0 +1,55 @@
+# MFL's skin stylesheets (tools/verify/skins.json), which the browser checks draw the fallback screens
+# in, kept in a cache saved on master: a pull request's runs can restore master's caches but not
+# another pull request's, and a pull request's jobs shouldn't ask MFL for them at once.
+name: Skins cache
+
+on:
+  push:
+    branches: [master]
+    paths: [tools/verify/skins.json, .github/workflows/skins-cache.yml]
+  # every 3 days, as GitHub evicts a cache unused for 7; GitHub turns a schedule off after 60 days
+  # with no activity in the repository, after which a pull request's run fetches the skins itself
+  schedule:
+    - cron: "17 9 */3 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  skins:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - id: cache
+        uses: actions/cache@v6
+        with:
+          path: tools/verify/mfl-skins
+          key: mfl-skins-${{ hashFiles('tools/verify/skins.json') }}
+      # a browser's ordinary request for public files, never the daily job's registered client name;
+      # each checked against skins.json, so a cache never holds a copy the checks don't expect
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          python3 - <<'EOF'
+          import hashlib, http.client, json, pathlib, time, urllib.error, urllib.request
+          here = pathlib.Path("tools/verify")
+          for name, want in json.loads((here / "skins.json").read_text()).items():
+              path = here / "mfl-skins" / name
+              for attempt in range(3):
+                  try:
+                      request = urllib.request.Request(f"https://www44.myfantasyleague.com/skins17/{name}", headers={"User-Agent": "Mozilla/5.0"})
+                      with urllib.request.urlopen(request, timeout=30) as response:
+                          body = response.read()
+                      break
+                  except (OSError, http.client.HTTPException) as error:
+                      # MFL refusing the file won't change on a retry
+                      if attempt == 2 or (isinstance(error, urllib.error.HTTPError) and error.code < 500):
+                          raise
+                      time.sleep(10)
+              if hashlib.sha256(body).hexdigest() != want:
+                  raise SystemExit(f"MFL's {name} isn't the copy skins.json has: skins.py --refresh fetches it and updates skins.json")
+              path.parent.mkdir(parents=True, exist_ok=True)
+              path.write_bytes(body)
+              print("fetched", name)
+          EOF

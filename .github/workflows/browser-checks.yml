@@ -68,7 +68,8 @@ jobs:
       - if: steps.changed.outputs.run
         uses: astral-sh/setup-uv@v10.3.3
       # MFL's skins, which the fallback screens are drawn in (screens.py fetches one it doesn't have
-      # once); kept between runs so a pull request rarely asks MFL for them
+      # once): restored from master's cache, which skins-cache.yml keeps, so a pull request doesn't
+      # ask MFL for them
       - if: steps.changed.outputs.run
         uses: actions/cache@v6
         with:
