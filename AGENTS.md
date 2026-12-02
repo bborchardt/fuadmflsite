@@ -55,7 +55,8 @@ docs/design.md and docs/mfl.md explain why things are as they are; MFL behaves i
 - A view that holds state a member sets (a week, a filter, a search) keeps it through `ui/kept.js`:
   Back restores it as it was left, and any other way to it (its section's link, its tab, the menu, a
   link) starts it afresh (docs/design.md). A screen that writes starts afresh even on Back.
-- Before merging, a reviewer pass focused on functional breakage, repeated until no blockers.
+- Before merging, a reviewer pass focused on functional breakage, repeated until no blockers. Run
+  `/code-review` at medium, not high: high's findings churn the change and overengineer it.
 - Comments only where the code is non-obvious, saying why. Docs describe the current state, with no
   history.
 - With the commissioner: present options one at a time and wait for approval; verify claims against
