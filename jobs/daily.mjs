@@ -9,6 +9,9 @@
 //   SEASON                      default: the newest season the league has a site for
 //   RULES_VERSION               on a dry run, the version whose league logic to use; otherwise the
 //                               one the league's season names (settings/<league>/<season>.json)
+//   JOB_BETA                    the version to run instead of the one the season names, from a copy
+//                               of the season's file in its format (<season>.<version>.json) if it
+//                               has one; for the job to run a beta before the site does
 //   PAGES_DATA_URL              published snapshots, default the repository's GitHub Pages data/
 //   GITHUB_REPOSITORY           set by GitHub Actions ("owner/name"); names the Pages address and the job
 //   GITHUB_OUTPUT               set by GitHub Actions; receives changed=true|false and publish=true|false
@@ -38,7 +41,7 @@
 
 // It only sequences: each chore is jobs/<chore>.mjs, given the context chore-context.mjs makes.
 
-import {appendFileSync} from "node:fs";
+import {appendFileSync, existsSync} from "node:fs";
 import {dirname, join, resolve} from "node:path";
 import {fileURLToPath} from "node:url";
 import {choreContext, loadLib} from "./chore-context.mjs";
@@ -82,6 +85,14 @@ if (dryRun && !/^https:\/\/([a-z0-9-]+\.)*myfantasyleague\.com\/?$/i.test(proces
 // rules, too little to go by; its dry run runs v2, or the version given, and is refused before any
 // request a settings line that version can't use.
 const versionGiven = dryRun && process.env.RULES_VERSION;
+// a dry run's version goes over the beta, which it then doesn't need
+const beta = versionGiven ? null : (process.env.JOB_BETA || "").trim() || null;
+jobVersion({named: null, given: versionGiven, beta});
+for (const [name, value] of [["RULES_VERSION", versionGiven], ["JOB_BETA", beta]]) {
+    if (value && !existsSync(join(root, "site", value, "lib"))) {
+        throw new Error(`${name} is ${value}, which isn't a version in site/`);
+    }
+}
 const newest = seasonRules(root, leagueId, process.env.SEASON);
 if (!newest && !dryRun) {
     throw new Error(`League ${leagueId} isn't listed: settings/${leagueId}/ has no settings file`);
@@ -89,9 +100,13 @@ if (!newest && !dryRun) {
 if (newest && dryRun && process.env.MFL_SETTINGS) {
     throw new Error(`League ${leagueId} is listed in settings/${leagueId}/, which ignores settings given for a run`);
 }
-// lib/mfl.js reads no settings, so the newest file's version asks MFL for the season
-const mflVersion = jobVersion({named: newest, given: versionGiven, leagueId});
+// lib/mfl.js reads no settings, so any version from v2 on asks MFL for the season, whose file then
+// decides: the version given, the beta, or one the newest file names or has a copy for
+const mflVersion = versionGiven || beta || [newest && newest.rules, ...(newest ? newest.copies : [])]
+    .find((each) => /^v\d+$/.test(each) && each !== "v1") || "v2";
 let version = newest ? null : mflVersion;
+// the beta in place of the version the season's file names, which the log says
+let betaRuns = false;
 let lib = await loadLib(root, mflVersion, newest ? ["mfl.js"] : undefined);
 const {exportUrl} = lib.mfl;
 if (!newest && dryRun && process.env.MFL_SETTINGS) {
@@ -191,7 +206,8 @@ try {
         // lib/settings.js takes the file for SEASON
         process.env.SEASON = String(season);
         const named = seasonRules(root, leagueId, season);
-        version = jobVersion({named, given: versionGiven, leagueId});
+        version = jobVersion({named, given: versionGiven, beta, leagueId});
+        betaRuns = Boolean(beta) && version !== named.rules;
         lib = await loadLib(root, version);
     }
     const {ROSTER_MAX} = lib.rules;
@@ -199,7 +215,7 @@ try {
         const given = process.env.MFL_SETTINGS ? `, with the settings ${process.env.MFL_SETTINGS}` : "";
         run.dryRunNotes.push(`League ${leagueId}, the ${season} season, ${version}'s rules, as of ${now.toISOString()}${given}. Nothing was written to MFL, committed or published, and writes to MFL weren't tested.`);
     }
-    log(`Working on the ${season} league site.`);
+    log(`Working on the ${season} league site, with ${version}'s rules${betaRuns ? " (JOB_BETA)" : ""}.`);
     // snapshots only need public data, so a failed login doesn't stop them
     const loginProblem = await session.login(season, process.env.MFL_USERNAME, process.env.MFL_PASSWORD);
     if (loginProblem) {

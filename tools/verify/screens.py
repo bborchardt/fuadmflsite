@@ -337,8 +337,9 @@ class Site:
         return local.read_bytes() if local.exists() else None
 
     def settings_data(self, version):
-        """What lib/settings-data.js reads: the version's defaults and the settings files naming it
-        (settings/<league>/<season>.json), or a ref from before them, its settings.json"""
+        """What lib/settings-data.js reads: the version's defaults and each season's file for it
+        (settings/<league>/<season>.json naming it, or its <season>.<version>.json copy), or a ref from
+        before them, its settings.json"""
         defaults = self.stored(f"{version}/defaults.json")
         if defaults is None:
             settings = self.stored(f"{version}/settings.json")
@@ -356,8 +357,10 @@ class Site:
             if not match:
                 continue
             values = json.loads(read(name))
-            if values.pop("rules", None) == version:
-                leagues.setdefault(match[1], {})[match[2]] = values
+            copy = f"settings/{match[1]}/{match[2]}.{version}.json"
+            leagues.setdefault(match[1], {})[match[2]] = (
+                {k: v for k, v in json.loads(read(copy)).items() if k != "rules"} if copy in listing
+                else values if values.pop("rules", None) == version else None)
         return {"defaults": json.loads(defaults), "leagues": leagues}
 
     def read(self, path):
