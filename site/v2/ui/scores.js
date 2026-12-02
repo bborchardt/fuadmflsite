@@ -22,6 +22,10 @@ const MINUTE = 60 * 1000;
 const LIVE_POLL = 40 * 1000;
 // who starts can change until each game kicks off
 const LINEUP_POLL = 5 * MINUTE;
+// whether a liveScoring export starts anyone: MFL's for a week after the next lists every player benched
+const anyStarter = (live) => asArray(live && live.matchup).some((matchup) => asArray(matchup.franchise)
+    .some((team) => asArray(team.players && team.players.player).some((player) => player.status === "starter")));
+
 // Scores' cards in two columns (fuad.css)
 const TWO_COLUMNS = "(min-width: 57.01em)";
 
@@ -85,17 +89,21 @@ export function drawScores(mount, data) {
     // as one after another kept Scores on placeholders; the projections too, though a week whose
     // games are over doesn't use them
     const readWeek = async (week, {fresh = false} = {}) => {
-        const preview = before || week > currentWeek;
+        const ahead = before || week > currentWeek;
+        // the next week shows its lineups and projections before it's MFL's current week: MFL lists
+        // each team's lineup for it already (the one submitted, or last week's carried over), though
+        // none for a week further on. Without lineups it's a preview, as a later week is
+        const next = !before && week === currentWeek + 1;
         const [names, players, rules, limits, nflSchedule, lineup, stats, rosters, schedule, projected] = await allAtOnce([
             namesFor(), data.players(), data.rules(), data.league().then(starterLimits, () => null),
             exp("nflSchedule", {W: week}, {base: API_BASE, optional: true}),
-            preview ? null : lineupOf(week, fresh),
-            preview ? null : statsOf(week),
-            !preview && week === currentWeek ? exp("rosters", {}, {optional: true}) : null,
-            preview ? data.schedule() : null,
-            !preview && week === currentWeek ? data.projections(week).catch(() => null) : null
+            !ahead ? lineupOf(week, fresh) : next ? lineupOf(week, fresh).catch(() => null) : null,
+            ahead ? null : statsOf(week),
+            week === currentWeek || next ? exp("rosters", {}, {optional: true}) : null,
+            ahead ? data.schedule() : null,
+            week === currentWeek || next ? data.projections(week).catch(() => null) : null
         ]);
-        if (preview) {
+        if (ahead && !(next && lineup && anyStarter(lineup.scoring))) {
             const games = gameStates(nflSchedule, NO_STATS);
             const matchups = asArray((asArray(schedule && schedule.weeklySchedule).find((entry) => Number(entry.week) === week) || {}).matchup);
             const cards = matchups.map((matchup) => ({
@@ -107,15 +115,17 @@ export function drawScores(mount, data) {
             const first = asArray(nflSchedule && nflSchedule.matchup).map((game) => Number(game.kickoff)).filter(Boolean);
             return {cards, names, state: {text: first.length ? dayText(Math.min(...first)) : "", live: false}, games, preview: true};
         }
-        const games = gameStates(nflSchedule, stats || NO_STATS);
-        const anyLeft = !stats || !stats.updated || asArray(nflSchedule && nflSchedule.matchup).some((game) => games.of(asArray(game.team)[0] && asArray(game.team)[0].id).state !== "over");
+        // the next week's games are all ahead of it: no stats yet, as the current week's before kickoff
+        const weekStats = ahead ? NO_STATS : stats;
+        const games = gameStates(nflSchedule, weekStats || NO_STATS);
+        const anyLeft = !weekStats || !weekStats.updated || asArray(nflSchedule && nflSchedule.matchup).some((game) => games.of(asArray(game.team)[0] && asArray(game.team)[0].id).state !== "over");
         const projections = anyLeft ? projected : null;
         const ir = new Map(asArray(rosters && rosters.franchise).map((team) => [team.id, asArray(team.player).filter((player) => player.status === "INJURED_RESERVE").map((player) => player.id)]));
-        const cards = scoreCards({live: lineup.scoring, players, stats, games, rules, projections, week, viewer, irOf: (id) => ir.get(id) || [], order: limits && Object.keys(limits.limits).length ? Object.keys(limits.limits) : undefined});
+        const cards = scoreCards({live: lineup.scoring, players, stats: weekStats, games, rules, projections, week, viewer, irOf: (id) => ir.get(id) || [], order: limits && Object.keys(limits.limits).length ? Object.keys(limits.limits) : undefined});
         const round = await rankedRound(week, cards, names);
         // a ranked round's pairings only say who's in: no win chance or leader on them
         const shownCards = round ? cards.map((card) => ({...card, ranked: true})) : cards;
-        return {cards: shownCards, round, names, games, limits, state: weekState(cards, games, weekday), noFeed: !stats};
+        return {cards: shownCards, round, names, games, limits, state: weekState(cards, games, weekday), noFeed: !weekStats};
     };
 
     const loadWeek = (week, options) => {

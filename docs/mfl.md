@@ -27,7 +27,9 @@ MFL documents little of this.
 - **Weeks:** `weeklyResults` reports the last week with results: a week behind in season, and week 17
   all offseason. `injuries` with `W` is that week's report; without it, today's.
 - **This week's lineups:** `liveScoring` with `W` lists each matchup's `franchise` entries, their
-  `players.player` marked `starter` or `nonstarter`, before kickoff too.
+  `players.player` marked `starter` or `nonstarter`, before kickoff too. The week after
+  `liveScoringWeek` has its lineups already (each team's submitted one, or last week's carried
+  over); the one after that marks every player `nonstarter` (2 Dec 2026, `liveScoringWeek` 12).
 - **Rosters by week** keep membership but report today's salary: a player cut later reads $1.
 - **The player page** (`player?L=<league>&P=<id>`, public) has in one request what the exports spread
   over many (`playerScores` takes one week per request): the biography (height and weight, born and
