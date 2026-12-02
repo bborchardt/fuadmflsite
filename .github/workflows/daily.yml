@@ -1,31 +1,18 @@
-# FUAD's daily chores: the schedule, and the league's variables and secrets, for the chores
-# (chores.yml), which another league's repository calls from this one the same way. What each does:
-# docs/commissioner.md (The daily job). master is protected and takes changes through pull
-# requests, so nothing here pushes to it.
-#
-# A manual run is a dry run unless unticked: it writes nothing to MFL or league-data, so nothing is
-# committed or published. Its other inputs apply only to a dry run: unticked, a manual run is the same
-# as a scheduled one, and one given any of them stops before it starts.
-#
-# GitHub turns off scheduled workflows after 60 days without repository activity, so the chores
-# re-enable this workflow on every run.
-name: Daily chores
+# Dry runs of the daily chores (chores.yml) with this repository's code, started by hand from any
+# branch: a branch's code tried against a league before it reaches the leagues' own repositories,
+# which run the chores on their schedules (FUAD's: bborchardt/fuad-league). They write nothing to MFL
+# or league-data. What each chore does: docs/commissioner.md (The daily job).
+
+name: Dry run chores
 
 on:
-  schedule:
-    # off the top of the hour, when GitHub delays scheduled runs the most
-    - cron: "37 7 * * *"
   workflow_dispatch:
     inputs:
-      dry_run:
-        description: "Dry run: write nothing. The inputs below apply only to a dry run."
-        type: boolean
-        default: true
       league:
-        description: "League id (default: the real league)"
+        description: "League id (default: MFL_LEAGUE_ID, FUAD)"
         type: string
       host:
-        description: "League's host, as https://www44.myfantasyleague.com; give it when the league is on another (default: the real league's)"
+        description: "League's host, as https://www44.myfantasyleague.com; give it when the league is on another (default: MFL_HOST)"
         type: string
       settings:
         description: "An unlisted league's settings, as its header line's: {\"extends\": \"48571\", ...}"
@@ -49,8 +36,7 @@ permissions:
   actions: write
 
 concurrency:
-  # a dry run waiting here would otherwise replace a scheduled run waiting here
-  group: daily-chores${{ inputs.dry_run == true && '-dry-run' || '' }}
+  group: dry-run-chores
   cancel-in-progress: false
 
 jobs:
@@ -68,7 +54,7 @@ jobs:
       payouts: ${{ vars.PAYOUTS }}
       rfa_salaries: ${{ vars.RFA_SALARIES }}
       backup_starters: ${{ vars.BACKUP_STARTERS }}
-      dry_run: ${{ inputs.dry_run == true }}
+      dry_run: true
       dry_run_league: ${{ inputs.league || '' }}
       dry_run_host: ${{ inputs.host || '' }}
       settings: ${{ inputs.settings || '' }}
@@ -80,12 +66,3 @@ jobs:
       MFL_USERNAME: ${{ secrets.MFL_USERNAME }}
       MFL_PASSWORD: ${{ secrets.MFL_PASSWORD }}
       MFL_USER_AGENT: ${{ secrets.MFL_USER_AGENT }}
-
-  publish:
-    needs: chores
-    if: always() && needs.chores.outputs.publish == 'true'
-    uses: ./.github/workflows/pages.yml
-    permissions:
-      contents: read
-      pages: write
-      id-token: write

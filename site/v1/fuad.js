@@ -7,7 +7,8 @@ import {betaOffer, decide, offeredVersion, withParam} from "./loader.js";
 const PREVIEW_KEY = "fuad.preview";
 const BETA_KEY = "fuad.beta";
 // snapshots are league data, not code: always read the published ones, even in a local preview
-const DATA_BASE = new URL("data/", "https://bborchardt.github.io/fuadmflsite/");
+// published by FUAD's daily job, from its own repository (bborchardt/fuad-league)
+const DATA_BASE = new URL("https://bborchardt.github.io/fuad-league/data/");
 
 const here = new URL("./", import.meta.url).href;
 const versionHere = (here.match(/\/(v\d+)\/$/) || [])[1] || "v1";
