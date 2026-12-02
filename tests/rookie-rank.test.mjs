@@ -5,12 +5,12 @@
 
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
-import {resolveSettings} from "../site/v2/lib/settings.js";
+import {resolveSettings, seasonEntries} from "../site/v2/lib/settings.js";
+import data from "../site/v2/lib/settings-data.js";
 import {underSettings} from "./fixtures/settings.mjs";
 
 const RANKS = {QB: 15, RB: 20, WR: 35, TE: 15, PK: 15};
-const file = JSON.parse(readFileSync(new URL("../site/v2/settings.json", import.meta.url), "utf8"));
+const file = {defaults: data.defaults, leagues: seasonEntries(data.leagues)};
 
 // what `script` (a module body, `out` its result) gives under a ranked scale
 const ranked = (script) => underSettings({rookieScale: {firstPickFromRank: RANKS}}, script);

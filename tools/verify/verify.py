@@ -26,6 +26,7 @@ import argparse
 import datetime
 import json
 import re
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -85,10 +86,10 @@ def serve_local(local):
         url = route.request.url.split("?")[0]
         rel = url.split("/fuadmflsite/", 1)[1].split("/", 1)[1]
         path = REPO / "site" / local / rel
-        settings = REPO / "site" / local / "settings.json"
-        if rel == "lib/settings-data.js" and settings.is_file():
-            # as tools/build.mjs publishes it: the JSON itself, which a browser can't read through Node
-            route.fulfill(status=200, body=f"export default {json.dumps(json.loads(settings.read_text()))};\n", headers={
+        if rel == "lib/settings-data.js" and (REPO / "site" / local / "defaults.json").is_file():
+            # as tools/build.mjs publishes it: what the settings files make, which a browser can't read
+            made = subprocess.run(["node", str(REPO / "tools" / "settings-data.mjs"), local], capture_output=True)
+            route.fulfill(status=200 if made.returncode == 0 else 500, body=made.stdout if made.returncode == 0 else made.stderr, headers={
                 "content-type": "text/javascript", "access-control-allow-origin": "*"})
         elif path.is_file():
             route.fulfill(status=200, body=path.read_bytes(), headers={

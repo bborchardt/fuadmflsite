@@ -6,12 +6,13 @@ docs/design.md and docs/mfl.md explain why things are as they are; MFL behaves i
 - `site/vN/` runs live in members' browsers as soon as master deploys. Visible or rule changes go in
   a new version; ask the maintainer before changing a live one in place. A version offered only as
   the beta (not loaded by the header) changes in place.
-- The daily job loads `lib/` from the version `RULES_VERSION` names (default v2, even while v2 is
-  the beta): a change there reaches the job's writes to MFL on its next run, and a new version must
-  keep the exports it reads, or its flags silently stop. It stops for a league not listed in that
-  version's `settings.json`, so `MFL_LEAGUE_ID` must be listed; a dry run, the manual run's default, may
-  name any league and writes nothing. A new chore that writes must go through `mflImport`, or `mflForm`
-  for a commissioner's form the import can't replace; both refuse a dry run.
+- The daily job loads `lib/` from the version its league's settings file names (`rules` in
+  `settings/<league>/<season>.json`, v2 even while v2 is the beta): a change there reaches the job's
+  writes to MFL on its next run, and a new version must keep the exports it reads, or its flags
+  silently stop. It stops for a league with no settings file, so `MFL_LEAGUE_ID` must have one; a dry
+  run, the manual run's default, may name any league and version and writes nothing. A new chore
+  that writes must go through `mflImport`, or `mflForm` for a commissioner's form the import can't
+  replace; both refuse a dry run.
 - Members' devices go back to Safari on iOS 14.5 and Chrome 88, 320 wide (docs/design.md: Devices;
   the list is `package.json`'s `browserslist`). v2 is one
   file (`tools/build.mjs`), so a syntax error anywhere in it breaks every tab: the build fails on
@@ -54,7 +55,8 @@ docs/design.md and docs/mfl.md explain why things are as they are; MFL behaves i
 - A view that holds state a member sets (a week, a filter, a search) keeps it through `ui/kept.js`:
   Back restores it as it was left, and any other way to it (its section's link, its tab, the menu, a
   link) starts it afresh (docs/design.md). A screen that writes starts afresh even on Back.
-- Before merging, a reviewer pass focused on functional breakage, repeated until no blockers.
+- Before merging, a reviewer pass focused on functional breakage, repeated until no blockers. Run
+  `/code-review` at medium, not high: high's findings churn the change and overengineer it.
 - Comments only where the code is non-obvious, saying why. Docs describe the current state, with no
   history.
 - With the commissioner: present options one at a time and wait for approval; verify claims against

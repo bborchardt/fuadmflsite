@@ -1,8 +1,10 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {roundPlaces} from "../site/v2/lib/rounds.js";
-import {resolveSettings} from "../site/v2/lib/settings.js";
-import data from "../site/v2/lib/settings-data.js";
+import {resolveSettings, seasonEntries} from "../site/v2/lib/settings.js";
+import settingsData from "../site/v2/lib/settings-data.js";
+
+const data = {defaults: settingsData.defaults, leagues: seasonEntries(settingsData.leagues)};
 import {withSettings} from "./fixtures/settings.mjs";
 import {roundCard} from "../site/v2/ui/league-model.js";
 import {SIMULATIONS, advanceChances} from "../site/v2/ui/live-scoring.js";

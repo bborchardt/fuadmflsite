@@ -33,7 +33,7 @@ on:
         description: "An unlisted league's settings, as its header line's: {\"extends\": \"48571\", ...}"
         type: string
       version:
-        description: "Rules version, as v2 (default: the real job's)"
+        description: "Rules version, as v2 (default: the one the season names in settings/)"
         type: string
       season:
         description: "Season (default: the newest the league has a site for)"
@@ -124,7 +124,7 @@ jobs:
           MFL_LEAGUE_ID: ${{ inputs.dry_run == true && inputs.league || vars.MFL_LEAGUE_ID }}
           MFL_HOST: ${{ inputs.dry_run == true && inputs.host || vars.MFL_HOST }}
           MFL_USER_AGENT: ${{ secrets.MFL_USER_AGENT }}
-          RULES_VERSION: ${{ inputs.dry_run == true && inputs.version || vars.RULES_VERSION || 'v2' }}
+          RULES_VERSION: ${{ inputs.dry_run == true && inputs.version || '' }}
           DRY_RUN: ${{ inputs.dry_run == true && 'true' || 'false' }}
           MFL_SETTINGS: ${{ inputs.dry_run == true && inputs.settings || '' }}
           DATA_LEAGUE_ID: ${{ vars.MFL_LEAGUE_ID }}

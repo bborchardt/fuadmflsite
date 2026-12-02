@@ -1,5 +1,5 @@
 // A rule change means a new version, so past seasons keep the rules they were played under. The
-// numbers are the league's settings (settings.json).
+// numbers are the league's settings (settings/, docs/settings.md).
 
 import settings from "./settings.js";
 import {asArray} from "./mfl.js";

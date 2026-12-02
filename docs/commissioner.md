@@ -110,7 +110,6 @@ gets it recorded twice.
   | `MFL_LEAGUE_ID` | variable | the league's id |
   | `MFL_HOST` | variable | the league's host, as `https://www44.myfantasyleague.com` |
   | `DROP_PENALTIES`, `CONTRACT_YEARS`, `PAYOUTS`, `RFA_SALARIES`, `BACKUP_STARTERS` | variable | `apply` to write that chore to MFL; `log` or unset only logs what it would do, each line saying which variable kept it from writing. `BACKUP_STARTERS` is the exception: unset, the chore doesn't run at all, as a league without bylaw 16.5's backups handles them itself. Any other value (`Apply`, `true`) fails the run with a flag naming it, and the chore only logs (backup starters: doesn't run). The run's summary lists what each is set to |
-  | `RULES_VERSION` | variable | which version's league rules it uses; `v2` when unset |
 
 - **A flag:** anything it can't decide, or a rule problem, fails the run on purpose, so GitHub emails
   you. Open the run from the email: its summary lists what it did and what needs you. Then fix it in

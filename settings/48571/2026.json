@@ -1,0 +1,6 @@
+{
+    "rules": "v2",
+    "wordmark": "FUAD",
+    "backupStarters": true,
+    "renumberedFranchises": [{ "was": "0009", "now": "0005", "through": 2020 }]
+}

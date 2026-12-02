@@ -14,6 +14,7 @@ and fails unless both post the same fields, or v2 refuses the move exactly where
 the other kind (a bid for an add). Nothing is asked of MFL.
 """
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -88,7 +89,11 @@ def serve(page_path):
             file = REPO / "site" / bare[len("/__site/"):]
             # read with Node's fs from source; the build inlines it, as this does
             if file.name == "settings-data.js":
-                body = "export default " + (file.parent.parent / "settings.json").read_text() + ";"
+                made = subprocess.run(["node", str(REPO / "tools" / "settings-data.mjs"), file.parent.parent.name],
+                                      capture_output=True, text=True)
+                if made.returncode:
+                    return route.fulfill(status=500, body=made.stderr, content_type="text/plain")
+                body = made.stdout
                 return route.fulfill(body=body, content_type="text/javascript")
             return route.fulfill(path=str(file), content_type="text/javascript")
         if bare in SCRIPTS:

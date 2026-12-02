@@ -1,13 +1,16 @@
-// The leagues' settings (site/v2/settings.json, docs/settings.md) as the site, the daily job and the
-// published build read them, and a test league's as its header sets them.
+// The leagues' settings (settings/<league>/<season>.json over a version's defaults.json,
+// docs/settings.md) as the site, the daily job and the published build read them, and a test
+// league's as its header sets them.
 
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {execFileSync} from "node:child_process";
-import {mkdtempSync, readFileSync, rmSync} from "node:fs";
+import {mkdtempSync, readFileSync, readdirSync, rmSync, statSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import settings, {league, leagueIdIn, resolveSettings} from "../site/v2/lib/settings.js";
+import settings, {league, leagueIdIn, resolveSettings, seasonEntries, seasonIn} from "../site/v2/lib/settings.js";
+import data from "../site/v2/lib/settings-data.js";
+import {jobVersion, seasonRules} from "../jobs/season-rules.mjs";
 import {testLeagueNote} from "../site/v2/ui/test-league.js";
 import {CONTRACT_WINDOW_HOURS, CONTRACT_WINDOW_TEXT as CONTRACT_WINDOW_TEXT_FUAD} from "../site/v2/lib/adds.js";
 import {MAX_YEARS, yearMentions} from "../site/v2/lib/contract-years.js";
@@ -16,7 +19,9 @@ import {LENGTHS} from "../site/v2/ui/moves-model.js";
 import {underSettings} from "./fixtures/settings.mjs";
 import {lineupPositions, seasonWeeks, withOthers} from "../site/v2/lib/rules.js";
 
-const file = JSON.parse(readFileSync(new URL("../site/v2/settings.json", import.meta.url), "utf8"));
+// the listed leagues as v2 reads them for their newest season
+const file = {defaults: data.defaults, leagues: seasonEntries(data.leagues)};
+const REPO = new URL("..", import.meta.url);
 
 // FUAD's rules are held here, so a change to the defaults can't quietly change them
 const FUAD = {
@@ -41,11 +46,14 @@ const FUAD = {
 
 // a fork's entry, like FUAD's, is checked as a test league's line is: a misspelt key or a value out of
 // range fails here rather than quietly taking the default the job would then write by
-test("each listed league's entry in settings.json is all settings, each a value it can take", () => {
-    for (const [id, entry] of Object.entries(file.leagues)) {
-        const asLine = resolveSettings(file, "unlisted", entry);
-        assert.deepEqual(asLine.league.problems, [], `league ${id}`);
-        assert.deepEqual(asLine.settings, resolveSettings(file, id).settings, `league ${id}`);
+test("each settings file naming v2 is all settings, each a value it can take", () => {
+    for (const [id, seasons] of Object.entries(data.leagues)) {
+        for (const [season, entry] of Object.entries(seasons)) {
+            const asLine = resolveSettings(file, "unlisted", entry);
+            assert.deepEqual(asLine.league.problems, [], `settings/${id}/${season}.json`);
+            const listed = {defaults: data.defaults, leagues: seasonEntries(data.leagues, season)};
+            assert.deepEqual(asLine.settings, resolveSettings(listed, id).settings, `settings/${id}/${season}.json`);
+        }
     }
     // what it catches
     const misspelt = {defaults: file.defaults, leagues: {7: {salarycap: 250, timeZone: "EST"}}};
@@ -53,18 +61,72 @@ test("each listed league's entry in settings.json is all settings, each a value 
         ["salarycap isn't a setting", "timeZone must be one of ET, CT, MT, PT, AKT, HT, GMT"]);
 });
 
-test("the repo's code reads settings.json", () => {
+test("settings/ holds only <league>/<season>.json files, each naming a version with settings as its rules", () => {
+    const folder = new URL("settings/", REPO);
+    const versions = readdirSync(new URL("site/", REPO)).filter((name) => statSync(new URL(`site/${name}/lib/settings-data.js`, REPO), {throwIfNoEntry: false}));
+    assert.ok(versions.includes("v2"));
+    const shown = (names) => names.filter((name) => !name.startsWith("."));
+    for (const id of shown(readdirSync(folder))) {
+        assert.match(id, /^\d+$/, `settings/${id}: a folder per league, named by its id`);
+        for (const name of shown(readdirSync(new URL(`${id}/`, folder)))) {
+            assert.match(name, /^\d{4}\.json$/, `settings/${id}/${name}: a file per season`);
+            const {rules} = JSON.parse(readFileSync(new URL(`${id}/${name}`, folder), "utf8"));
+            assert.ok(versions.includes(rules), `settings/${id}/${name}: rules "${rules}" isn't a version with settings (${versions.join(", ")})`);
+        }
+    }
+});
+
+test("a season takes its own file, else the newest before it, else the league's first; no season, the newest", () => {
+    const leagues = {7: {2024: {salaryCap: 1}, 2026: {salaryCap: 2}}, 8: {2027: {salaryCap: 3}}};
+    assert.deepEqual(seasonEntries(leagues, "2026"), {7: {salaryCap: 2}, 8: {salaryCap: 3}});
+    assert.deepEqual(seasonEntries(leagues, "2025"), {7: {salaryCap: 1}, 8: {salaryCap: 3}});
+    assert.deepEqual(seasonEntries(leagues, "2023"), {7: {salaryCap: 1}, 8: {salaryCap: 3}});
+    assert.deepEqual(seasonEntries(leagues, "2030"), {7: {salaryCap: 2}, 8: {salaryCap: 3}});
+    assert.deepEqual(seasonEntries(leagues), {7: {salaryCap: 2}, 8: {salaryCap: 3}});
+    const at = (href) => new URL(href);
+    assert.equal(seasonIn(at("https://x/2025/home/48571"), 2026), "2025");
+    assert.equal(seasonIn(at("https://x/"), 2026), "2026");
+    assert.equal(seasonIn(at("https://x/"), undefined), null);
+});
+
+test("the job picks a season's version as the site picks its file", () => {
+    const root = REPO.pathname;
+    for (const [id, seasons] of Object.entries(data.leagues)) {
+        for (const season of Object.keys(seasons)) {
+            assert.deepEqual(seasonRules(root, id, season), {season: Number(season), rules: "v2"}, `settings/${id}/${season}.json`);
+        }
+    }
+    assert.equal(seasonRules(root, "99999"), null);
+    assert.equal(seasonRules(root, "../site"), null);
+});
+
+test("the job runs the version its file names, refusing v1; a dry run may name another", () => {
+    assert.equal(jobVersion({named: {season: 2026, rules: "v2"}, given: false, leagueId: "7"}), "v2");
+    assert.equal(jobVersion({named: {season: 2026, rules: "v2"}, given: "v3", leagueId: "7"}), "v3");
+    assert.equal(jobVersion({named: null, given: false, leagueId: "7"}), "v2");
+    assert.throws(() => jobVersion({named: {season: 2025, rules: "v1"}, given: false, leagueId: "7"}), /settings\/7\/2025\.json names "v1"/);
+    assert.throws(() => jobVersion({named: {season: 2026, rules: "../x"}, given: false, leagueId: "7"}), /names "\.\.\/x"/);
+    assert.throws(() => jobVersion({named: null, given: "v1", leagueId: "7"}), /RULES_VERSION must name a version from v2 on/);
+});
+
+test("defaults.json holds only settings, not an old settings.json's leagues", () => {
+    const defaults = JSON.parse(readFileSync(new URL("site/v2/defaults.json", REPO), "utf8"));
+    assert.ok(!("leagues" in defaults) && !("defaults" in defaults));
+    assert.deepEqual(defaults, data.defaults);
+});
+
+test("the repo's code reads the settings files", () => {
     assert.deepEqual(settings, FUAD);
     assert.equal(league.listed, true);
     assert.equal(CONTRACT_WINDOW_HOURS, FUAD.contracts.postWithinHours);
 });
 
-test("published, lib/settings.js is the JSON itself, in the bundle too", () => {
+test("published, lib/settings-data.js is what the files make, in the bundle too", () => {
     const out = mkdtempSync(join(tmpdir(), "fuad-build-"));
     try {
         execFileSync(process.execPath, [new URL("../tools/build.mjs", import.meta.url).pathname, out], {stdio: "ignore"});
         const published = readFileSync(join(out, "v2", "lib", "settings-data.js"), "utf8");
-        assert.deepEqual(JSON.parse(published.replace(/^export default /, "").replace(/;\s*$/, "")), file);
+        assert.deepEqual(JSON.parse(published.replace(/^export default /, "").replace(/;\s*$/, "")), data);
         const bundle = readFileSync(join(out, "v2", "fuad.js"), "utf8");
         assert.ok(!bundle.includes("getBuiltinModule"), "the bundle mustn't read through Node");
     } finally {
