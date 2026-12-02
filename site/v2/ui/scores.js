@@ -27,6 +27,11 @@ const TWO_COLUMNS = "(min-width: 57.01em)";
 
 const weekday = (seconds) => dayText(seconds).split(" ")[0];
 export const two = (week) => String(week).padStart(2, "0");
+// a week ahead's first kickoff, as its date ("Thu Dec 10")
+const firstKickoff = (nflSchedule) => {
+    const kickoffs = asArray(nflSchedule && nflSchedule.matchup).map((game) => Number(game.kickoff)).filter(Boolean);
+    return kickoffs.length ? dayText(Math.min(...kickoffs)) : "";
+};
 
 // `data`: what league.js loads for the section (exports, feeds, names, the season's facts); `showing()`
 // whether Scores is the view on screen
@@ -110,8 +115,7 @@ export function drawScores(mount, data) {
                     id: team.id, score: 0, started: false, done: false, projected: null, chance: null, playing: 0, toPlay: 0, minutes: 0, starters: [], bench: []
                 }))
             })).sort((x, y) => Number(y.mine) - Number(x.mine));
-            const first = asArray(nflSchedule && nflSchedule.matchup).map((game) => Number(game.kickoff)).filter(Boolean);
-            return {cards, names, state: {text: first.length ? dayText(Math.min(...first)) : "", live: false}, games, preview: true};
+            return {cards, names, state: {text: firstKickoff(nflSchedule), live: false}, games, preview: true};
         }
         // the next week's games are all ahead of it: no stats yet, as the current week's before kickoff
         const weekStats = reads.next ? NO_STATS : stats;
@@ -123,7 +127,9 @@ export function drawScores(mount, data) {
         const round = await rankedRound(week, cards, names);
         // a ranked round's pairings only say who's in: no win chance or leader on them
         const shownCards = round ? cards.map((card) => ({...card, ranked: true})) : cards;
-        return {cards: shownCards, round, names, games, limits, state: weekState(cards, games, weekday), noFeed: !weekStats};
+        // the next week's state is its first kickoff's date, as its preview's, so it isn't taken for this week's
+        const shownState = reads.next ? {text: firstKickoff(nflSchedule), live: false} : weekState(cards, games, weekday);
+        return {cards: shownCards, round, names, games, limits, state: shownState, noFeed: !weekStats};
     };
 
     const loadWeek = (week, options) => {

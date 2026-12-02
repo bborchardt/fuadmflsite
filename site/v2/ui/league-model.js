@@ -548,11 +548,12 @@ export function weekReads(week, {currentWeek, before}) {
 }
 
 // whether a liveScoring export starts anyone (MFL's for a week after the next lists every player
-// benched); null for one that lists no player marked either way, not recognised
+// benched, and one listing no players starts no one); null for one whose players are marked neither
+// way, not recognised
 export function anyStarter(live) {
     const players = asArray(live && live.matchup).flatMap((matchup) => asArray(matchup.franchise))
         .flatMap((team) => asArray(team.players && team.players.player));
-    if (!players.some((player) => player.status === "starter" || player.status === "nonstarter")) {
+    if (players.length && !players.some((player) => player.status === "starter" || player.status === "nonstarter")) {
         return null;
     }
     return players.some((player) => player.status === "starter");
