@@ -100,13 +100,13 @@ export function drawScores(mount, data) {
             reads.schedule ? data.schedule() : null,
             reads.projections ? data.projections(week).catch(() => null) : null
         ]);
-        // the next week is a preview too without starters, or without its NFL schedule, which would
-        // have every starter on a bye and the week final
+        // the next week is a preview too without starters, or without its NFL schedule's games, which
+        // would have every starter on a bye and the week final
         const starting = reads.next ? anyStarter(lineup.scoring) : false;
         if (starting === null) {
             pageChanged("liveScoring export");
         }
-        if (!reads.played && !(starting && nflSchedule)) {
+        if (!reads.played && !(starting && firstKickoff(nflSchedule))) {
             const games = gameStates(nflSchedule, NO_STATS);
             const matchups = asArray((asArray(schedule && schedule.weeklySchedule).find((entry) => Number(entry.week) === week) || {}).matchup);
             const cards = matchups.map((matchup) => ({
