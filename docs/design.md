@@ -779,9 +779,8 @@ settings file (docs/settings.md); the numbers below are this league's. A rule ch
   own (a panel's saved copy) once it's a year old, as keys carry a season or week and would pile up
   beside MFL's own. Storage that's full or blocked keeps nothing, with one console warning a page.
 - League › Scores previews lineups one week ahead only: the week after MFL's current one draws as
-  the current week does before kickoff (lineups, projections, win chances), from the lineups MFL
-  already lists for it (a team's submitted one, or last week's carried over), but MFL lists no
-  starters further on, so a later week, or the next one without them, shows only its pairings.
+  the current week does before kickoff, from the lineups MFL lists for it (docs/mfl.md: This week's
+  lineups); a later week, or the next one without starters, shows only its pairings.
 - League › Scores runs MFL's own win probability on the same feeds, but its numbers can differ from
   MFL's page by a point or so: MFL's simulation carries a random value across every lineup it has
   shown since the page loaded.

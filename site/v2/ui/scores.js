@@ -412,8 +412,8 @@ export function drawScores(mount, data) {
             }
         });
     };
-    // shown again (ui/back.js): the season, or the current or next week once drawn (a lineup saved
-    // since changes either); a past week is final, a later one a preview, and a week loading or
+    // shown again (ui/back.js): the season, or the current week once drawn, and the next one once a
+    // lineup's been saved since; a past week is final, a later one a preview, and a week loading or
     // failed has its own load or Retry
     if (data.refreshes) {
         data.refreshes.push(() => {
@@ -423,7 +423,7 @@ export function drawScores(mount, data) {
                 // cards drawn before a write on this device (a lineup saved) give way to placeholders
                 if (beforeWrite(drawnAt, 0)) {
                     showWeek(lastShown);
-                } else {
+                } else if (state.week === currentWeek) {
                     refreshWeek();
                 }
             }
