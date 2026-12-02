@@ -71,6 +71,12 @@ export default [
         rules: {"compat/compat": "off"}
     },
     {
+        // the header's loader, which decides whether a browser is below the minimum: ES5, as the header
+        files: ["site/start.js"],
+        languageOptions: {ecmaVersion: 5, sourceType: "script", globals: globals.browser},
+        rules: {"no-restricted-syntax": "off"}
+    },
+    {
         // the header and the capture page's scripts, as pasted into MFL or published: ES5
         files: ["mfl/*.html", "site/**/*.html"],
         plugins: {html, compat},

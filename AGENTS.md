@@ -5,12 +5,13 @@ docs/design.md and docs/mfl.md explain why things are as they are; MFL behaves i
 ## Easy to trip over
 - `site/vN/` runs live in members' browsers as soon as master deploys. Visible or rule changes go in
   a new version; ask the maintainer before changing a live one in place. A version offered only as
-  the beta (not loaded by the header) changes in place.
+  the beta (named by no season's settings file, `rules`) changes in place.
 - The daily job loads `lib/` from the version its league's settings file names (`rules` in
-  `settings/<league>/<season>.json`, v2 even while v2 is the beta), or the `JOB_BETA` variable's, which
-  the season's file names or has a copy in its format for (docs/settings.md): a change there reaches the job's writes to MFL on its next run, and a new version must keep the exports it reads, or its flags
-  silently stop. It stops for a league with no settings file, so `MFL_LEAGUE_ID` must have one; a dry
-  run, the manual run's default, may name any league and version and writes nothing. A new chore
+  `settings/<league>/<season>.json`), or the `JOB_BETA` variable's, which the season's file names or
+  has a copy in its format for (docs/settings.md): A change there reaches the job's writes to MFL on its next run, and a new
+  version must keep the exports it reads, or its flags silently stop. It stops for a league with no
+  settings file, so `MFL_LEAGUE_ID` must have one; a dry run, the manual run's default, may name any
+  league and version and writes nothing. A new chore
   that writes must go through `mflImport`, or `mflForm` for a commissioner's form the import can't
   replace; both refuse a dry run.
 - Members' devices go back to Safari on iOS 14.5 and Chrome 88, 320 wide (docs/design.md: Devices;

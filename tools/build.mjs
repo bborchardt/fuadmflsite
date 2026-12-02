@@ -9,6 +9,7 @@ import {cpSync, existsSync, mkdirSync, rmSync, writeFileSync} from "node:fs";
 import {join, resolve} from "node:path";
 import {build} from "esbuild";
 import {settingsModule} from "./settings-data.mjs";
+import {startScript} from "./start.mjs";
 
 const REPO = resolve(import.meta.dirname, "..");
 // v1 is frozen and published as written
@@ -19,6 +20,8 @@ const out = resolve(process.argv[2] || join(REPO, "dist"));
 rmSync(out, {recursive: true, force: true});
 mkdirSync(out, {recursive: true});
 cpSync(join(REPO, "site"), out, {recursive: true, filter: (path) => !path.startsWith(join(REPO, "site", "data"))});
+// the header's loader picks each page's version from the seasons' settings files
+writeFileSync(join(out, "start.js"), startScript());
 for (const version of BUNDLED) {
     const from = join(REPO, "site", version);
     const target = join(out, version);

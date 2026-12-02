@@ -22,6 +22,8 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
+    # each runs in under 10 minutes: a hang fails it rather than holding the pull request for hours
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -51,7 +53,7 @@ jobs:
         id: changed
         run: |
           if git diff --name-only "origin/$BASE_REF...HEAD" |
-             grep -qE '^(site/|settings/|mfl/|tools/verify/|tools/build\.mjs$|tools/settings-data\.mjs$|tests/fixtures/pages/|package(-lock)?\.json$|\.github/workflows/browser-checks\.yml$)'; then
+             grep -qE '^(site/|settings/|mfl/|tools/verify/|tools/build\.mjs$|tools/settings-data\.mjs$|tools/start\.mjs$|tests/fixtures/pages/|package(-lock)?\.json$|\.github/workflows/browser-checks\.yml$)'; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "Nothing these checks cover changed; passing without running them."
@@ -77,7 +79,16 @@ jobs:
           key: mfl-skins-${{ hashFiles('tools/verify/skins.json') }}
       - if: steps.changed.outputs.run
         name: Install ${{ matrix.browsers }}
-        run: uv run --no-project --with playwright==1.64.1 playwright install --with-deps ${{ matrix.browsers }}
+        # about 30 seconds, but a download or package mirror sometimes stalls: give up on a try after 3
+        # minutes and try again
+        run: |
+          for try in 1 2 3; do
+            timeout -k 10 180 uv run --no-project --with playwright==1.64.1 playwright install --with-deps ${{ matrix.browsers }} && exit 0
+            echo "Install try $try didn't finish; trying again."
+            # what a killed try left half installed
+            sudo dpkg --configure -a || true
+          done
+          exit 1
       - if: steps.changed.outputs.run
         run: uv run --no-project --with playwright==1.64.1 python ${{ matrix.run }}
         env:

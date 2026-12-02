@@ -27,15 +27,15 @@ A page and the daily job each go by one season's file throughout. What a page sh
 season (next year's draft order and rookie scale, next season's franchise salaries) is by this
 season's rules until next season's site exists, whose pages go by its own file.
 
-The values below are FUAD's (`settings/48571/2026.json`): v2's defaults, with the wordmark, data
+The values below are FUAD's (`settings/48571/2026.v2.json`, v2's copy of 2026's file, which names v1): v2's defaults, with the wordmark, data
 address, backup starters and renumbered franchises its own.
 
 ## Test leagues
 
 A league that isn't listed is a test league. It runs without a change to the code: its commissioner
-pastes the site's header running v2, as its `default` or a beta its members join (v1 has no settings),
-and it has the defaults, with the wordmark "MFL". One line in its header, after the script that sets
-the versions at its top, changes any setting:
+pastes the site's header, which runs `UNLISTED` in `site/start.js` there (v2), with or without
+`extends`, and it has the defaults, with the wordmark "MFL". One line in its header, after the script
+that sets the beta at its top and before the `start.js` tag, changes any setting:
 
 ```html
 <script>window.fuadSettings = {extends: "48571", wordmark: "FUAD CLONE", salaryCap: 250};</script>
@@ -54,13 +54,15 @@ the versions at its top, changes any setting:
 
 ## Forking
 
-To run the site from your own repository, change the header's `BASE` to your Pages address, add your
+To run the site from your own repository, change the header's `start.js` address and `BASE` in
+`site/start.js` to your Pages address, add your
 league's folder to `settings/` beside FUAD's with `data` set to your Pages address's `data/`, and set
 the job's repository variables. Keep FUAD's
 folder: the tests run as FUAD (48571, `npm test`) against pages saved from its league, and fail without
 it. A listed league's file is checked as a test league's line is, so a misspelt key or a value out of
 range fails `tests/settings.test.mjs` rather than taking the default. You can still test on someone
-else's copy: paste their `BASE` and a settings line into a test league's header.
+else's copy: paste their header, with its `start.js` address, and a settings line into a test
+league's header.
 
 ## The league
 
@@ -150,8 +152,8 @@ Not in the file either:
 - The GitHub Pages address is where the site is published, from the repository's name. The daily
   job publishes to its own repository's Pages, under `data/`: the address the settings file's `data`
   names.
-- MFL's header message loads the site: its `BASE` is that Pages address and its `default` the
-  version every page runs.
+- MFL's header message loads the site through `start.js` on this repository's Pages, which runs
+  each page's season's version (its file's `rules`).
 - The daily job's league is the repository variables `MFL_LEAGUE_ID` (the number in the league's
   pages, `L=`) and `MFL_HOST` (the start of its pages' address, as `https://www44.myfantasyleague.com`).
   Without them, or for a league with no settings file, it stops before reading MFL. It runs the

@@ -4,7 +4,8 @@
     uv run --no-project --with playwright python tools/verify/header.py [--built] [--only NAME,...]
 
 Each case loads a saved page (tools/verify/screens/, as screens.py does) with its header swapped for
-mfl/message-header.html and the clone's beta offer, in Chromium and in WebKit (Safari's engine), and
+mfl/message-header.html and the clone's beta offer, and site/start.js with the case's version for the
+season, in Chromium and in WebKit (Safari's engine), and
 checks which version ran, the beta choice left stored, the cover, the bars and notes shown, and the
 rows sent to the devices form as the page is left. A version's files can be made to
 fail (404) or not start (a syntax error), the browser to be older than the minimum (no WeakRef,
@@ -24,6 +25,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from screens import HOST, INIT, LEAGUE, NOW, REPO, Mfl, Site, build_working_copy  # noqa: E402
 
 HEADER = (REPO / "mfl" / "message-header.html").read_text()
+START = (REPO / "site" / "start.js").read_text()
+START_URL = "https://bborchardt.github.io/fuadmflsite/start.js"
 # the versions the header is set to, which a case's own replace
 VERSIONS = re.compile(r"window\.fuadVersions = \{.*?\n    \};", re.S)
 # the saved pages' header: from its comment to the script tag that loads a version
@@ -33,9 +36,24 @@ LINEUP = f"/2026/lineup?L={LEAGUE}"
 PAUSE = "https://pause.invalid/pause.js"
 HOME = f"/2026/home/{LEAGUE}"
 
-# name: url, {main, beta stored, offer shown, its teams, team ("guest": logged out), failing version, how}, expected
+# name: url, {main, beta stored, offer shown, its teams, team ("guest": logged out), failing version, how,
+# known: the version start.js saved for the season on an earlier page}, expected
 CASES = {
     "member": (LINEUP, {}, {"ran": "v1", "requested": ["v1"], "beta": None, "cloaked": False}),
+    # the cover stays down where this browser last saw the season run v1, and goes up where it ran another
+    "member returning": (LINEUP, {"known": "v1"}, {"ran": "v1", "requested": ["v1"], "beta": None, "cloaked": False}),
+    "member promoted": (LINEUP, {"known": "v1", "main": "v2", "offer": False}, {"ran": "v2", "requested": ["v2"], "cloaked": False}),
+    "beta returning": (LINEUP, {"known": "v1", "beta": "v2"}, {"ran": "v2", "requested": ["v2"], "beta": "v2", "cloaked": False}),
+    "v2 main returning": (LINEUP, {"known": "v2", "main": "v2", "offer": False}, {"ran": "v2", "requested": ["v2"], "cloaked": False}),
+    # start.js not there, or not running: MFL's pages with the note, not the cover for 30 seconds
+    "start 404": (HOME, {"start": "404"}, {"ran": None, "requested": [], "cloaked": False, "note": True}),
+    "start broken": (HOME, {"start": "syntax"}, {"ran": None, "requested": [], "cloaked": False, "note": True}),
+    "twice start 404": (HOME, {"twice": True, "start": "404"}, {"ran": None, "requested": [], "cloaked": False, "note": True}),
+    # a league with no settings file runs the newest version that reads settings; a season with no file
+    # the newest before it, or the first
+    "unlisted": (LINEUP, {"seasons": {}, "offer": False}, {"ran": "v2", "requested": ["v2"], "cloaked": False}),
+    "season before": (LINEUP, {"seasons": {"2024": "v1", "2025": "v2"}, "offer": False}, {"ran": "v2", "requested": ["v2"]}),
+    "season first": (LINEUP, {"seasons": {"2027": "v2", "2028": "v1"}, "offer": False}, {"ran": "v2", "requested": ["v2"]}),
     "beta direct": (LINEUP, {"beta": "v2"}, {"ran": "v2", "requested": ["v2"], "beta": "v2", "cloaked": False, "bar": "hidden"}),
     # the cover in the member's look, from the page's skin; any other skin (MFL's, here) Night Game's
     "beta look": (LINEUP, {"beta": "v2", "skin": "OceanBlue"},
@@ -117,15 +135,28 @@ CASES = {
 }
 
 # the devices form and its fields, as the header names them
-DEVICES = re.search(r'var DEVICES = "([^"]+)"', HEADER).group(1)
-FIELDS = {entry: name for name, entry in re.findall(r'(\w+): "(entry\.[^"]+)"', re.search(r"var FIELDS = \{(.*?)\};", HEADER).group(1))}
+DEVICES = re.search(r'var DEVICES = "([^"]+)"', START).group(1)
+FIELDS = {entry: name for name, entry in re.findall(r'(\w+): "(entry\.[^"]+)"', re.search(r"var FIELDS = \{(.*?)\};", START).group(1))}
 
 
-def header(main="v1", offer=True, teams=None, older="v1"):
-    """the header set to `main` and `older` (None: null) and the beta offer (True: v2; a version; False:
-    none), to `teams` if given, else team 0001"""
+def start_script(main="v1", older="v1", seasons=None):
+    """site/start.js with the season the saved pages are of naming `main` for their league and FUAD's
+    (where a case lists the page), or `seasons` for their league ({}: none, a test league), and `older`
+    (None: MFL's own pages) for a browser below the minimum"""
+    own = {"2026": main} if seasons is None else seasons
+    seasons = {**({LEAGUE: own} if own else {}), "48571": own or {"2026": main}}
+    olders = {} if older is None else {LEAGUE: older, "48571": older}
+    script, filled = re.subn(r"var SEASONS = \{.*?\};", lambda _: f"var SEASONS = {json.dumps(seasons)};", START, count=1)
+    script, olded = re.subn(r"var OLDER = \{.*?\};", lambda _: f"var OLDER = {json.dumps(olders)};", script, count=1)
+    assert filled and olded, "site/start.js's SEASONS or OLDER not found"
+    return script
+
+
+def header(offer=True, teams=None):
+    """the header with the beta offer (True: v2; a version; False: none), to `teams` if given, else team
+    0001"""
     beta = ("v2" if offer is True else str(offer)) if offer else None
-    versions = {"default": main, "beta": beta, "older": older}
+    versions = {"beta": beta}
     if beta:
         versions.update(betaTeams=["0001"] if teams is None else teams, betaFeedback="https://example.com/feedback")
     assert VERSIONS.search(HEADER), "window.fuadVersions not found in the header"
@@ -167,9 +198,14 @@ def run(browser, site, name):
             }; })();""")
     elif given.get("old"):
         context.add_init_script("delete window.WeakRef;")
+    if given.get("known"):
+        for league in (LEAGUE, "48571"):
+            context.add_init_script(f"if (!sessionStorage.getItem('h.known')) {{ localStorage.setItem('fuad.version.{league}.2026', '{given['known']}'); }}")
+        context.add_init_script("sessionStorage.setItem('h.known', '1');")
     if given.get("team_skin"):
         context.add_init_script(f"localStorage.setItem('fuad.teamSkin.{LEAGUE}', '{given['team_skin']}');")
-    swapped = header(given.get("main", "v1"), given.get("offer", True), given.get("teams"), given.get("older", "v1"))
+    swapped = header(given.get("offer", True), given.get("teams"))
+    start = start_script(given.get("main", "v1"), given.get("older", "v1"), given.get("seasons"))
     team = given.get("team")
 
     class Captured:
@@ -194,6 +230,10 @@ def run(browser, site, name):
         if request.url.startswith("https://docs.google.com/forms/"):
             devices.append({"unexpected form": request.url})
             return route.abort()
+        if request.url == START_URL:
+            if given.get("start") == "404":
+                return route.fulfill(status=404, body="")
+            return route.fulfill(body="var x = ;" if given.get("start") == "syntax" else start, content_type="text/javascript")
         match = re.search(r"/fuadmflsite/(v\d+)/fuad\.js$", request.url)
         if match:
             requested.append(match.group(1))
@@ -217,9 +257,9 @@ def run(browser, site, name):
                 tab = body.rfind("<", 0, tab)
                 body = body[:tab] + swapped + body[tab:]
             if given.get("pause"):
-                # a script that takes half a second, just before the header's main one: the page waits there
-                main = body.find("<script>\n    // Nothing below changes with the versions")
-                assert main > 0, "the header's main script not found"
+                # a script that takes half a second, just before the header's site/start.js: the page waits there
+                main = body.find(f'<script src="{START_URL}">')
+                assert main > 0, "the header's site/start.js not found"
                 body = body[:main] + f'<script src="{PAUSE}"></script>' + body[main:]
             if given.get("listed"):
                 body = body.replace(f"league_id = '{LEAGUE}'", "league_id = '48571'")
@@ -304,15 +344,16 @@ def run(browser, site, name):
     if "bar" in expected and expected["bar"] != "hidden" and (
             "fuadBeta" in (got["leave"] or "") or not left or left["beta"] is not None or left["requested"] != [given.get("main", "v1")]):
         problems.append(f"leave link {got['leave']!r}: then {left!r}")
-    # covered whenever a version other than v1 may run: one loaded first, a beta choice to settle, or a
-    # default other than v1, which the cover goes up for before the header knows the browser is older
+    # covered unless this browser last saw the season run v1, or it's below the minimum, with no beta
+    # choice to settle: the header can't tell more before site/start.js decides, which covers the page
+    # for a version other than v1 loaded first
+    choosing = bool(given.get("beta")) or "fuadBeta=" in url
     first = expected.get("requested", got["requested"])[:1]
-    should = (bool(first) and (first[0] != "v1" or bool(given.get("beta")) or "fuadBeta=" in url)) \
-        or given.get("main", "v1") not in ("v1", None)
+    should = choosing or (bool(first) and first[0] != "v1") or not (given.get("known") == "v1" or given.get("old"))
     if got["covered"] != should:
         problems.append(f"covered {got['covered']}, wanted {should}")
     # the deliberate syntax error
-    if "syntax" in (given.get("fail", ("", ""))[1], given.get("fail2", ("", ""))[1]):
+    if "syntax" in (given.get("fail", ("", ""))[1], given.get("fail2", ("", ""))[1], given.get("start")):
         errors = [error for error in errors if "Unexpected" not in error]
     if errors:
         problems.append(f"page errors {errors}")

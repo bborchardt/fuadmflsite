@@ -29,26 +29,24 @@ To paste one:
    loads code that looks for the tabs' messages, so the tabs need to be in place before it.
 4. Reload the league's home page and check that the site loads and the changed tab looks right.
    For the header, open it again in Messages Setup and check that it still ends as the file does,
-   with `if (!fuadLoad.capable) { window.fuadBeta = null; }` and then `</script>`: MFL doesn't say
-   how long a message may be.
+   with the `start.js` script tag and the short script after it: MFL doesn't say how long a message
+   may be.
    A change to the site's code shows a few minutes after its pull request merges; browsers keep the
    old copy up to 10 minutes more.
 
 ## Betas and versions
 
-The versions are set at the top of the header (`mfl/message-header.html`), in `window.fuadVersions`;
-nothing below it changes with them. Each is a version (`"v1"`, `"v2"`, …) or `null`:
-- `default` is the version everyone gets; `null` gives MFL's own pages, with a note that the league's
-  tools are unavailable.
-- `beta` is another version offered to some or all members; `null` offers none. They switch to it
-  themselves from the invitation on the home page (League Alerts in v1, Home in v2), and can switch
-  back.
-- `older` is what a browser older than the minimum (docs/design.md: Devices) gets instead of
-  `default` or `beta`; `null` gives it MFL's own pages, with the note.
+Each page runs the version its season's settings file names (`rules` in
+`settings/<league>/<season>.json`, docs/settings.md): the header loads `site/start.js`, which picks
+it, published with the site. A browser older than the minimum (docs/design.md: Devices) gets v1, for
+FUAD only (v1 is FUAD's code), and MFL's own pages elsewhere, with a note that the league's tools are
+unavailable; so does every member when the version can't load.
 
-Change them in a pull request, then paste the header (Pasting a change, above). A value that names no
-version gets nothing from it: a `beta` that isn't one is offered to no one, and a `default` that
-doesn't load gives every member the unavailable note.
+The beta is set at the top of the header (`mfl/message-header.html`), in `window.fuadVersions`:
+`beta` is another version offered to some or all members, or `null` for none. They switch to it
+themselves from the invitation on the home page (League Alerts in v1, Home in v2), and can switch
+back. Change it in a pull request, then paste the header (Pasting a change, above). A `beta` that
+names no version is offered to no one.
 - **Offer a beta:** set `beta`. Two settings, commented out below it, narrow it:
   - `betaTeams: ["0001"]` offers it only to those franchise ids; `"guest"` includes visitors who
     aren't logged in. Without it, everyone is offered it, the commissioner (0000) included.
@@ -59,10 +57,12 @@ doesn't load gives every member the unavailable note.
   do.
 - **Try a version yourself, without offering it:** add `?fuadPreview=v2` to any league page's
   address. It lasts in your browser only, until `?fuadPreview=off`.
-- **Make a version the default:** set `default` to it, and `beta` to `null` if it was the beta. Past
-  seasons keep the version they ended on.
-- **Retire v1:** set `older` to `null`. A browser older than the minimum then gets MFL's own pages
-  with the unavailable note, instead of v1.
+- **Make a version the default:** name it as the season's `rules` in a pull request, its copy of the
+  season's file taking the file's place (docs/settings.md), then set `beta` to `null` and paste the
+  header, and remove `JOB_BETA` if it named the version. Move `UNLISTED` in `site/start.js`, test
+  leagues' version, to it too. Past seasons keep the version their files name.
+- **Retire v1:** remove FUAD from `OLDER` in `site/start.js`. A browser older than the minimum then
+  gets MFL's own pages with the unavailable note, instead of v1.
 - MFL's app doesn't run home page messages, so members using it see MFL's own pages, whichever version.
 
 ## The daily job
@@ -140,7 +140,7 @@ hit (docs/design.md: Devices). Its responses sheet is the record; nothing reads 
 - **Reading it, once a season and before a version becomes the default:** Ran says which version each team
   runs, so whether the league has moved to the beta; the oldest iOS in Browser (an iPhone's reads
   `iPhone OS 15_8`) says how far back the hand checks need to go; any row with Errors is a bug to look
-  into; `-old` in Ran is a member below the minimum, getting `older`. Your own browsers send rows
+  into; `-old` in Ran is a member below the minimum, getting v1. Your own browsers send rows
   too, as 0000 or the team you Become, so loading a league page shows the wiring works.
 
 ## Each season
