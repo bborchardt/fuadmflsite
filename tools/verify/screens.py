@@ -364,6 +364,12 @@ class Site:
         return {"defaults": json.loads(defaults), "leagues": leagues}
 
     def read(self, path):
+        if path == "start.js" and not (self.ref and self.ref.startswith(BUILT)):
+            # as tools/build.mjs publishes it, with the working copy's seasons
+            if path not in self.cache:
+                made = subprocess.run(["node", str(REPO / "tools" / "start.mjs")], cwd=REPO, capture_output=True, check=True)
+                self.cache[path] = made.stdout
+            return self.cache[path]
         if path not in self.cache:
             # a ref from before lib/settings-data.js has the JSON's reader in lib/settings.js
             reader = path.endswith("/lib/settings-data.js") or (

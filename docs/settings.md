@@ -33,9 +33,9 @@ address, backup starters and renumbered franchises its own.
 ## Test leagues
 
 A league that isn't listed is a test league. It runs without a change to the code: its commissioner
-pastes the site's header running v2, as its `default` or a beta its members join (v1 has no settings),
-and it has the defaults, with the wordmark "MFL". One line in its header, after the script that sets
-the versions at its top, changes any setting:
+pastes the site's header, which runs v2 there, or with `extends` the version that league's season
+names, and it has the defaults, with the wordmark "MFL". One line in its header, after the script
+that sets the beta at its top and before the `start.js` tag, changes any setting:
 
 ```html
 <script>window.fuadSettings = {extends: "48571", wordmark: "FUAD CLONE", salaryCap: 250};</script>
@@ -150,8 +150,8 @@ Not in the file either:
 - The GitHub Pages address is where the site is published, from the repository's name. The daily
   job publishes to its own repository's Pages, under `data/`: the address the settings file's `data`
   names.
-- MFL's header message loads the site: its `BASE` is that Pages address and its `default` the
-  version every page runs.
+- MFL's header message loads the site through `start.js` on this repository's Pages, which runs
+  each page's season's version (its file's `rules`).
 - The daily job's league is the repository variables `MFL_LEAGUE_ID` (the number in the league's
   pages, `L=`) and `MFL_HOST` (the start of its pages' address, as `https://www44.myfantasyleague.com`).
   Without them, or for a league with no settings file, it stops before reading MFL. It runs the

@@ -90,7 +90,9 @@ function run({scenario = {}, env = {}, files = {"data/franchise-2025.json": SNAP
         encoding: "utf8",
         timeout: 60000,
         // nothing from the real environment: no login, no live league
-        env: {PATH: process.env.PATH, DATA_DIR: dataDir, MFL_LEAGUE_ID: "48571", MFL_HOST: "https://www44.myfantasyleague.com", GITHUB_REPOSITORY: "bborchardt/fuadmflsite", NOW: now, FAKE_MFL: paths.fake, FAKE_MFL_LOG: paths.log, GITHUB_OUTPUT: paths.output, GITHUB_STEP_SUMMARY: paths.summary, MFL_CHECK: "off", ...env}
+        env: {PATH: process.env.PATH, DATA_DIR: dataDir, MFL_LEAGUE_ID: "48571", MFL_HOST: "https://www44.myfantasyleague.com", GITHUB_REPOSITORY: "bborchardt/fuadmflsite", NOW: now, FAKE_MFL: paths.fake, FAKE_MFL_LOG: paths.log, GITHUB_OUTPUT: paths.output, GITHUB_STEP_SUMMARY: paths.summary, MFL_CHECK: "off",
+            // as the repository sets it, while 2026's file names v1 and v2 is the beta
+            JOB_BETA: "v2", ...env}
     });
     const read = (file) => (existsSync(file) ? readFileSync(file, "utf8") : "");
     const choreLog = read(join(dataDir, "chore-log.md"));
@@ -114,7 +116,7 @@ const imports = (result) => result.requests.filter((request) => request.method =
 test("an ordinary day without the login: penalties only logged, nothing posted, the run passes", () => {
     const result = run();
     assert.equal(result.status, 0, result.stderr);
-    assert.match(result.stdout, /Working on the 2026 league site, with v2's rules\./);
+    assert.match(result.stdout, /Working on the 2026 league site, with v2's rules \(JOB_BETA\)\./);
     assert.deepEqual(result.entries, [
         "DROP_PENALTIES isn't \"apply\": would charge $1 to Alpha for Joe Mixon (1yrs@1, 10/23), then clear the player's contract.",
         "DROP_PENALTIES isn't \"apply\": would charge $8 to Beta for Ollie Gordon (2yrs@10, 10/23), then clear the player's contract."
@@ -342,7 +344,7 @@ test("a session cookie MFL takes only escaped is escaped", () => {
 
 test("before the league renews, the job works on last season's site", () => {
     const result = run({scenario: {seasons: [2025]}, now: "2026-03-01T12:00:00Z"});
-    assert.match(result.stdout, /Working on the 2025 league site, with v2's rules\./);
+    assert.match(result.stdout, /Working on the 2025 league site, with v2's rules \(JOB_BETA\)\./);
 });
 
 test("after the trade deadline the snapshot is taken, and the site is to be published", () => {
@@ -436,25 +438,29 @@ function repoWith(files) {
     }
     symlinkSync(join(root, "node_modules"), join(repo, "node_modules"));
     for (const [name, values] of Object.entries(files)) {
-        writeFileSync(join(repo, "settings", "48571", name), JSON.stringify(values));
+        const file = join(repo, "settings", "48571", name);
+        if (values === null) {
+            rmSync(file);
+        } else {
+            writeFileSync(file, JSON.stringify(values));
+        }
     }
     return repo;
 }
 
 test("before MFL renews, the run takes its season's settings file, not next season's", () => {
-    const fuad = JSON.parse(readFileSync(join(root, "settings", "48571", "2026.json"), "utf8"));
-    const early = run({scenario: {exports: league()}, env: LOGIN, repo: repoWith({"2027.json": {...fuad, salaryCap: 1}})});
+    const fuad = JSON.parse(readFileSync(join(root, "settings", "48571", "2026.v2.json"), "utf8"));
+    const early = run({scenario: {exports: league()}, env: LOGIN, repo: repoWith({"2027.json": {rules: "v2", ...fuad, salaryCap: 1}})});
     assert.equal(early.status, 0, early.stdout);
     assert.ok(!early.entries.some((entry) => /Over the cap/.test(entry)), early.entries.join("\n"));
     // the copy's files are the ones read: the same cap in the season's own file is over
-    const own = run({scenario: {exports: league()}, env: LOGIN, repo: repoWith({"2026.json": {...fuad, salaryCap: 1}})});
+    const own = run({scenario: {exports: league()}, env: LOGIN, repo: repoWith({"2026.v2.json": {...fuad, salaryCap: 1}})});
     assert.equal(own.status, 1);
     assert.match(own.entries[0], /^Over the cap/);
 });
 
 test("a season whose file names v1 runs on JOB_BETA, from its copy in that version's format, and stops without it", () => {
-    const {rules, ...fuad} = JSON.parse(readFileSync(join(root, "settings", "48571", "2026.json"), "utf8"));
-    assert.equal(rules, "v2");
+    const fuad = JSON.parse(readFileSync(join(root, "settings", "48571", "2026.v2.json"), "utf8"));
     const repo = repoWith({"2026.json": {rules: "v1"}, "2026.v2.json": {...fuad, salaryCap: 1}});
     const beta = run({scenario: {exports: league()}, env: {...LOGIN, JOB_BETA: "v2"}, repo});
     assert.equal(beta.status, 1);
@@ -466,10 +472,10 @@ test("a season whose file names v1 runs on JOB_BETA, from its copy in that versi
     assert.match(ahead.stdout, /Working on the 2026 league site, with v2's rules \(JOB_BETA\)\./);
     assert.match(beta.stdout, /with v2's rules \(JOB_BETA\)\./);
     // next season's file naming v1, written before MFL renews, needs no beta for this season's run
-    const early = run({scenario: {exports: league()}, env: LOGIN, repo: repoWith({"2027.json": {rules: "v1"}, "2027.v2.json": fuad})});
+    const early = run({scenario: {exports: league()}, env: {...LOGIN, JOB_BETA: ""}, repo: repoWith({"2026.json": {rules: "v2", ...fuad}, "2026.v2.json": null, "2027.json": {rules: "v1"}, "2027.v2.json": fuad})});
     assert.equal(early.status, 0, early.stderr);
     // without it, the season MFL is on stops the run, having written nothing
-    const none = run({scenario: {exports: league()}, env: LOGIN, repo});
+    const none = run({scenario: {exports: league()}, env: {...LOGIN, JOB_BETA: ""}, repo});
     assert.notEqual(none.status, 0);
     assert.match(none.stdout + none.stderr + none.entries.join("\n"), /2026\.json names "v1".*set JOB_BETA/);
     assert.deepEqual(imports(none), []);

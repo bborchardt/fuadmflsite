@@ -2,11 +2,13 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {existsSync, readFileSync} from "node:fs";
 import vm from "node:vm";
+import {seasonVersions, startScript} from "../tools/start.mjs";
 
-// The versions at the top of MFL's header (mfl/message-header.html), as the commissioner edits and pastes
-// them: tools/verify/header.py sets its own in each case, so only this reads the ones that ship
+// The beta at the top of MFL's header (mfl/message-header.html), as the commissioner edits and pastes
+// it, and the seasons' versions site/start.js is published with: tools/verify/header.py sets its own in
+// each case, so only this reads the ones that ship
 const HEADER = readFileSync(new URL("../mfl/message-header.html", import.meta.url), "utf8");
-const KNOWN = ["default", "beta", "older", "betaTeams", "betaFeedback"];
+const KNOWN = ["beta", "betaTeams", "betaFeedback"];
 
 function shipped() {
     const script = HEADER.match(/<script>([^<]*window\.fuadVersions = [^<]*)<\/script>/);
@@ -16,18 +18,32 @@ function shipped() {
     return window.fuadVersions;
 }
 
-test("the header's versions name only known settings, each a published version or null", () => {
+const published = (version) => existsSync(new URL(`../site/${version}/fuad.js`, import.meta.url));
+
+test("the header's beta is a published version or null, and it loads site/start.js", () => {
     const versions = shipped();
     assert.equal(typeof versions, "object");
     assert.deepEqual(Object.keys(versions).filter((key) => !KNOWN.includes(key)), [], "a setting the header doesn't read");
-    for (const key of ["default", "beta", "older"]) {
-        const value = versions[key];
-        assert.ok(key in versions, `${key} missing: write null for none`);
-        if (value !== null) {
-            assert.match(String(value), /^v\d+$/, `${key}: a version as "v2", or null`);
-            assert.ok(existsSync(new URL(`../site/${value}/fuad.js`, import.meta.url)), `${key}: no site/${value}/ to load`);
+    assert.ok("beta" in versions, "beta missing: write null for none");
+    if (versions.beta !== null) {
+        assert.match(String(versions.beta), /^v\d+$/, "beta: a version as \"v2\", or null");
+        assert.ok(published(versions.beta), `beta: no site/${versions.beta}/ to load`);
+    }
+    assert.match(HEADER, /<script src="https:\/\/bborchardt\.github\.io\/fuadmflsite\/start\.js"><\/script>\s*$/);
+});
+
+test("site/start.js is published with each listed league's seasons and the published version each names", () => {
+    const seasons = seasonVersions();
+    assert.ok(seasons["48571"] && seasons["48571"]["2026"]);
+    for (const [id, each] of Object.entries(seasons)) {
+        for (const [season, version] of Object.entries(each)) {
+            assert.ok(published(version), `settings/${id}/${season}.json names ${version}, which start.js can't load`);
         }
     }
+    const script = startScript();
+    assert.ok(script.includes(`var SEASONS = ${JSON.stringify(seasons)};`));
+    // it runs in any browser that loads MFL: ES5, which the lint holds it to, and parses
+    assert.doesNotThrow(() => new vm.Script(script));
 });
 
 test("the beta's teams and feedback, when set, are as the header reads them", () => {

@@ -233,8 +233,8 @@ Items marked *(to do)* are the plan, not yet built.
   bug no member had to report.
 - **Below the minimum, the page still works:** a browser without `WeakRef` (Safari 14.1, Chrome 84 and
   Firefox 79 brought it, each with all of ES2020 and flex `gap`) or without `:where()` (Chrome 88) gets
-  the header's `older`, v1, with no beta offered. The header's script is ES5, so it runs in any
-  browser to decide. Once v1 is retired, `older` is null and it gets MFL's own pages with the
+  v1 (`OLDER` in `site/start.js`, FUAD's only), with no beta offered. The header and `start.js` are
+  ES5, so they run in any browser to decide. Once v1 is retired, it gets MFL's own pages with the
   unavailable note.
 - **Newer than the minimum only as an extra:** a feature the minimum lacks may make a page better but
   must never be needed to use it. Layout holds without newer CSS, or the rule sits behind `@supports`
@@ -250,7 +250,7 @@ Items marked *(to do)* are the plan, not yet built.
   | `npm run lint`: ESLint (ES2020, `.at()`, `eslint-plugin-compat`) | JS syntax and built-ins past the minimum; browser globals past it (`structuredClone`, `BroadcastChannel`); the header's and capture page's scripts held to ES5 | Many browser methods (`AbortSignal.timeout`, `dialog.showModal()`): the plugin sees globals better than methods |
   | `npm run lint`: stylelint (caniuse at the minimum, and a hand list) | CSS past the minimum in `site/` and the header's `<style>`: selectors (`:has()`), at-rules (`@container`, `@layer`), units (`dvh`), and the properties and functions the hand list names (`aspect-ratio`, `accent-color`, `color-mix()`) | Newer CSS neither caniuse's data nor the hand list knows; what's only partly supported at the minimum |
   | `tests/guards.test.mjs` | Regex lookbehind (needs 16.4) in `site/` and `mfl/` | Anything else |
-  | `header.py` (Chromium, WebKit) | The header loading, falling back and covering as it should; a browser below the minimum (no `WeakRef`, or no `:where()`) getting `older`; the device rows; the header placed in a member's home page tab too, running once; MFL's page never drawn uncovered while the page waits partway through the header | Old engines: below the minimum is simulated |
+  | `header.py` (Chromium, WebKit) | The header loading, falling back and covering as it should; a browser below the minimum (no `WeakRef`, or no `:where()`) getting `OLDER`; the cover up unless the season last ran v1 in that browser; the device rows; the header placed in a member's home page tab too, running once; MFL's page never drawn uncovered while the page waits partway through the header | Old engines: below the minimum is simulated |
   | `pages.py`, `requests.py` | Which screen takes each MFL page, a member's own home page layout included; v2 asking MFL for more; v2 reading from anywhere but MFL and Pages, but GitHub's runs on the commissioner's pages | How it looks; what MFL's own modules do under v2, as their scripts aren't saved |
   | `layout.py`: WebKit at 320, 360, 375, 390, 412 and 440 upright, 780 to 1280, and the app sideways; Chromium and Firefox at 360 and 1280 | Squeezed, offscreen, clipped or overlapping parts, and a control mostly past the edge of a box that scrolls sideways (`cut`), in v2's screens, the message board's pages it restyles and the moves fallen back to MFL's page; a row's text off its middle (`offcentre`); heights left wrong after the phone turns | Old engines; whether it looks good; Android's text scaling (iOS's page zoom is a narrower width, which 320 stands for). Drawn in Barlow, served by the harness (`tools/verify/fonts/`), so a Mac and CI measure what members see |
   | `layout.py --minimum` (WebKit at 320, 390 and 1280) | A page that needs an extra: the stylesheet drawn as a browser at the minimum reads it, what it marks as newer taken out as such a browser drops it (`tools/minimum-css.mjs`) | Newer CSS that isn't marked (the lint's to catch); what an old engine draws differently, not just lacks |
@@ -542,13 +542,19 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
 
 ## Previews and the beta
 
+- The header carries only the beta and the cover; `site/start.js`, which it loads as a blocking
+  script, picks each page's version from its season's settings file. A season keeps its version
+  without a paste, past seasons included, and a fix to the loading reaches every league on deploy.
+  A blocking script costs a round trip before the version's files start, about none in
+  `tools/verify/speed.py`: the browser starts fetching it as soon as it sees the tag, where an
+  inline script waits for MFL's stylesheets above it, and within Pages' 10 minutes it's cached.
 - Previews and the beta swap the whole version in one browser, so the commissioner and members can
-  try a version on the real site before it's switched in the header.
-- The header loads a member's stored beta itself, not through its own version: on a slow phone that
-  would be a second download before the beta's. A choice being made or changed (`?fuadBeta=`,
-  `?fuadPreview=`, a stored preview) still goes through the header's version, which decides.
-- A beta that can't load or start falls back to the header's version, with the bar that leads out of
-  the beta drawn by the header, so the way back never depends on the beta's code. When the header's
+  try a version on the real site before its season's file names it.
+- `start.js` loads a member's stored beta itself, not through the season's version: on a slow phone
+  that would be a second download before the beta's. A choice being made or changed (`?fuadBeta=`,
+  `?fuadPreview=`, a stored preview) still goes through the season's version, which decides.
+- A beta that can't load or start falls back to the season's version, with the bar that leads out of
+  the beta drawn by `start.js`, so the way back never depends on the beta's code. When the season's
   own version can't, members get MFL's own pages, not an older version, which would likely fail the
   same way (Pages down, MFL changed) and cost another download.
 - League Alerts is the toggle both ways: it invites members to the beta, and in the beta it leads
@@ -558,7 +564,9 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   member action. Viewing as a team the offer leaves out (the commissioner as 0000) keeps the choice
   without loading the beta, so switching back needs no new opt-in.
 - The header hides the page behind "Loading…" whenever a version other than v1 may run (v1 draws
-  only its own tabs), for at most 30 seconds, so MFL's page doesn't show before the version draws;
+  only its own tabs): before `start.js` arrives it can't know, so it's up unless that browser last
+  saw the season run v1, which `start.js` saves. A season that moves off v1 can show MFL's page
+  briefly on a browser's first page after, before `start.js` covers it. It lasts at most 30 seconds, so MFL's page doesn't show before the version draws;
   whichever version runs shows it again, v2 once its frame and any view it draws over MFL's page have
   first drawn.
 - Whether the league has moved to a beta before it's promoted is in the devices form's Ran (Devices):

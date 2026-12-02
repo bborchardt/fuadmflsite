@@ -152,7 +152,13 @@ class Captured:
 def swap_header(html, path):
     """mfl/message-header.html in place of the saved header"""
     from header import SAVED, header
-    return SAVED.sub(lambda _: header("v1" if path == "beta" else "v2", path == "beta"), html, count=1)
+    return SAVED.sub(lambda _: header(path == "beta"), html, count=1)
+
+
+def start_for(path):
+    """site/start.js with the season running v1 (beta: a beta member's) or v2 (direct)"""
+    from header import start_script
+    return start_script("v1" if path == "beta" else "v2")
 
 
 def header_v1(html):
@@ -178,7 +184,10 @@ async def run(browser, site, name, net, path, cache, film, no_lookbehind=False, 
         request = route.request
         url = urlparse(request.url)
         captured = Captured(request)
-        mfl.handle(captured)
+        if new_header and request.url.endswith("/fuadmflsite/start.js"):
+            captured.fulfill(body=start_for(path), content_type="text/javascript")
+        else:
+            mfl.handle(captured)
         kind, args = captured.answer
         body = args.get("body", "")
         body = body.encode() if isinstance(body, str) else body
