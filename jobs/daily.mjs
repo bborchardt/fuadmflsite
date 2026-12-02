@@ -9,6 +9,9 @@
 //   SEASON                      default: the newest season the league has a site for
 //   RULES_VERSION               on a dry run, the version whose league logic to use; otherwise the
 //                               one the league's season names (settings/<league>/<season>.json)
+//   JOB_BETA                    the version to run instead of the one the season names, from a copy
+//                               of the season's file in its format (<season>.<version>.json) if it
+//                               has one; for the job to run a beta before the site does
 //   PAGES_DATA_URL              published snapshots, default the repository's GitHub Pages data/
 //   GITHUB_REPOSITORY           set by GitHub Actions ("owner/name"); names the Pages address and the job
 //   GITHUB_OUTPUT               set by GitHub Actions; receives changed=true|false and publish=true|false
@@ -82,6 +85,7 @@ if (dryRun && !/^https:\/\/([a-z0-9-]+\.)*myfantasyleague\.com\/?$/i.test(proces
 // rules, too little to go by; its dry run runs v2, or the version given, and is refused before any
 // request a settings line that version can't use.
 const versionGiven = dryRun && process.env.RULES_VERSION;
+const beta = process.env.JOB_BETA || null;
 const newest = seasonRules(root, leagueId, process.env.SEASON);
 if (!newest && !dryRun) {
     throw new Error(`League ${leagueId} isn't listed: settings/${leagueId}/ has no settings file`);
@@ -90,7 +94,7 @@ if (newest && dryRun && process.env.MFL_SETTINGS) {
     throw new Error(`League ${leagueId} is listed in settings/${leagueId}/, which ignores settings given for a run`);
 }
 // lib/mfl.js reads no settings, so the newest file's version asks MFL for the season
-const mflVersion = jobVersion({named: newest, given: versionGiven, leagueId});
+const mflVersion = jobVersion({named: newest, given: versionGiven, beta, leagueId});
 let version = newest ? null : mflVersion;
 let lib = await loadLib(root, mflVersion, newest ? ["mfl.js"] : undefined);
 const {exportUrl} = lib.mfl;
@@ -191,7 +195,7 @@ try {
         // lib/settings.js takes the file for SEASON
         process.env.SEASON = String(season);
         const named = seasonRules(root, leagueId, season);
-        version = jobVersion({named, given: versionGiven, leagueId});
+        version = jobVersion({named, given: versionGiven, beta, leagueId});
         lib = await loadLib(root, version);
     }
     const {ROSTER_MAX} = lib.rules;

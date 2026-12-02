@@ -224,7 +224,11 @@ export function seasonEntries(leagues, season) {
     Object.keys(leagues).forEach((id) => {
         const seasons = Object.keys(leagues[id]).sort();
         const from = season ? seasons.filter((each) => Number(each) <= Number(season)) : seasons;
-        entries[id] = leagues[id][from.length ? from[from.length - 1] : seasons[0]];
+        const entry = leagues[id][from.length ? from[from.length - 1] : seasons[0]];
+        // null: a file this version can't read, which leaves the league unlisted here
+        if (entry) {
+            entries[id] = entry;
+        }
     });
     return entries;
 }

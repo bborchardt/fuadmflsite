@@ -1,5 +1,7 @@
-// This version's defaults (defaults.json) and the leagues' settings files that name it
-// (settings/<league>/<season>.json, docs/settings.md), as {defaults, leagues: {id: {season: values}}}.
+// This version's defaults (defaults.json) and the leagues' settings files, as {defaults, leagues: {id:
+// {season: values}}} (docs/settings.md): a season's copy in this version's format
+// (<season>.<version>.json), which this version runs as a beta, else its file if it names this
+// version, else null: the season has a file, which this version can't read.
 // Published, this file is replaced by that object itself (tools/build.mjs); run from the repo (tests,
 // the daily job), Node reads the files. Older iPhones can't import JSON as a module.
 
@@ -13,16 +15,16 @@ const leagues = {};
 // none at all is a repo with no listed league, whose leagues are all test leagues
 const ids = fs.existsSync(root) ? fs.readdirSync(root, {withFileTypes: true}).filter((entry) => entry.isDirectory()).map((entry) => entry.name) : [];
 ids.filter((id) => /^\d+$/.test(id)).forEach((id) => {
-    fs.readdirSync(new URL(`${id}/`, root)).forEach((name) => {
+    const names = fs.readdirSync(new URL(`${id}/`, root));
+    names.forEach((name) => {
         const season = (/^(\d{4})\.json$/.exec(name) || [])[1];
         if (!season) {
             return;
         }
         const {rules, ...values} = read(new URL(`${id}/${name}`, root));
-        if (rules === version) {
-            leagues[id] = leagues[id] || {};
-            leagues[id][season] = values;
-        }
+        const copy = `${season}.${version}.json`;
+        leagues[id] = leagues[id] || {};
+        leagues[id][season] = names.includes(copy) ? read(new URL(`${id}/${copy}`, root)) : rules === version ? values : null;
     });
 });
 

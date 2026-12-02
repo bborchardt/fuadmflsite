@@ -452,6 +452,20 @@ test("before MFL renews, the run takes its season's settings file, not next seas
     assert.match(own.entries[0], /^Over the cap/);
 });
 
+test("a season whose file names v1 runs on JOB_BETA, from its copy in that version's format, and stops without it", () => {
+    const {rules, ...fuad} = JSON.parse(readFileSync(join(root, "settings", "48571", "2026.json"), "utf8"));
+    assert.equal(rules, "v2");
+    const repo = repoWith({"2026.json": {rules: "v1"}, "2026.v2.json": {...fuad, salaryCap: 1}});
+    const beta = run({scenario: {exports: league()}, env: {...LOGIN, JOB_BETA: "v2"}, repo});
+    assert.equal(beta.status, 1);
+    // the copy's values: its cap is the one over
+    assert.match(beta.entries[0], /^Over the cap/);
+    const none = run({scenario: {exports: league()}, env: LOGIN, repo});
+    assert.notEqual(none.status, 0);
+    assert.match(none.stderr, /2026\.json names "v1".*set JOB_BETA/);
+    assert.deepEqual(none.requests, []);
+});
+
 test("a real run takes its version from the season's settings file, whatever RULES_VERSION says", () => {
     const result = run({scenario: {exports: league()}, env: {...LOGIN, RULES_VERSION: "v1"}});
     assert.equal(result.status, 0, result.stderr);

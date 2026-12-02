@@ -125,6 +125,7 @@ jobs:
           MFL_HOST: ${{ inputs.dry_run == true && inputs.host || vars.MFL_HOST }}
           MFL_USER_AGENT: ${{ secrets.MFL_USER_AGENT }}
           RULES_VERSION: ${{ inputs.dry_run == true && inputs.version || '' }}
+          JOB_BETA: ${{ vars.JOB_BETA }}
           DRY_RUN: ${{ inputs.dry_run == true && 'true' || 'false' }}
           MFL_SETTINGS: ${{ inputs.dry_run == true && inputs.settings || '' }}
           DATA_LEAGUE_ID: ${{ vars.MFL_LEAGUE_ID }}
