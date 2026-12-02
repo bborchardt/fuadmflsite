@@ -12,8 +12,16 @@ import settings from "./lib/settings.js";
 const PREVIEW_KEY = "fuad.preview";
 const BETA_KEY = "fuad.beta";
 // where the league's daily job publishes its snapshots and icons (its settings' `data`): league data,
-// not code, so read from there even in a local preview; null for a league with none
-const DATA_BASE = settings.data ? new URL(settings.data) : null;
+// not code, so read from there even in a local preview; null for a league with none, or one that
+// isn't an address, which costs the snapshots and icons rather than the page
+const DATA_BASE = (() => {
+    try {
+        return settings.data ? new URL(settings.data) : null;
+    } catch (error) {
+        console.error("[fuad] the league's data address isn't one:", settings.data);
+        return null;
+    }
+})();
 
 const here = new URL("./", import.meta.url).href;
 const versionHere = (here.match(/\/(v\d+)\/$/) || [])[1] || "v1";
