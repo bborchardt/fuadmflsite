@@ -26,6 +26,7 @@
     "stylelint-no-unsupported-browser-features": "8.1.2"
   },
   "dependencies": {
+    "hyparquet": "1.34.0",
     "jsdom": "26.1.0",
     "sharp": "0.35.6"
   },

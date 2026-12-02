@@ -407,13 +407,7 @@ export function contractTopic(messageBoard) {
 export const RUN_LATE_HOURS = 36;
 const DAILY = "daily.yml";
 
-// the repository a GitHub Pages address is published from, or null for any other address
-export function repoOf(pagesUrl) {
-    const url = new URL(pagesUrl);
-    const owner = (url.hostname.match(/^([\w-]+)\.github\.io$/) || [])[1];
-    const repo = url.pathname.split("/")[1];
-    return owner && repo ? {owner, repo} : null;
-}
+export {repoOf} from "./data-repo.js";
 
 // Scheduled runs only, which start on the default branch: the alert is about the schedule, which a
 // run started by hand doesn't mend. The last few, as a cancelled run did none of the chores.
