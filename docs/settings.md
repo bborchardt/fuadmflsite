@@ -7,7 +7,8 @@ job's next run. Like any rule change, changing a season's values while members r
 version.
 
 A league's folder is named by the number in its pages (`L=`), and holds a file for each season that
-set its rules. Each file's `rules` names the version that reads it; its other values go over that
+set its rules. Each file's `rules` names the version that reads it (a beta reads a copy of it,
+below); its other values go over that
 version's defaults (`site/vN/defaults.json`), where nested values merge and lists replace. A page
 takes its season's file, or the newest before it, or for a season before the first file, the first.
 The daily job asks MFL which season the league is on, then takes that season's file the same way and

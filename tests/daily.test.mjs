@@ -463,6 +463,7 @@ test("a season whose file names v1 runs on JOB_BETA, from its copy in that versi
     // next season's file, written before MFL renews, with no copy: the season MFL is on decides
     const ahead = run({scenario: {exports: league()}, env: {...LOGIN, JOB_BETA: " v2 "}, repo: repoWith({"2026.json": {rules: "v1"}, "2026.v2.json": fuad, "2027.json": {rules: "v1"}})});
     assert.equal(ahead.status, 0, ahead.stderr);
+    assert.match(ahead.stdout, /Working on the 2026 league site, with v2's rules \(JOB_BETA\)\./);
     assert.match(beta.stdout, /with v2's rules \(JOB_BETA\)\./);
     // next season's file naming v1, written before MFL renews, needs no beta for this season's run
     const early = run({scenario: {exports: league()}, env: LOGIN, repo: repoWith({"2027.json": {rules: "v1"}, "2027.v2.json": fuad})});
