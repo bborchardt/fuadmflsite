@@ -536,6 +536,23 @@ export function pairLines(a, b) {
     return Array.from({length: Math.max(a.length, b.length)}, (_, i) => [a[i] || null, b[i] || null]);
 }
 
+// what Scores reads for a week: one played or under way its lineups and stats, the current one its
+// projections and IR too; the next one its lineups (MFL lists each team's already, the one submitted
+// or last week's carried over), projections and IR, its games all ahead; a week further on, or any
+// before the season, the schedule's pairings alone, MFL listing no starters for it
+export function weekReads(week, {currentWeek, before}) {
+    const played = !before && week <= currentWeek;
+    const next = !before && week === currentWeek + 1;
+    const live = (!before && week === currentWeek) || next;
+    return {played, next, lineup: played || next, stats: played, rosters: live, projections: live, schedule: !played};
+}
+
+// whether a liveScoring export starts anyone: MFL's for a week after the next lists every player benched
+export function anyStarter(live) {
+    return asArray(live && live.matchup).some((matchup) => asArray(matchup.franchise)
+        .some((team) => asArray(team.players && team.players.player).some((player) => player.status === "starter")));
+}
+
 // the week's state under the picker: "Live", "Final" or the next kickoff's day
 export function weekState(cards, games, kickoffDay) {
     const lines = cards.flatMap((card) => card.teams.flatMap((team) => team.starters));

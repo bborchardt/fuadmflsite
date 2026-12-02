@@ -5,7 +5,7 @@
 import {API_BASE, asArray} from "../lib/mfl.js";
 import {armRetry, drawPanel, failedMarkup, pageChanged, placeholders, retryCutOff} from "./panel.js";
 import {NO_STATS, gameStates, readStats} from "./live-scoring.js";
-import {allPlayRecords, bestCard, playoffPicture, roundCard, scoreCards, standings, starterLimits, teamSeason, weekState} from "./league-model.js";
+import {allPlayRecords, anyStarter, bestCard, playoffPicture, roundCard, scoreCards, standings, starterLimits, teamSeason, weekReads, weekState} from "./league-model.js";
 import {cardsMarkup, scoresFrame, seasonMarkup} from "./league-view.js";
 import {figure, ordinal, dayText} from "./format.js";
 import {DEFAULT_END_WEEK, seasonWeeks} from "../lib/rules.js";
@@ -22,10 +22,6 @@ const MINUTE = 60 * 1000;
 const LIVE_POLL = 40 * 1000;
 // who starts can change until each game kicks off
 const LINEUP_POLL = 5 * MINUTE;
-// whether a liveScoring export starts anyone: MFL's for a week after the next lists every player benched
-const anyStarter = (live) => asArray(live && live.matchup).some((matchup) => asArray(matchup.franchise)
-    .some((team) => asArray(team.players && team.players.player).some((player) => player.status === "starter")));
-
 // Scores' cards in two columns (fuad.css)
 const TWO_COLUMNS = "(min-width: 57.01em)";
 
@@ -89,21 +85,18 @@ export function drawScores(mount, data) {
     // as one after another kept Scores on placeholders; the projections too, though a week whose
     // games are over doesn't use them
     const readWeek = async (week, {fresh = false} = {}) => {
-        const ahead = before || week > currentWeek;
-        // the next week shows its lineups and projections before it's MFL's current week: MFL lists
-        // each team's lineup for it already (the one submitted, or last week's carried over), though
-        // none for a week further on. Without lineups it's a preview, as a later week is
-        const next = !before && week === currentWeek + 1;
+        const reads = weekReads(week, {currentWeek, before});
         const [names, players, rules, limits, nflSchedule, lineup, stats, rosters, schedule, projected] = await allAtOnce([
             namesFor(), data.players(), data.rules(), data.league().then(starterLimits, () => null),
             exp("nflSchedule", {W: week}, {base: API_BASE, optional: true}),
-            !ahead ? lineupOf(week, fresh) : next ? lineupOf(week, fresh).catch(() => null) : null,
-            ahead ? null : statsOf(week),
-            week === currentWeek || next ? exp("rosters", {}, {optional: true}) : null,
-            ahead ? data.schedule() : null,
-            week === currentWeek || next ? data.projections(week).catch(() => null) : null
+            reads.lineup ? lineupOf(week, fresh) : null,
+            reads.stats ? statsOf(week) : null,
+            reads.rosters ? exp("rosters", {}, {optional: true}) : null,
+            reads.schedule ? data.schedule() : null,
+            reads.projections ? data.projections(week).catch(() => null) : null
         ]);
-        if (ahead && !(next && lineup && anyStarter(lineup.scoring))) {
+        // the next week without starters is a preview too
+        if (!reads.played && !(reads.next && anyStarter(lineup.scoring))) {
             const games = gameStates(nflSchedule, NO_STATS);
             const matchups = asArray((asArray(schedule && schedule.weeklySchedule).find((entry) => Number(entry.week) === week) || {}).matchup);
             const cards = matchups.map((matchup) => ({
@@ -116,7 +109,7 @@ export function drawScores(mount, data) {
             return {cards, names, state: {text: first.length ? dayText(Math.min(...first)) : "", live: false}, games, preview: true};
         }
         // the next week's games are all ahead of it: no stats yet, as the current week's before kickoff
-        const weekStats = ahead ? NO_STATS : stats;
+        const weekStats = reads.next ? NO_STATS : stats;
         const games = gameStates(nflSchedule, weekStats || NO_STATS);
         const anyLeft = !weekStats || !weekStats.updated || asArray(nflSchedule && nflSchedule.matchup).some((game) => games.of(asArray(game.team)[0] && asArray(game.team)[0].id).state !== "over");
         const projections = anyLeft ? projected : null;
@@ -187,8 +180,9 @@ export function drawScores(mount, data) {
         drawnAt = shown.readAt || Date.now();
         const best = state.best && canBest(shown);
         const open = state.open || new Set(shown.preview ? [] : shown.cards.flatMap((card, i) => (card.mine ? [i] : [])));
+        // backups only for a week up to the current one, the next having no deadline passed
         const cards = best ? shown.cards.map((card) => bestCard(card, shown.limits))
-            : pairsOf && !shown.preview ? shown.cards.map((card, i) => (open.has(i) ? {...card, teams: card.teams.map((team) => withBackups(team, state.week))} : card))
+            : pairsOf && !shown.preview && state.week <= currentWeek ? shown.cards.map((card, i) => (open.has(i) ? {...card, teams: card.teams.map((team) => withBackups(team, state.week))} : card))
                 : shown.cards;
         drawn = {shown, open};
         body.innerHTML = (shown.noFeed ? '<p class="fuad-muted fuad-empty">MFL’s live stats couldn’t be read, so points are MFL’s, with no game clocks, stats or win chances.</p>' : "")

@@ -30,6 +30,7 @@ MFL documents little of this.
   `players.player` marked `starter` or `nonstarter`, before kickoff too. The week after
   `liveScoringWeek` has its lineups already (each team's submitted one, or last week's carried
   over); the one after that marks every player `nonstarter` (2 Dec 2026, `liveScoringWeek` 12).
+  That day the projections feed had week 13's and answered 404 for week 14's.
 - **Rosters by week** keep membership but report today's salary: a player cut later reads $1.
 - **The player page** (`player?L=<league>&P=<id>`, public) has in one request what the exports spread
   over many (`playerScores` takes one week per request): the biography (height and weight, born and
