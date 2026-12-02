@@ -81,17 +81,24 @@ on:
 jobs:
   chores:
     runs-on: ubuntu-latest
+    # one run that writes at a time for a league, whatever calls it: two would send the same imports
+    concurrency:
+      group: chores-${{ github.repository }}-${{ inputs.league }}${{ inputs.dry_run && '-dry-run' || '' }}
+      cancel-in-progress: false
     outputs:
       publish: ${{ steps.run.outputs.publish }}
     steps:
-      # a real run would ignore them and work on the real league as scheduled
       # a run that writes goes by reviewed code: the default branch's, and the code it calls from there
       - name: Refuse a real run from another branch
         if: github.event_name == 'workflow_dispatch' && inputs.dry_run != true && github.ref != format('refs/heads/{0}', github.event.repository.default_branch)
+        env:
+          DEFAULT: ${{ github.event.repository.default_branch }}
+          REF: ${{ github.ref }}
         run: |
-          echo "::error title=Not the default branch::A run that writes starts from ${{ github.event.repository.default_branch }}; this one is from ${{ github.ref }}. Tick Dry run to try a branch's code."
+          echo "::error title=Not the default branch::A run that writes starts from ${DEFAULT}; this one is from ${REF}. Tick Dry run to try a branch's code."
           exit 1
 
+      # a real run would ignore them and work on the real league as scheduled
       - name: Refuse a dry run's inputs on a real run
         if: github.event_name == 'workflow_dispatch' && inputs.dry_run != true
         env:

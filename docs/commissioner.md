@@ -105,7 +105,8 @@ gets it recorded twice.
   below to `chores.yml`, which does the chores with this repository's code, on the calling
   repository's `league-data` branch. Another league's own repository calls
   `bborchardt/fuadmflsite/.github/workflows/chores.yml@master` the same way, with its own variables
-  and secrets. A run that writes starts from the default branch; a dry run may start from any.
+  and secrets, once its settings file is here (docs/settings.md: Forking): without one, its runs stop.
+  A run that writes starts from the default branch; a dry run may start from any.
 - **Settings:** the repo's Settings › Secrets and variables › Actions.
 
   | Name | Kind | What it is |
