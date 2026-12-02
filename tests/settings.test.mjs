@@ -107,7 +107,7 @@ test("a version reads a season's copy in its format, else its file if it names t
     };
     put("7/2025.json", {rules: "v2", salaryCap: 1});
     put("7/2026.json", {rules: "v1"});
-    put("7/2026.v2.json", {salaryCap: 2});
+    put("7/2026.v2.json", {rules: "v1", salaryCap: 2});
     put("7/2027.json", {rules: "v3", salaryCap: 3});
     const {default: read} = await import(pathToFileURL(join(site, "lib", "settings-data.js")));
     assert.deepEqual(read.leagues, {7: {2025: {salaryCap: 1}, 2026: {salaryCap: 2}, 2027: null}});

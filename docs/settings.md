@@ -16,9 +16,9 @@ runs the version it names, so next season's file can be written before MFL renew
 A beta reads a copy of the season's file in its own format, `<season>.<version>.json` beside it (as
 `2026.v2.json`), with no `rules`: its name says the version. A version reads a season's copy for it,
 else the season's file if it names the version. A season whose file it can do neither with leaves the
-league unlisted to that version, with the defaults and no published data. The job runs a beta when its
-repository variable `JOB_BETA` names one (docs/commissioner.md), and stops before reading MFL if the
-season has no copy for it and doesn't name it. A file naming v1, which reads no settings, has a copy
+league unlisted to that version, with the defaults and no published data, rather than an older
+season's rules. The job runs a beta when its repository variable `JOB_BETA` names one
+(docs/commissioner.md: The daily job). A file naming v1, which reads no settings, has a copy
 for a version that does, which holds the league's values. A test holds
 FUAD's to their values, so a change to the defaults can't quietly change its rules.
 

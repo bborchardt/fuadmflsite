@@ -460,6 +460,9 @@ test("a season whose file names v1 runs on JOB_BETA, from its copy in that versi
     assert.equal(beta.status, 1);
     // the copy's values: its cap is the one over
     assert.match(beta.entries[0], /^Over the cap/);
+    // next season's file, written before MFL renews, with no copy: the season MFL is on decides
+    const ahead = run({scenario: {exports: league()}, env: {...LOGIN, JOB_BETA: " v2 "}, repo: repoWith({"2026.json": {rules: "v1"}, "2026.v2.json": fuad, "2027.json": {rules: "v1"}})});
+    assert.equal(ahead.status, 0, ahead.stderr);
     const none = run({scenario: {exports: league()}, env: LOGIN, repo});
     assert.notEqual(none.status, 0);
     assert.match(none.stderr, /2026\.json names "v1".*set JOB_BETA/);

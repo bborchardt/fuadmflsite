@@ -85,7 +85,7 @@ if (dryRun && !/^https:\/\/([a-z0-9-]+\.)*myfantasyleague\.com\/?$/i.test(proces
 // rules, too little to go by; its dry run runs v2, or the version given, and is refused before any
 // request a settings line that version can't use.
 const versionGiven = dryRun && process.env.RULES_VERSION;
-const beta = process.env.JOB_BETA || null;
+const beta = (process.env.JOB_BETA || "").trim() || null;
 const newest = seasonRules(root, leagueId, process.env.SEASON);
 if (!newest && !dryRun) {
     throw new Error(`League ${leagueId} isn't listed: settings/${leagueId}/ has no settings file`);
@@ -93,8 +93,9 @@ if (!newest && !dryRun) {
 if (newest && dryRun && process.env.MFL_SETTINGS) {
     throw new Error(`League ${leagueId} is listed in settings/${leagueId}/, which ignores settings given for a run`);
 }
-// lib/mfl.js reads no settings, so the newest file's version asks MFL for the season
-const mflVersion = jobVersion({named: newest, given: versionGiven, beta, leagueId});
+// lib/mfl.js reads no settings, so the version the newest file names, or the beta, asks MFL for the
+// season; whether that season's file has a copy for the beta is checked once it's known
+const mflVersion = jobVersion({named: newest && {...newest, copies: beta ? [beta] : []}, given: versionGiven, beta, leagueId});
 let version = newest ? null : mflVersion;
 let lib = await loadLib(root, mflVersion, newest ? ["mfl.js"] : undefined);
 const {exportUrl} = lib.mfl;

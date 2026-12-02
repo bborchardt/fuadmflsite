@@ -31,9 +31,9 @@ export function jobVersion({named, given, beta = null, leagueId}) {
     const version = given || (named ? beta || named.rules : "v2");
     const file = named && `settings/${leagueId}/${named.season}.json`;
     if (!/^v\d+$/.test(version) || version === "v1") {
-        throw new Error(given ? `RULES_VERSION must name a version from v2 on, as v2, not "${version}"`
-            : beta && !given ? `JOB_BETA must name a version from v2 on, as v2, not "${version}"`
-                : `${file} names "${version}" as its rules, and the job needs a version from v2 on: set JOB_BETA to one the season has a copy for`);
+        const named = given ? "RULES_VERSION" : beta ? "JOB_BETA" : null;
+        throw new Error(named ? `${named} must name a version from v2 on, as v2, not "${version}"`
+            : `${file} names "${version}" as its rules, and the job needs a version from v2 on: set JOB_BETA to one the season has a copy for`);
     }
     if (!given && named && beta && beta !== named.rules && !named.copies.includes(beta)) {
         throw new Error(`JOB_BETA is ${beta}, and ${file} neither names it nor has a copy for it (${named.season}.${beta}.json)`);

@@ -359,7 +359,8 @@ class Site:
             values = json.loads(read(name))
             copy = f"settings/{match[1]}/{match[2]}.{version}.json"
             leagues.setdefault(match[1], {})[match[2]] = (
-                json.loads(read(copy)) if copy in listing else values if values.pop("rules", None) == version else None)
+                {k: v for k, v in json.loads(read(copy)).items() if k != "rules"} if copy in listing
+                else values if values.pop("rules", None) == version else None)
         return {"defaults": json.loads(defaults), "leagues": leagues}
 
     def read(self, path):

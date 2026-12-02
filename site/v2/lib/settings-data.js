@@ -24,7 +24,12 @@ ids.filter((id) => /^\d+$/.test(id)).forEach((id) => {
         const {rules, ...values} = read(new URL(`${id}/${name}`, root));
         const copy = `${season}.${version}.json`;
         leagues[id] = leagues[id] || {};
-        leagues[id][season] = names.includes(copy) ? read(new URL(`${id}/${copy}`, root)) : rules === version ? values : null;
+        const copied = names.includes(copy) ? read(new URL(`${id}/${copy}`, root)) : null;
+        // a copy's version is in its name: a `rules` left in it isn't a setting
+        if (copied) {
+            delete copied.rules;
+        }
+        leagues[id][season] = copied || (rules === version ? values : null);
     });
 });
 
