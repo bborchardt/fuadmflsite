@@ -99,7 +99,7 @@ A second league can try the site with no code change, and any setting can be tri
 | `site/v<N>/ui/` | v1: League Alerts on the Main tab, and the Contracts, Commish and Links tabs. v2: its sections (Home, Lineup, League, Moves, Rosters), the frame (site menu, team sheet) and the player popup |
 | `mfl/` | What goes in MFL's home page messages |
 | `site/capture/` | A bookmark that saves MFL's pages as the viewer gets them, private details taken out, for tests |
-| `jobs/` | The daily job (`.github/workflows/daily.yml` runs `jobs/daily.mjs`) |
+| `jobs/` | The daily job (`.github/workflows/chores.yml` runs `jobs/daily.mjs`, called on a schedule by `daily.yml`) |
 | `tests/` | Unit tests |
 | `tools/` | The build for Pages, local preview server, the live-page comparison, and the offline comparison and timing of v2's screens with its saved pages |
 | `docs/` | [Design decisions](docs/design.md), [MFL facts](docs/mfl.md), [league settings](docs/settings.md) and the [commissioner's guide](docs/commissioner.md) |

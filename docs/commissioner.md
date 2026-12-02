@@ -102,10 +102,10 @@ counts as those weeks paid; "All-play (…)" under that team; "2nd Place…". Ot
 gets it recorded twice.
 
 - **The workflows:** `daily.yml` holds the schedule and passes the league's variables and secrets
-  below to `chores.yml`, which does the chores with this repository's code. Another league's own
-  repository runs the same way: a copy of `daily.yml` calling
-  `bborchardt/fuadmflsite/.github/workflows/chores.yml@master`, with its own variables and secrets, its
-  `league-data` branch, and its Pages for the published data.
+  below to `chores.yml`, which does the chores with this repository's code, on the calling
+  repository's `league-data` branch. Another league's own repository calls
+  `bborchardt/fuadmflsite/.github/workflows/chores.yml@master` the same way, with its own variables
+  and secrets. A run that writes starts from the default branch; a dry run may start from any.
 - **Settings:** the repo's Settings › Secrets and variables › Actions.
 
   | Name | Kind | What it is |
