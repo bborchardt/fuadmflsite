@@ -57,8 +57,9 @@ const isObject = (value) => Boolean(value) && typeof value === "object" && !Arra
 const isAmount = (value) => typeof value === "number" && Number.isFinite(value) && value >= 0;
 const has = (object, name) => Object.prototype.hasOwnProperty.call(object, name);
 
-// fuad.js builds a URL from it as the bundle loads, so one the parser refuses would stop every page
-function isDataAddress(value) {
+// a listed league's `data`: fuad.js builds a URL from it as the bundle loads, so one the parser
+// refuses would stop every page (tests/settings.test.mjs holds each file to it)
+export function isDataAddress(value) {
     try {
         const url = new URL(value);
         return url.protocol === "https:" && url.href === value && value.endsWith("/") && !url.search && !url.hash;
@@ -81,9 +82,6 @@ function merged(base, over, path = "") {
 
 // why `value` can't be `path`'s, a setting `model` holds an example of; null if it can
 function fault(path, value, model) {
-    if (path === "data") {
-        return value === "" || isDataAddress(value) ? null : "must be \"\" or an https address ending in /";
-    }
     if (LISTS[path]) {
         return Array.isArray(value) && value.every(LISTS[path]) ? null : "isn't a list of the right values";
     }
@@ -169,6 +167,11 @@ export function resolveSettings({defaults, leagues}, id, header) {
         }
     }
     const {extends: parent, ...rest} = own;
+    // snapshots hold a listed league's franchises, so a test league reads only those it extends
+    if (has(rest, "data")) {
+        delete rest.data;
+        problems.push("data comes from the listed league a test league extends");
+    }
     let base = null;
     if (parent !== undefined) {
         if (has(leagues, String(parent))) {
@@ -200,8 +203,7 @@ export function resolveSettings({defaults, leagues}, id, header) {
             baseName: base ? under.wordmark : null,
             changes,
             problems: [...problems, ...faults],
-            // another league's snapshots are only ever the one it extends, whose franchises they hold
-            snapshots: Boolean(base) && Boolean(settings.data),
+            snapshots: Boolean(settings.data),
             keyId: `${id}-${fingerprint(JSON.stringify(settings))}`
         }
     };
