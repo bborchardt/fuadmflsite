@@ -41,6 +41,13 @@ test("site/start.js is published with each listed league's seasons and the publi
             assert.ok(published(version), `settings/${id}/${season}.json names ${version}, which start.js can't load`);
         }
     }
+    // a test league's version reads its settings line, and a browser below the minimum's is published
+    const source = readFileSync(new URL("../site/start.js", import.meta.url), "utf8");
+    const unlisted = JSON.parse(source.match(/var UNLISTED = ("v\d+");/)[1]);
+    assert.ok(existsSync(new URL(`../site/${unlisted}/lib/settings-data.js`, import.meta.url)), `UNLISTED: ${unlisted} reads no settings`);
+    for (const [league, version] of Object.entries(JSON.parse(source.match(/var OLDER = (\{.*?\});/)[1]))) {
+        assert.ok(version === null || published(version), `OLDER: ${league}'s ${version} isn't published`);
+    }
     const script = startScript();
     assert.ok(script.includes(`var SEASONS = ${JSON.stringify(seasons)};`));
     // it runs in any browser that loads MFL: ES5, which the lint holds it to, and parses

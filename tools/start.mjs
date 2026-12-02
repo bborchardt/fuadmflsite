@@ -8,7 +8,7 @@ import {join, resolve} from "node:path";
 
 const REPO = resolve(import.meta.dirname, "..");
 const EMPTY = "var SEASONS = {};";
-const UNLISTED = /var UNLISTED = "v\d+";/;
+
 
 export function seasonVersions(root = REPO) {
     const folder = join(root, "settings");
@@ -25,19 +25,12 @@ export function seasonVersions(root = REPO) {
     return seasons;
 }
 
-// a test league's: its settings line needs a version that reads settings
-export function newestWithSettings(root = REPO) {
-    const versions = readdirSync(join(root, "site")).filter((name) => /^v\d+$/.test(name) && existsSync(join(root, "site", name, "lib", "settings-data.js")));
-    return versions.sort((a, b) => Number(a.slice(1)) - Number(b.slice(1))).pop();
-}
-
 export function startScript(root = REPO) {
     const source = readFileSync(join(root, "site", "start.js"), "utf8");
-    if (!source.includes(EMPTY) || !UNLISTED.test(source)) {
-        throw new Error(`site/start.js has no "${EMPTY}" or UNLISTED to fill`);
+    if (!source.includes(EMPTY)) {
+        throw new Error(`site/start.js has no "${EMPTY}" to fill`);
     }
-    return source.replace(EMPTY, `var SEASONS = ${JSON.stringify(seasonVersions(root))};`)
-        .replace(UNLISTED, `var UNLISTED = ${JSON.stringify(newestWithSettings(root))};`);
+    return source.replace(EMPTY, `var SEASONS = ${JSON.stringify(seasonVersions(root))};`);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename)) {

@@ -85,6 +85,8 @@ jobs:
           for try in 1 2 3; do
             timeout -k 10 180 uv run --no-project --with playwright==1.64.1 playwright install --with-deps ${{ matrix.browsers }} && exit 0
             echo "Install try $try didn't finish; trying again."
+            # what a killed try left half installed
+            sudo dpkg --configure -a || true
           done
           exit 1
       - if: steps.changed.outputs.run

@@ -16,8 +16,8 @@ window.fuadBeta = (function (versions) {
 var fuadLoad = window.fuadLoad || (function () {
     // {league: {season: version}}: each listed league's seasons that have a file, with the version it names
     var SEASONS = {};
-    // the version a test league runs (no file of its own, `extends` or not): the newest that reads
-    // settings, filled in with SEASONS
+    // the version a test league runs (no file of its own, `extends` or not): one that reads settings,
+    // moved on by hand once a newer one is promoted, so a version still being built isn't theirs
     var UNLISTED = "v2";
     // what a browser older than the minimum gets instead (Safari before iOS 14.5, Chrome before 88): v1 is
     // FUAD's own code, with its rules written in, so no other league's; null for MFL's own pages
@@ -40,7 +40,12 @@ var fuadLoad = window.fuadLoad || (function () {
     if (season) {
         try { localStorage.setItem("fuad.version." + league + "." + season, MAIN); } catch (e) {}
     }
-    var params = new URLSearchParams(location.search);
+    // read by hand, as URLSearchParams and padStart are newer than the browsers this sends to v1
+    var param = function (name) {
+        var found = new RegExp("[?&]" + name + "=([^&#]*)").exec(location.search);
+        return found ? decodeURIComponent(found[1].replace(/\+/g, " ")) : null;
+    };
+    var params = {has: function (name) { return param(name) !== null; }, get: param};
     // the minimum (Safari 14.1 on iOS 14.5, Chrome 88, Firefox 79): WeakRef, which came with
     // all of ES2020 and flex gap, and :where(), whose rules an older Chrome drops
     var capable = typeof WeakRef === "function" && (function () {
@@ -48,7 +53,7 @@ var fuadLoad = window.fuadLoad || (function () {
     })();
     if (!capable) { window.fuadBeta = null; }
     var offer = window.fuadBeta;
-    var team = function (id) { return String(id).padStart(4, "0"); };
+    var team = function (id) { return ("0000" + id).slice(-Math.max(4, String(id).length)); };
     // logged out, MFL sets no franchise_id: "guest" in teams
     var viewer = window.franchise_id ? team(window.franchise_id) : "guest";
     var offered = offer && /^v\d+$/.test(String(offer.version)) && offer.version !== MAIN

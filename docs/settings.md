@@ -33,8 +33,8 @@ address, backup starters and renumbered franchises its own.
 ## Test leagues
 
 A league that isn't listed is a test league. It runs without a change to the code: its commissioner
-pastes the site's header, which runs the newest version that reads settings there, and it has the
-defaults, with the wordmark "MFL". One line in its header, after the script
+pastes the site's header, which runs `UNLISTED` in `site/start.js` there (v2), with or without
+`extends`, and it has the defaults, with the wordmark "MFL". One line in its header, after the script
 that sets the beta at its top and before the `start.js` tag, changes any setting:
 
 ```html

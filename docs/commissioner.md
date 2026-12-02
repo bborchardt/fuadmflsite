@@ -59,7 +59,8 @@ names no version is offered to no one.
   address. It lasts in your browser only, until `?fuadPreview=off`.
 - **Make a version the default:** name it as the season's `rules` in a pull request, its copy of the
   season's file taking the file's place (docs/settings.md), then set `beta` to `null` and paste the
-  header, and remove `JOB_BETA` if it named the version. Past seasons keep the version their files name.
+  header, and remove `JOB_BETA` if it named the version. Move `UNLISTED` in `site/start.js`, test
+  leagues' version, to it too. Past seasons keep the version their files name.
 - **Retire v1:** remove FUAD from `OLDER` in `site/start.js`. A browser older than the minimum then
   gets MFL's own pages with the unavailable note, instead of v1.
 - MFL's app doesn't run home page messages, so members using it see MFL's own pages, whichever version.
