@@ -13,7 +13,8 @@ leaves out, and turns off caching so every reload picks up your edits.
 """
 import functools
 import http.server
-import json
+import re
+import subprocess
 from pathlib import Path
 
 SITE = Path(__file__).resolve().parent.parent / "site"
@@ -30,12 +31,13 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         super().end_headers()
 
     def do_GET(self):
-        # lib/settings-data.js reads settings.json through Node; a browser gets the JSON itself, as
+        # lib/settings-data.js reads the settings files through Node; a browser gets what they make, as
         # tools/build.mjs publishes it
         path = self.path.split("?")[0]
-        settings = SITE / path.lstrip("/").removesuffix("lib/settings-data.js") / "settings.json"
-        if path.endswith("/lib/settings-data.js") and settings.is_file():
-            body = f"export default {json.dumps(json.loads(settings.read_text()))};\n".encode()
+        version = path.lstrip("/").removesuffix("/lib/settings-data.js")
+        if path.endswith("/lib/settings-data.js") and re.fullmatch(r"v\d+", version) and (SITE / version / "defaults.json").is_file():
+            body = subprocess.run(["node", str(SITE.parent / "tools" / "settings-data.mjs"), version],
+                                  check=True, capture_output=True).stdout
             self.send_response(200)
             self.send_header("Content-Type", "text/javascript")
             self.send_header("Content-Length", str(len(body)))

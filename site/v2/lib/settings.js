@@ -1,8 +1,8 @@
 // The settings of the league a page or the daily job is for (docs/settings.md): the defaults, under a
-// listed league's own entry. An unlisted league is a test league: the defaults or a listed league's
-// values (`extends`), under the settings line in its header. The daily job can't read a header, so
-// only its dry run takes the same line, from MFL_SETTINGS. A listed league ignores that line, so a test
-// league's header pasted into it changes nothing.
+// listed league's own file for the season. An unlisted league is a test league: the defaults or a
+// listed league's values (`extends`), under the settings line in its header. The daily job can't read
+// a header, so only its dry run takes the same line, from MFL_SETTINGS. A listed league ignores that
+// line, so a test league's header pasted into it changes nothing.
 
 import data from "./settings-data.js";
 
@@ -200,6 +200,24 @@ export function leagueIdIn(location, pageLeague) {
         || pageLeague;
 }
 
+// Each listed league's values for `season`: its file for that season, or its newest before. A season
+// before its first file takes that first one, as every season did before the files had seasons. With
+// no season, its newest.
+export function seasonEntries(leagues, season) {
+    const entries = {};
+    Object.keys(leagues).forEach((id) => {
+        const seasons = Object.keys(leagues[id]).sort();
+        const from = season ? seasons.filter((each) => Number(each) <= Number(season)) : seasons;
+        entries[id] = leagues[id][from.length ? from[from.length - 1] : seasons[0]];
+    });
+    return entries;
+}
+
+// the season a page is for, from its address (/2026/home/48571) or MFL's own `year`
+export function seasonIn(location, pageYear) {
+    return (location.pathname.match(/^\/(\d{4})\//) || [])[1] || (pageYear ? String(pageYear) : null);
+}
+
 // what can't be parsed is left as text, which resolveSettings reports as a problem
 function runSettings(text) {
     try {
@@ -213,9 +231,12 @@ function runSettings(text) {
 // Node's own, as a script on the page could define a `process`
 const env = globalThis.process && globalThis.process.versions && globalThis.process.versions.node ? globalThis.process.env : null;
 
+const season = env ? env.SEASON : seasonIn(window.location, window.year);
+const listed = {defaults: data.defaults, leagues: seasonEntries(data.leagues, season)};
+
 const resolved = env
-    ? resolveSettings(data, env.MFL_LEAGUE_ID, env.DRY_RUN === "true" && env.MFL_SETTINGS ? runSettings(env.MFL_SETTINGS) : undefined)
-    : resolveSettings(data, leagueIdIn(window.location, window.league_id), window.fuadSettings);
+    ? resolveSettings(listed, env.MFL_LEAGUE_ID, env.DRY_RUN === "true" && env.MFL_SETTINGS ? runSettings(env.MFL_SETTINGS) : undefined)
+    : resolveSettings(listed, leagueIdIn(window.location, window.league_id), window.fuadSettings);
 
 export const league = resolved.league;
 

@@ -3,7 +3,7 @@
 # fuad.js); franchise snapshots and the team icons' stills come from the league-data branch's data/
 # folder and are published under data/.
 #
-# Runs on every push to master that touches site/ or the build, on demand, and from the daily job when
+# Runs on every push to master that touches site/, settings/ or the build, on demand, and from the daily job when
 # league-data has a snapshot or still the site doesn't (pushes made by a workflow don't trigger others).
 # Building and deploying are separate jobs, as GitHub's template has them: a deploy started the moment
 # the upload finished sometimes found no upload yet, and a failed deploy re-runs alone ("Re-run failed
@@ -13,7 +13,7 @@ name: Publish site
 on:
   push:
     branches: [master]
-    paths: ["site/**", "tools/build.mjs", "package.json", "package-lock.json"]
+    paths: ["site/**", "settings/**", "tools/build.mjs", "tools/settings-data.mjs", "package.json", "package-lock.json"]
   workflow_dispatch:
   workflow_call:
 

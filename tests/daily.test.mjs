@@ -421,10 +421,16 @@ test("when the season's phase can't be told, the League Alerts checks are skippe
 });
 
 test("v1's lib is refused: it lacks what the job needs", () => {
-    const result = run({scenario: {exports: league()}, env: {...LOGIN, DROP_PENALTIES: "apply", RULES_VERSION: "v1"}});
+    const result = run({scenario: {exports: league()}, env: {...DRY, ...LOGIN, RULES_VERSION: "v1"}});
     assert.equal(result.status, 1);
     assert.match(result.stderr, /from v2 on/);
-    assert.deepEqual(imports(result), []);
+    assert.equal(result.requests.length, 0);
+});
+
+test("a real run takes its version from the season's settings file, whatever RULES_VERSION says", () => {
+    const result = run({scenario: {exports: league()}, env: {...LOGIN, RULES_VERSION: "v1"}});
+    assert.equal(result.status, 0, result.stderr);
+    assert.ok(result.requests.length);
 });
 
 const contractEntries = (result) => result.entries.filter((entry) => /Contract years|would set|^Set /.test(entry));

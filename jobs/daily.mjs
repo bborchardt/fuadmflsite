@@ -7,7 +7,8 @@
 //   MFL_HOST                    the league's host, as https://www44.myfantasyleague.com (required)
 //   MFL_USER_AGENT              optional, the repository secret: the client name registered with MFL
 //   SEASON                      default: the newest season the league has a site for
-//   RULES_VERSION               which site version's league logic to use, default v2
+//   RULES_VERSION               on a dry run, the version whose league logic to use; otherwise the
+//                               one the league's season names (settings/<league>/<season>.json)
 //   PAGES_DATA_URL              published snapshots, default the repository's GitHub Pages data/
 //   GITHUB_REPOSITORY           set by GitHub Actions ("owner/name"); names the Pages address and the job
 //   GITHUB_OUTPUT               set by GitHub Actions; receives changed=true|false and publish=true|false
@@ -55,16 +56,9 @@ import * as mflCheck from "./mfl-check.mjs";
 import * as franchiseSnapshot from "./franchise-snapshot.mjs";
 import * as teamIcons from "./team-icons.mjs";
 import {saveExports} from "./saved-pages.mjs";
+import {seasonRules} from "./season-rules.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const version = process.env.RULES_VERSION || "v2";
-// v1's lib lacks the settings, payouts and offseason lengths the job needs; v2's holds its rules
-if (!/^v\d+$/.test(version) || version === "v1") {
-    throw new Error(`RULES_VERSION must name a version from v2 on, as v2, not "${version}"`);
-}
-const lib = await loadLib(root, version);
-const {exportUrl} = lib.mfl;
-const {ROSTER_MAX} = lib.rules;
 
 if (!process.env.DATA_DIR) {
     throw new Error("DATA_DIR must point at a checkout of the league-data branch");
@@ -82,14 +76,30 @@ if (dryRun && !/^\d+$/.test(leagueId)) {
 if (dryRun && !/^https:\/\/([a-z0-9-]+\.)*myfantasyleague\.com\/?$/i.test(process.env.MFL_HOST)) {
     throw new Error(`A dry run's host must be on myfantasyleague.com, not ${process.env.MFL_HOST}`);
 }
-// A league with no entry has only assumed rules, too little to go by.
+
+// the version the league's season names; a dry run may name another, and runs a league with no
+// settings files on v2
+const named = seasonRules(root, leagueId, process.env.SEASON);
+const given = dryRun && process.env.RULES_VERSION;
+const version = given || (named ? named.rules : "v2");
+// v1's lib lacks the settings, payouts and offseason lengths the job needs; v2's holds its rules
+if (!/^v\d+$/.test(version) || version === "v1") {
+    throw new Error(given
+        ? `RULES_VERSION must name a version from v2 on, as v2, not "${version}"`
+        : `settings/${leagueId}/${named.season}.json names "${version}" as its rules, and the job needs a version from v2 on`);
+}
+const lib = await loadLib(root, version);
+const {exportUrl} = lib.mfl;
+const {ROSTER_MAX} = lib.rules;
+
+// A league with no file has only assumed rules, too little to go by.
 const {league: leagueSettings} = lib.settings;
 if (!leagueSettings.listed && !dryRun) {
-    throw new Error(`League ${leagueId} isn't listed in site/${version}/settings.json`);
+    throw new Error(`League ${leagueId} isn't listed: settings/${leagueId}/ has no file whose rules are ${version}`);
 }
 if (dryRun && process.env.MFL_SETTINGS) {
     if (leagueSettings.listed) {
-        throw new Error(`League ${leagueId} is listed in site/${version}/settings.json, which ignores settings given for a run`);
+        throw new Error(`League ${leagueId} is listed in settings/${leagueId}/, which ignores settings given for a run`);
     }
     if (leagueSettings.problems.length) {
         throw new Error(`The run's settings can't be used: ${leagueSettings.problems.join("; ")}`);

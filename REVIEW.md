@@ -20,7 +20,8 @@ from AGENTS.md.
 - Member UI: sentence case, plain league terms. A failed move reads "Couldn't <verb> <player>:
   <MFL's reason>." Done lines use `role=status` and failures `role=alert`. State is kept through
   ui/kept.js. Contrast is tested per look (tests/looks.test.mjs).
-- League settings (site/vN/settings.json, and a test league's settings line in its header): an
+- League settings (settings/<league>/<season>.json over site/vN/defaults.json, and a test league's
+  settings line in its header): an
   interface for forks and test leagues, documented in docs/settings.md. Keys and their meanings stay
   stable; a change that would break an existing league's settings needs a new key or a new version.
 - Daily job: repository variables in UPPER_SNAKE; a chore writes only on `apply`. A flag fails the
@@ -115,7 +116,7 @@ from AGENTS.md.
   reasons for the design, and MFL facts. settings.md: the settings reference. AGENTS.md: rules and
   traps for agents.
 - Each fact has one home doc; other docs give a line and link to it, never a second copy.
-- docs/settings.md is the contract for league settings: a change to a settings.json key, default or
+- docs/settings.md is the contract for league settings: a change to a settings key, default or
   meaning changes it in the same PR.
 - Voice: the present state, no history, plain words, the UI's own names; the guide speaks to "you".
   Comments give the why only.
@@ -127,7 +128,7 @@ from AGENTS.md.
   into a wrong change or action aren't findings. Dismisses the flags in jobs/backup-starters.mjs
   (lineup not set), jobs/drop-penalties.mjs (unpriced drops) and jobs/payouts.mjs (the per-run cap)
   naming no page, and docs/design.md's sentence on which lib/ files hold the rules.
-- Settings modes for leagues not listed in settings.json (forks, test leagues) are accepted, each
+- Settings modes for leagues not listed in settings/ (forks, test leagues) are accepted, each
   covered by tests, while supporting forks is a goal. Dismisses the complexity finding on
   `playoffs.rounds`, `allPlayTop`/`placeAmounts`, `rookieScale.firstPickFromRank` and
   `allPlayThenPlayoffFinish`.

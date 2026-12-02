@@ -336,16 +336,40 @@ class Site:
         local = REPO / "site" / path
         return local.read_bytes() if local.exists() else None
 
+    def settings_data(self, version):
+        """What lib/settings-data.js reads: the version's defaults and the settings files naming it
+        (settings/<league>/<season>.json), or a ref from before them, its settings.json"""
+        defaults = self.stored(f"{version}/defaults.json")
+        if defaults is None:
+            settings = self.stored(f"{version}/settings.json")
+            return None if settings is None else json.loads(settings)
+        if self.ref:
+            listing = subprocess.run(["git", "ls-tree", "-r", "--name-only", self.ref, "--", "settings/"], cwd=REPO,
+                                     capture_output=True, text=True, check=True).stdout.split()
+            read = lambda name: subprocess.run(["git", "show", f"{self.ref}:{name}"], cwd=REPO, capture_output=True, check=True).stdout
+        else:
+            listing = [str(file.relative_to(REPO)) for file in (REPO / "settings").rglob("*.json")]
+            read = lambda name: (REPO / name).read_bytes()
+        leagues = {}
+        for name in listing:
+            match = re.fullmatch(r"settings/(\d+)/(\d{4})\.json", name)
+            if not match:
+                continue
+            values = json.loads(read(name))
+            if values.pop("rules", None) == version:
+                leagues.setdefault(match[1], {})[match[2]] = values
+        return {"defaults": json.loads(defaults), "leagues": leagues}
+
     def read(self, path):
         if path not in self.cache:
             # a ref from before lib/settings-data.js has the JSON's reader in lib/settings.js
             reader = path.endswith("/lib/settings-data.js") or (
                 path.endswith("/lib/settings.js") and self.stored(path[: -len("settings.js")] + "settings-data.js") is None)
             if reader and not (self.ref and self.ref.startswith(BUILT)):
-                # as tools/build.mjs publishes it: the JSON itself, which a browser can't read through Node
-                settings = self.stored(path[: path.rindex("lib/")] + "settings.json")
-                if settings is not None:
-                    self.cache[path] = f"export default {json.dumps(json.loads(settings))};\n".encode()
+                # as tools/build.mjs publishes it: the data itself, which a browser can't read through Node
+                data = self.settings_data(path[: path.rindex("/lib/")])
+                if data is not None:
+                    self.cache[path] = f"export default {json.dumps(data)};\n".encode()
                     return self.cache[path]
             self.cache[path] = self.stored(path)
         return self.cache[path]

@@ -1,6 +1,6 @@
 // What every chore of the daily job is given (REVIEW.md: Architecture): the version's lib, the MFL
 // session, the run's log and flags, and the reads and writes the chores share. A chore imports no
-// lib/ of its own, so RULES_VERSION decides every rule it goes by.
+// lib/ of its own, so the version the season names (jobs/season-rules.mjs) decides every rule it goes by.
 
 import {pathToFileURL} from "node:url";
 import {join} from "node:path";

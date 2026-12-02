@@ -1,5 +1,4 @@
 {
-  "defaults": {
     "wordmark": "MFL",
     "timeZone": "CT",
     "salaryCap": 300,
@@ -7,8 +6,8 @@
     "weeks": { "tradeDeadline": 12 },
     "franchiseTag": { "averageOfTop": 5 },
     "rookieScale": {
-      "firstPick": { "QB": 6, "RB": 10, "WR": 10, "TE": 4, "PK": 1 },
-      "dropPerPick": 0.20
+        "firstPick": { "QB": 6, "RB": 10, "WR": 10, "TE": 4, "PK": 1 },
+        "dropPerPick": 0.20
     },
     "rookieCutFreeUntilLengthSet": true,
     "cutPenalty": { "shareOfRemainingContract": 0.40, "minimumPerYear": 1 },
@@ -20,12 +19,4 @@
     "draftOrder": "standingsThenPlayoffFinish",
     "payouts": { "weeklyHighScore": 15, "allPlayPerGameOver500": 0.75, "places": [0.55, 0.30, 0.15], "divisionWinner": 0 },
     "renumberedFranchises": []
-  },
-  "leagues": {
-    "48571": {
-      "wordmark": "FUAD",
-      "backupStarters": true,
-      "renumberedFranchises": [{ "was": "0009", "now": "0005", "through": 2020 }]
-    }
-  }
 }

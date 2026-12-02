@@ -5,9 +5,10 @@
 // holding an unbundled fuad.js from before (Pages caches for 10 minutes).
 //
 //   node tools/build.mjs [OUT]          OUT defaults to dist/
-import {cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from "node:fs";
+import {cpSync, existsSync, mkdirSync, rmSync, writeFileSync} from "node:fs";
 import {join, resolve} from "node:path";
 import {build} from "esbuild";
+import {settingsModule} from "./settings-data.mjs";
 
 const REPO = resolve(import.meta.dirname, "..");
 // v1 is frozen and published as written
@@ -21,11 +22,10 @@ cpSync(join(REPO, "site"), out, {recursive: true, filter: (path) => !path.starts
 for (const version of BUNDLED) {
     const from = join(REPO, "site", version);
     const target = join(out, version);
-    // lib/settings-data.js reads settings.json through Node; published, it is the JSON itself. The
+    // lib/settings-data.js reads the settings files through Node; published, it is what they make. The
     // bundle is built from the copy so it takes that one too.
-    const settings = join(from, "settings.json");
-    if (existsSync(settings)) {
-        writeFileSync(join(target, "lib", "settings-data.js"), `export default ${JSON.stringify(JSON.parse(readFileSync(settings, "utf8")))};\n`);
+    if (existsSync(join(from, "lib", "settings-data.js"))) {
+        writeFileSync(join(target, "lib", "settings-data.js"), await settingsModule(version));
     }
     await build({
         entryPoints: [join(target, "fuad.js")],

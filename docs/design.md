@@ -120,10 +120,10 @@ Why the league site and the daily job work the way they do. MFL's own behavior i
   buys and rookies get theirs with Home's form. Names are matched to MFL's ignoring periods,
   apostrophes, hyphens and suffixes; one still unmatched is picked from a list, never guessed.
 - **League rules live once, in `lib/`,** shared by the page and the daily job, so League Alerts and
-  the job's flags can't disagree. The job loads them from the version `RULES_VERSION` names, so a
-  new version's `lib/` must keep the exports the job reads.
+  the job's flags can't disagree. The job loads them from the version its league's settings file names
+  (docs/settings.md), so a new version's `lib/` must keep the exports the job reads.
 - **A version is code; a league is data** (docs/settings.md). Only a league that runs the daily job
-  is listed, with its rules locked in `settings.json`. Any other league is a test league, set up from
+  is listed, with its rules locked in its settings files. Any other league is a test league, set up from
   its own header, so trying a value takes no code change and no version, and can't reach a listed
   league. It works with defaults rather than stopping, and says so; the job refuses it, as assumed
   rules are too little to write to MFL by.
@@ -564,15 +564,15 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
 - Whether the league has moved to a beta before it's promoted is in the devices form's Ran (Devices):
   `v1`, the beta's version, or `-fallback` when the beta couldn't load or start. MFL's app runs none
   of this, so a team with no rows may just be using the app.
-- A beta changes how things look, not the rules: the job follows `RULES_VERSION`, v2 by default
-  and never v1 (v2's `lib/` holds v1's rules).
+- A beta changes how things look, not the rules: the job follows the version the league's settings
+  file names, never v1 (v2's `lib/` holds v1's rules); only a dry run may name another.
 
 ## League rules the code relies on
 
 The rules the daily job shares are in `lib/rules.js` and `lib/violations.js`; those only the screens
 check are in each feature's `ui/*-model.js` (Moves' in `add-model.js`, `drop-model.js`,
-`trades-model.js` and `ir-model.js`, League's in `league-model.js`). The league's numbers are in
-`settings.json` (docs/settings.md); the numbers below are this league's. A rule change means a new version.
+`trades-model.js` and `ir-model.js`, League's in `league-model.js`). The league's numbers are in its
+settings file (docs/settings.md); the numbers below are this league's. A rule change means a new version.
 
 - **Salary cap:** $300, counting adjustments and drop penalties not yet charged. Cap used counts
   this season's drafted rookies whose length is still due, though bylaw 4.6 counts them only once

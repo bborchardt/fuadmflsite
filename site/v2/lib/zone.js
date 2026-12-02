@@ -1,4 +1,4 @@
-// The league's time zone (settings.json), as MFL's own pages show times: in the zone set on MFL,
+// The league's time zone (its settings, docs/settings.md), as MFL's own pages show times: in the zone set on MFL,
 // labelled with its abbreviation ("CT").
 
 import settings, {ZONES} from "./settings.js";

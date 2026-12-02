@@ -85,7 +85,7 @@ test("the morning check's needs are read from mfl-check.mjs", () => {
 
 // the job refuses v1
 for (const version of versions.filter((name) => name !== "v1")) {
-    test(`${version}'s lib/ has every export the daily job reads, should RULES_VERSION name it`, async () => {
+    test(`${version}'s lib/ has every export the daily job reads, should a settings file name it`, async () => {
         const {needs} = jobNeeds();
         for (const [file, names] of Object.entries(needs)) {
             const module = await import(pathToFileURL(join(root, "site", version, "lib", file)).href);
@@ -94,7 +94,7 @@ for (const version of versions.filter((name) => name !== "v1")) {
         }
     });
 
-    test(`${version}'s ui/ has every reader the morning check uses, should RULES_VERSION name it`, async () => {
+    test(`${version}'s ui/ has every reader the morning check uses, should a settings file name it`, async () => {
         const {names, files} = checkNeeds();
         for (const [i, file] of files.entries()) {
             const module = await import(pathToFileURL(join(root, "site", version, "ui", file)).href);
