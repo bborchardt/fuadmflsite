@@ -41,7 +41,7 @@
 
 // It only sequences: each chore is jobs/<chore>.mjs, given the context chore-context.mjs makes.
 
-import {appendFileSync} from "node:fs";
+import {appendFileSync, existsSync} from "node:fs";
 import {dirname, join, resolve} from "node:path";
 import {fileURLToPath} from "node:url";
 import {choreContext, loadLib} from "./chore-context.mjs";
@@ -86,6 +86,9 @@ if (dryRun && !/^https:\/\/([a-z0-9-]+\.)*myfantasyleague\.com\/?$/i.test(proces
 // request a settings line that version can't use.
 const versionGiven = dryRun && process.env.RULES_VERSION;
 const beta = (process.env.JOB_BETA || "").trim() || null;
+if (beta && /^v\d+$/.test(beta) && !existsSync(join(root, "site", beta, "lib"))) {
+    throw new Error(`JOB_BETA is ${beta}, which isn't a version in site/`);
+}
 const newest = seasonRules(root, leagueId, process.env.SEASON);
 if (!newest && !dryRun) {
     throw new Error(`League ${leagueId} isn't listed: settings/${leagueId}/ has no settings file`);

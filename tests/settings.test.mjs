@@ -109,13 +109,16 @@ test("a version reads a season's copy in its format, else its file if it names t
     put("7/2026.json", {rules: "v1"});
     put("7/2026.v2.json", {rules: "v1", salaryCap: 2});
     put("7/2027.json", {rules: "v3", salaryCap: 3});
-    const {default: read} = await import(pathToFileURL(join(site, "lib", "settings-data.js")));
-    assert.deepEqual(read.leagues, {7: {2025: {salaryCap: 1}, 2026: {salaryCap: 2}, 2027: null}});
-    assert.deepEqual(seasonEntries(read.leagues, "2026"), {7: {salaryCap: 2}});
-    assert.deepEqual(seasonEntries(read.leagues, "2027"), {});
-    assert.deepEqual(seasonRules(repo, "7", 2026), {season: 2026, rules: "v1", copies: ["v2"]});
-    assert.deepEqual(seasonRules(repo, "7", 2027), {season: 2027, rules: "v3", copies: []});
-    rmSync(repo, {recursive: true, force: true});
+    try {
+        const {default: read} = await import(pathToFileURL(join(site, "lib", "settings-data.js")));
+        assert.deepEqual(read.leagues, {7: {2025: {salaryCap: 1}, 2026: {salaryCap: 2}, 2027: null}});
+        assert.deepEqual(seasonEntries(read.leagues, "2026"), {7: {salaryCap: 2}});
+        assert.deepEqual(seasonEntries(read.leagues, "2027"), {});
+        assert.deepEqual(seasonRules(repo, "7", 2026), {season: 2026, rules: "v1", copies: ["v2"]});
+        assert.deepEqual(seasonRules(repo, "7", 2027), {season: 2027, rules: "v3", copies: []});
+    } finally {
+        rmSync(repo, {recursive: true, force: true});
+    }
 });
 
 test("a season takes its own file, else the newest before it, else the league's first; no season, the newest", () => {
@@ -134,10 +137,11 @@ test("a season takes its own file, else the newest before it, else the league's 
 test("the job picks a season's version as the site picks its file", () => {
     const root = REPO.pathname;
     for (const [id, seasons] of Object.entries(data.leagues)) {
-        for (const season of Object.keys(seasons)) {
-            const {copies, ...named} = seasonRules(root, id, season);
-            assert.deepEqual(named, {season: Number(season), rules: "v2"}, `settings/${id}/${season}.json`);
-            assert.ok(Array.isArray(copies));
+        for (const [season, values] of Object.entries(seasons)) {
+            // what v2 reads is the season the job takes, from the file naming v2 or its v2 copy
+            const named = seasonRules(root, id, season);
+            assert.equal(named.season, Number(season), `settings/${id}/${season}.json`);
+            assert.equal(Boolean(values), named.rules === "v2" || named.copies.includes("v2"), `settings/${id}/${season}.json`);
         }
     }
     assert.equal(seasonRules(root, "99999"), null);

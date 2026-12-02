@@ -36,7 +36,7 @@ on:
         description: "Rules version, as v2 (default: the one the season names in settings/, or for the real league JOB_BETA's)"
         type: string
       season:
-        description: "Season (default: the newest the league has a site for)"
+        description: "Season (default: the newest the league has a site for); a past one needs a version while JOB_BETA is set"
         type: string
       now:
         description: "Run as of this ISO time, as 2026-09-10T12:00:00Z (default: now)"
