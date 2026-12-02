@@ -5,12 +5,12 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {execFileSync} from "node:child_process";
-import {mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync} from "node:fs";
+import {mkdtempSync, readFileSync, readdirSync, rmSync, statSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import settings, {league, leagueIdIn, resolveSettings, seasonEntries, seasonIn} from "../site/v2/lib/settings.js";
 import data from "../site/v2/lib/settings-data.js";
-import {checkSeasonFile, jobVersion, seasonRules} from "../jobs/season-rules.mjs";
+import {jobVersion, seasonRules} from "../jobs/season-rules.mjs";
 import {testLeagueNote} from "../site/v2/ui/test-league.js";
 import {CONTRACT_WINDOW_HOURS, CONTRACT_WINDOW_TEXT as CONTRACT_WINDOW_TEXT_FUAD} from "../site/v2/lib/adds.js";
 import {MAX_YEARS, yearMentions} from "../site/v2/lib/contract-years.js";
@@ -65,9 +65,10 @@ test("settings/ holds only <league>/<season>.json files, each naming a version w
     const folder = new URL("settings/", REPO);
     const versions = readdirSync(new URL("site/", REPO)).filter((name) => statSync(new URL(`site/${name}/lib/settings-data.js`, REPO), {throwIfNoEntry: false}));
     assert.ok(versions.includes("v2"));
-    for (const id of readdirSync(folder)) {
+    const shown = (names) => names.filter((name) => !name.startsWith("."));
+    for (const id of shown(readdirSync(folder))) {
         assert.match(id, /^\d+$/, `settings/${id}: a folder per league, named by its id`);
-        for (const name of readdirSync(new URL(`${id}/`, folder))) {
+        for (const name of shown(readdirSync(new URL(`${id}/`, folder)))) {
             assert.match(name, /^\d{4}\.json$/, `settings/${id}/${name}: a file per season`);
             const {rules} = JSON.parse(readFileSync(new URL(`${id}/${name}`, folder), "utf8"));
             assert.ok(versions.includes(rules), `settings/${id}/${name}: rules "${rules}" isn't a version with settings (${versions.join(", ")})`);
@@ -106,25 +107,6 @@ test("the job runs the version its file names, refusing v1; a dry run may name a
     assert.throws(() => jobVersion({named: {season: 2025, rules: "v1"}, given: false, leagueId: "7"}), /settings\/7\/2025\.json names "v1"/);
     assert.throws(() => jobVersion({named: {season: 2026, rules: "../x"}, given: false, leagueId: "7"}), /names "\.\.\/x"/);
     assert.throws(() => jobVersion({named: null, given: "v1", leagueId: "7"}), /RULES_VERSION must name a version from v2 on/);
-});
-
-test("a run stops when its rules came from a file for a later season than its own", () => {
-    const root = mkdtempSync(join(tmpdir(), "fuad-settings-"));
-    try {
-        mkdirSync(join(root, "settings", "7"), {recursive: true});
-        writeFileSync(join(root, "settings", "7", "2026.json"), '{"rules": "v2"}');
-        writeFileSync(join(root, "settings", "7", "2027.json"), '{"rules": "v3"}');
-        const newest = seasonRules(root, "7");
-        assert.deepEqual(newest, {season: 2027, rules: "v3"});
-        assert.throws(() => checkSeasonFile(root, "7", newest, 2026), /for the 2026 season, but its rules were read from settings\/7\/2027\.json/);
-        checkSeasonFile(root, "7", newest, 2027);
-        checkSeasonFile(root, "7", newest, 2028);
-        // a season before the first file takes the first, as the site does
-        checkSeasonFile(root, "7", seasonRules(root, "7", 2026), 2025);
-        checkSeasonFile(root, "99999", null, 2026);
-    } finally {
-        rmSync(root, {recursive: true, force: true});
-    }
 });
 
 test("defaults.json holds only settings, not an old settings.json's leagues", () => {

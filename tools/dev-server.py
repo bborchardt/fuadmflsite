@@ -36,9 +36,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         path = self.path.split("?")[0]
         version = path.lstrip("/").removesuffix("/lib/settings-data.js")
         if path.endswith("/lib/settings-data.js") and re.fullmatch(r"v\d+", version) and (SITE / version / "defaults.json").is_file():
-            body = subprocess.run(["node", str(SITE.parent / "tools" / "settings-data.mjs"), version],
-                                  check=True, capture_output=True).stdout
-            self.send_response(200)
+            made = subprocess.run(["node", str(SITE.parent / "tools" / "settings-data.mjs"), version], capture_output=True)
+            # a settings file Node can't read shows why, rather than leaving the page waiting
+            body = made.stdout if made.returncode == 0 else made.stderr
+            self.send_response(200 if made.returncode == 0 else 500)
             self.send_header("Content-Type", "text/javascript")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()

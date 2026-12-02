@@ -12,9 +12,10 @@ export const LIB_FILES = ["mfl.js", "payouts.js", "rounds.js", "league.js", "sha
     "violations.js", "contract-years.js", "lengths.js", "backups.js", "zone.js", "names.js", "settings.js"];
 export const libKey = (file) => file.replace(/\.js$/, "").replace(/-(\w)/g, (_, letter) => letter.toUpperCase());
 
-export async function loadLib(root, version) {
-    const modules = await Promise.all(LIB_FILES.map((file) => import(pathToFileURL(join(root, "site", version, "lib", file)).href)));
-    return Object.fromEntries(LIB_FILES.map((file, i) => [libKey(file), modules[i]]));
+// `files`: a part of LIB_FILES, as the job's first look at MFL loads only mfl.js
+export async function loadLib(root, version, files = LIB_FILES) {
+    const modules = await Promise.all(files.map((file) => import(pathToFileURL(join(root, "site", version, "lib", file)).href)));
+    return Object.fromEntries(files.map((file, i) => [libKey(file), modules[i]]));
 }
 
 export function teamNameIn(built, id) {

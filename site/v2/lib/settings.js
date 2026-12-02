@@ -201,8 +201,8 @@ export function leagueIdIn(location, pageLeague) {
 }
 
 // Each listed league's values for `season`: its file for that season, or its newest before. A season
-// before its first file takes that first one, as every season did before the files had seasons. With
-// no season, its newest.
+// before its first file takes that first one, so a past season shows under the rules it has. With no
+// season, its newest.
 export function seasonEntries(leagues, season) {
     const entries = {};
     Object.keys(leagues).forEach((id) => {

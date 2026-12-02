@@ -10,8 +10,9 @@ A league's folder is named by the number in its pages (`L=`), and holds a file f
 set its rules. Each file's `rules` names the version that reads it; its other values go over that
 version's defaults (`site/vN/defaults.json`), where nested values merge and lists replace. A version
 reads only the files that name it. A page takes its season's file, or the newest before it, or for a
-season before the first file, the first. The daily job takes the league's newest file, and the
-version it names is the one the job runs; a dry run given a season takes that season's. A test holds
+season before the first file, the first. The daily job asks MFL which season the league is on, then
+takes that season's file the same way and runs the version it names, so next season's file can be
+written before MFL renews the league. A test holds
 FUAD's to their values, so a change to the defaults can't quietly change its rules.
 
 The values below are FUAD's (`settings/48571/2026.json`): v2's defaults, with the wordmark, backup

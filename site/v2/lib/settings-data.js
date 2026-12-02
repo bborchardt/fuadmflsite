@@ -27,7 +27,7 @@ ids.filter((id) => /^\d+$/.test(id)).forEach((id) => {
 });
 
 const defaults = read(new URL("../defaults.json", import.meta.url));
-// a copy that merged in changes to the old settings.json gets them here, as git follows the rename
+// listed leagues' values belong in settings/, where every version that names them finds them
 if ("defaults" in defaults || "leagues" in defaults) {
     throw new Error(`site/${version}/defaults.json holds "defaults" or "leagues": a listed league's values go in settings/<league>/<season>.json (docs/settings.md)`);
 }

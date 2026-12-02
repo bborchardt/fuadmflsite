@@ -88,8 +88,8 @@ def serve_local(local):
         path = REPO / "site" / local / rel
         if rel == "lib/settings-data.js" and (REPO / "site" / local / "defaults.json").is_file():
             # as tools/build.mjs publishes it: what the settings files make, which a browser can't read
-            body = subprocess.run(["node", str(REPO / "tools" / "settings-data.mjs"), local], check=True, capture_output=True).stdout
-            route.fulfill(status=200, body=body, headers={
+            made = subprocess.run(["node", str(REPO / "tools" / "settings-data.mjs"), local], capture_output=True)
+            route.fulfill(status=200 if made.returncode == 0 else 500, body=made.stdout if made.returncode == 0 else made.stderr, headers={
                 "content-type": "text/javascript", "access-control-allow-origin": "*"})
         elif path.is_file():
             route.fulfill(status=200, body=path.read_bytes(), headers={

@@ -31,7 +31,9 @@ function needsIn(sources) {
             const before = source.slice(0, found.index);
             const handedOn = /^\s*[,}]/.test(source.slice(found.index + 3)) && /[{,]\s*$/.test(before) && !/\.\.\.\s*$/.test(before);
             const declared = /\b(?:const|let)\s+$/.test(before) && /^\s*=(?!=)/.test(source.slice(found.index + 3));
-            uses += handedOn || declared ? 0 : 1;
+            // loading it again, once the run's season says which version (jobs/daily.mjs)
+            const reloaded = /(?:^|[;{}]\s*)$/.test(before) && /^\s*=\s*await\s+loadLib\(/.test(source.slice(found.index + 3));
+            uses += handedOn || declared || reloaded ? 0 : 1;
         }
         for (const [, names, key] of source.matchAll(/const\s*\{([^{}]+)\}\s*=\s*(?:ctx\.)?lib\.(\w+)\s*;/g)) {
             reads++;
@@ -58,12 +60,12 @@ test("a use of the lib in any other form than the one read is noticed, and an ad
     assert.deepEqual(needsIn([`const url = "https://x"; ${read}`]).needs, {"mfl.js": ["asArray"]});
     for (const other of ["const {mfl: {asArray}} = ctx.lib;", "const {mfl} = lib;", "const x = lib[\"rules\"];", "const y = ctx.lib.mfl.asArray;", "run(lib.mfl);",
         "const {lib: {mfl: {asArray}}} = ctx;", "function f({lib: {rules}}) {}", "const {mfl} = ctx.lib", "const z = lib?.mfl;", "const all = {...lib};",
-        "log(\"a // b\"); const y = lib[\"k\"];", "const {mfl} = lib, more = 1;"]) {
+        "log(\"a // b\"); const y = lib[\"k\"];", "const {mfl} = lib, more = 1;", "use(lib = await loadLib(root, v));", "lib = await load(root);"]) {
         const {reads, uses} = needsIn([read, other]);
         assert.ok(uses > reads, other);
     }
     // the lib handed on whole, as daily.mjs hands it to the session and the context, isn't a use
-    assert.equal(needsIn(["mflSession({lib, host});", "const {lib, session} = ctx;", "async function f({session, lib}, x) {}", "const lib = await loadLib(root, version);", "loadLib(root); join(\"lib\", file); \"site/v2/lib/x.js\";"]).uses, 0);
+    assert.equal(needsIn(["mflSession({lib, host});", "const {lib, session} = ctx;", "async function f({session, lib}, x) {}", "const lib = await loadLib(root, version);", "if (x) {\n    lib = await loadLib(root, version);\n}", "loadLib(root); join(\"lib\", file); \"site/v2/lib/x.js\";"]).uses, 0);
 });
 
 // the morning check's pages, read by the version's own ui/ readers (jobs/mfl-check.mjs pageChecks):

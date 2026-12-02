@@ -4,7 +4,7 @@
 import {after, test} from "node:test";
 import assert from "node:assert/strict";
 import {spawnSync} from "node:child_process";
-import {existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync} from "node:fs";
+import {cpSync, existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {dirname, join} from "node:path";
 import {fileURLToPath} from "node:url";
@@ -74,7 +74,7 @@ const dirs = [];
 after(() => dirs.forEach((dir) => rmSync(dir, {recursive: true, force: true})));
 
 // runs the job in a fresh league-data checkout; `files` are put in it first
-function run({scenario = {}, env = {}, files = {"data/franchise-2025.json": SNAPSHOT_2025}, now = MID_SEASON} = {}) {
+function run({scenario = {}, env = {}, files = {"data/franchise-2025.json": SNAPSHOT_2025}, now = MID_SEASON, repo = root} = {}) {
     const dir = mkdtempSync(join(tmpdir(), "fuad-daily-"));
     dirs.push(dir);
     const dataDir = join(dir, "league-data");
@@ -86,7 +86,7 @@ function run({scenario = {}, env = {}, files = {"data/franchise-2025.json": SNAP
     const paths = {fake: join(dir, "scenario.json"), log: join(dir, "requests.jsonl"), output: join(dir, "output"), summary: join(dir, "summary.md")};
     writeFileSync(paths.fake, JSON.stringify({seasons: [2025, 2026], week1: WEEK1, exports: league(), published: {"franchise-2025.json": SNAPSHOT_2025}, ...scenario}));
     writeFileSync(paths.log, "");
-    const result = spawnSync(process.execPath, ["--import", join(root, "tests", "fixtures", "fake-mfl.mjs"), join(root, "jobs", "daily.mjs")], {
+    const result = spawnSync(process.execPath, ["--import", join(root, "tests", "fixtures", "fake-mfl.mjs"), join(repo, "jobs", "daily.mjs")], {
         encoding: "utf8",
         timeout: 60000,
         // nothing from the real environment: no login, no live league
@@ -425,6 +425,31 @@ test("v1's lib is refused: it lacks what the job needs", () => {
     assert.equal(result.status, 1);
     assert.match(result.stderr, /from v2 on/);
     assert.equal(result.requests.length, 0);
+});
+
+// a copy of what the job runs from, with settings/48571/ holding `files` ({"2027.json": {...}})
+function repoWith(files) {
+    const repo = mkdtempSync(join(tmpdir(), "fuad-repo-"));
+    dirs.push(repo);
+    for (const part of ["site", "jobs", "settings", "package.json"]) {
+        cpSync(join(root, part), join(repo, part), {recursive: true});
+    }
+    symlinkSync(join(root, "node_modules"), join(repo, "node_modules"));
+    for (const [name, values] of Object.entries(files)) {
+        writeFileSync(join(repo, "settings", "48571", name), JSON.stringify(values));
+    }
+    return repo;
+}
+
+test("before MFL renews, the run takes its season's settings file, not next season's", () => {
+    const fuad = JSON.parse(readFileSync(join(root, "settings", "48571", "2026.json"), "utf8"));
+    const early = run({scenario: {exports: league()}, env: LOGIN, repo: repoWith({"2027.json": {...fuad, salaryCap: 1}})});
+    assert.equal(early.status, 0, early.stdout);
+    assert.ok(!early.entries.some((entry) => /Over the cap/.test(entry)), early.entries.join("\n"));
+    // the copy's files are the ones read: the same cap in the season's own file is over
+    const own = run({scenario: {exports: league()}, env: LOGIN, repo: repoWith({"2026.json": {...fuad, salaryCap: 1}})});
+    assert.equal(own.status, 1);
+    assert.match(own.entries[0], /^Over the cap/);
 });
 
 test("a real run takes its version from the season's settings file, whatever RULES_VERSION says", () => {
