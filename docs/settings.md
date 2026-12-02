@@ -15,8 +15,12 @@ takes that season's file the same way and runs the version it names, so next sea
 written before MFL renews the league. A test holds
 FUAD's to their values, so a change to the defaults can't quietly change its rules.
 
-The values below are FUAD's (`settings/48571/2026.json`): v2's defaults, with the wordmark, backup
-starters and renumbered franchises its own.
+A page and the daily job each go by one season's file throughout. What a page shows ahead of next
+season (next year's draft order and rookie scale, next season's franchise salaries) is by this
+season's rules until next season's site exists, whose pages go by its own file.
+
+The values below are FUAD's (`settings/48571/2026.json`): v2's defaults, with the wordmark, data
+address, backup starters and renumbered franchises its own.
 
 ## Test leagues
 
@@ -33,7 +37,7 @@ the versions at its top, changes any setting:
 - Everyone in a test league sees a "Test league" line. Its commissioner also sees what's in force and
   any value that was ignored, for a name that isn't a setting or a value the rules can't use.
 - A listed league ignores the line.
-- Published franchise salaries show only with `extends`, as they're that league's. Otherwise they're
+- Published franchise salaries show only with `extends`, from that league's `data`. Otherwise they're
   missing, as they're from no team in this league.
 - What v2 keeps in the browser is kept per league and per settings, so a changed value starts afresh.
 - The daily job can't read a header. It stops for a league with no settings file. A dry run (the
@@ -43,7 +47,8 @@ the versions at its top, changes any setting:
 ## Forking
 
 To run the site from your own repository, change the header's `BASE` to your Pages address, add your
-league's folder to `settings/` beside FUAD's, and set the job's repository variables. Keep FUAD's
+league's folder to `settings/` beside FUAD's with `data` set to your Pages address's `data/`, and set
+the job's repository variables. Keep FUAD's
 folder: the tests run as FUAD (48571, `npm test`) against pages saved from its league, and fail without
 it. A listed league's file is checked as a test league's line is, so a misspelt key or a value out of
 range fails `tests/settings.test.mjs` rather than taking the default. You can still test on someone
@@ -54,6 +59,7 @@ else's copy: paste their `BASE` and a settings line into a test league's header.
 | Setting | Value | Meaning |
 |---|---|---|
 | `wordmark` | "FUAD" | The league's short name, at the top of every page; the default is "MFL". |
+| `data` | "https://bborchardt.github.io/fuadmflsite/data/" | Where the league's daily job publishes its franchise snapshots and team icons: an https address ending in `/`. The default, `""`, is none: Rosters and Load results then show franchise salaries projected from the rosters as they stand, and lists show no team icons. |
 | `timeZone` | "CT" | MFL's Time Zone setting for the league: `"ET"`, `"CT"`, `"MT"`, `"PT"`, `"AKT"`, `"HT"` or `"GMT"`. Times show in it, labelled with it. |
 
 ## Money and roster
@@ -133,7 +139,9 @@ How many bid groups a team can have is MFL's ("Maximum Number of Conditional Bli
 
 Not in the file either:
 
-- The GitHub Pages address is where the site is published, from the repository's name.
+- The GitHub Pages address is where the site is published, from the repository's name. The daily
+  job publishes to its own repository's Pages, under `data/`: the address the settings file's `data`
+  names.
 - MFL's header message loads the site: its `BASE` is that Pages address and its `default` the
   version every page runs.
 - The daily job's league is the repository variables `MFL_LEAGUE_ID` (the number in the league's

@@ -26,6 +26,7 @@ const REPO = new URL("..", import.meta.url);
 // FUAD's rules are held here, so a change to the defaults can't quietly change them
 const FUAD = {
     wordmark: "FUAD",
+    data: "https://bborchardt.github.io/fuadmflsite/data/",
     timeZone: "CT",
     salaryCap: 300,
     roster: {min: 23, max: 30, overAfterTradeHours: 12},
@@ -176,6 +177,21 @@ test("an unlisted league gets the defaults: a generic wordmark, no one's history
     assert.equal(values.wordmark, "MFL");
     assert.deepEqual(values.renumberedFranchises, []);
     assert.deepEqual([status.listed, status.test, status.base, status.snapshots], [false, true, null, false]);
+});
+
+test("a league's snapshots are where its own settings say, and a listed league without `data` has none", () => {
+    const other = {defaults: file.defaults, leagues: {...file.leagues, 7: {wordmark: "XYZ"}, 8: {data: "https://someone.github.io/xyz-chores/data/"}}};
+    assert.deepEqual([resolveSettings(other, "7").settings.data, resolveSettings(other, "7").league.snapshots], ["", false]);
+    assert.deepEqual([resolveSettings(other, "8").settings.data, resolveSettings(other, "8").league.snapshots], ["https://someone.github.io/xyz-chores/data/", true]);
+    // a test league reads the snapshots of the league it extends, or none
+    assert.equal(resolveSettings(other, "1", {extends: "8"}).settings.data, "https://someone.github.io/xyz-chores/data/");
+    assert.equal(resolveSettings(other, "1", {extends: "7"}).league.snapshots, false);
+    for (const bad of ["http://x.github.io/data/", "https://x.github.io/data", "data/", "https://x.github.io/data/?a=1", 5]) {
+        const result = resolveSettings(file, "1", {data: bad});
+        assert.match(result.league.problems.join(), /data must be "" or an https address ending in \//, String(bad));
+        assert.equal(result.settings.data, "");
+    }
+    assert.deepEqual(resolveSettings(file, "1", {data: "https://x.github.io/"}).league.problems, []);
 });
 
 test("a test league's header line goes over a listed league's values, nested values merging", () => {

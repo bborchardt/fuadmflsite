@@ -10,9 +10,10 @@ let stills = null;
 
 const web = (value) => (typeof value === "string" && /^https?:\/\//i.test(value.trim()) ? value.trim() : "");
 
-// once per page, before anything draws: `dataBase` is where the job's files are published
+// once per page, before anything draws: `dataBase` is where the job's files are published, null for
+// a league with none, whose lists show no icons
 export function useTeamPictures({dataBase, database = window.franchiseDatabase, doc = document}) {
-    stills = new URL("icons/", dataBase).href;
+    stills = dataBase ? new URL("icons/", dataBase).href : null;
     pictures = new Map(Object.values(database || {}).filter((team) => team && team.id && team.id !== "0000")
         .map((team) => [team.id, {icon: web(team.icon), logo: web(team.logo)}]));
     doc.addEventListener("error", (event) => {

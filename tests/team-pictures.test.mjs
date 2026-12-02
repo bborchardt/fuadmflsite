@@ -74,3 +74,12 @@ test("a board post's badge is the poster's still, MFL's upload kept for if it wo
     assert.equal(avatar.getAttribute("src"), `${DATA}icons/0001.webp`);
     assert.match(avatar.getAttribute("data-fuad-upload"), /48571_franchise_icon0001\.png$/);
 });
+
+test("a league with no published data shows no stills in lists, and its team's page still has the uploads", () => {
+    const {document} = parseHTML("<html><body></body></html>");
+    useTeamPictures({dataBase: null, database, doc: document});
+    assert.equal(iconMarkup("0001"), "");
+    assert.equal(stillOf("0001"), "");
+    assert.match(teamPicturesMarkup("0001").icon, /icon0001\.png/);
+    useTeamPictures({dataBase: DATA, database, doc: document});
+});

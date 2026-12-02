@@ -71,6 +71,9 @@ function merged(base, over, path = "") {
 
 // why `value` can't be `path`'s, a setting `model` holds an example of; null if it can
 function fault(path, value, model) {
+    if (path === "data") {
+        return value === "" || (typeof value === "string" && /^https:\/\/[^/?#]+\/([^?#]*\/)?$/.test(value)) ? null : "must be \"\" or an https address ending in /";
+    }
     if (LISTS[path]) {
         return Array.isArray(value) && value.every(LISTS[path]) ? null : "isn't a list of the right values";
     }
@@ -137,14 +140,14 @@ function fingerprint(text) {
     return hash.toString(36);
 }
 
-// {settings, league}: `league` says how they were arrived at. `league.snapshots` is whether the
-// published franchise salaries are this league's: they're from the daily job's league, which an
-// unrelated test league isn't.
+// {settings, league}: `league` says how they were arrived at. `league.snapshots` is whether there are
+// published franchise salaries to read (`data`, where the league's daily job publishes): a test league
+// has them only from the listed league it extends.
 export function resolveSettings({defaults, leagues}, id, header) {
     const listed = id !== undefined && id !== null && has(leagues, String(id));
     if (listed) {
         const settings = merged(defaults, leagues[id]);
-        return {settings, league: {id: String(id), listed, test: false, base: null, changes: [], problems: [], snapshots: true, keyId: String(id)}};
+        return {settings, league: {id: String(id), listed, test: false, base: null, changes: [], problems: [], snapshots: Boolean(settings.data), keyId: String(id)}};
     }
     const problems = [];
     let own = {};
@@ -187,7 +190,7 @@ export function resolveSettings({defaults, leagues}, id, header) {
             baseName: base ? under.wordmark : null,
             changes,
             problems: [...problems, ...faults],
-            snapshots: Boolean(base),
+            snapshots: Boolean(settings.data),
             keyId: `${id}-${fingerprint(JSON.stringify(settings))}`
         }
     };
