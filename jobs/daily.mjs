@@ -56,7 +56,7 @@ import * as mflCheck from "./mfl-check.mjs";
 import * as franchiseSnapshot from "./franchise-snapshot.mjs";
 import * as teamIcons from "./team-icons.mjs";
 import {saveExports} from "./saved-pages.mjs";
-import {seasonRules} from "./season-rules.mjs";
+import {checkSeasonFile, jobVersion, seasonRules} from "./season-rules.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -80,14 +80,7 @@ if (dryRun && !/^https:\/\/([a-z0-9-]+\.)*myfantasyleague\.com\/?$/i.test(proces
 // the version the league's season names; a dry run may name another, and runs a league with no
 // settings files on v2
 const named = seasonRules(root, leagueId, process.env.SEASON);
-const given = dryRun && process.env.RULES_VERSION;
-const version = given || (named ? named.rules : "v2");
-// v1's lib lacks the settings, payouts and offseason lengths the job needs; v2's holds its rules
-if (!/^v\d+$/.test(version) || version === "v1") {
-    throw new Error(given
-        ? `RULES_VERSION must name a version from v2 on, as v2, not "${version}"`
-        : `settings/${leagueId}/${named.season}.json names "${version}" as its rules, and the job needs a version from v2 on`);
-}
+const version = jobVersion({named, given: dryRun && process.env.RULES_VERSION, leagueId});
 const lib = await loadLib(root, version);
 const {exportUrl} = lib.mfl;
 const {ROSTER_MAX} = lib.rules;
@@ -192,6 +185,7 @@ try {
             + "Set it to apply or log, or remove it, in the repository's variables (Settings › Secrets and variables › Actions).");
     }
     const season = await leagueSeason();
+    checkSeasonFile(root, leagueId, named, season);
     if (dryRun) {
         const given = process.env.MFL_SETTINGS ? `, with the settings ${process.env.MFL_SETTINGS}` : "";
         run.dryRunNotes.push(`League ${leagueId}, the ${season} season, ${version}'s rules, as of ${now.toISOString()}${given}. Nothing was written to MFL, committed or published, and writes to MFL weren't tested.`);
