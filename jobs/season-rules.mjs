@@ -28,7 +28,7 @@ export function seasonRules(root, leagueId, season) {
 // seasonRules), else v2 for a league with none. v1's lib lacks the settings, payouts and offseason
 // lengths the job needs; v2's holds its rules.
 export function jobVersion({named, given, beta = null, leagueId}) {
-    const version = given || (named ? beta || named.rules : "v2");
+    const version = given || beta || (named ? named.rules : "v2");
     const file = named && `settings/${leagueId}/${named.season}.json`;
     if (!/^v\d+$/.test(version) || version === "v1") {
         const variable = given ? "RULES_VERSION" : beta ? "JOB_BETA" : null;

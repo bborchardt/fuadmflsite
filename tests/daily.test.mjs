@@ -114,7 +114,7 @@ const imports = (result) => result.requests.filter((request) => request.method =
 test("an ordinary day without the login: penalties only logged, nothing posted, the run passes", () => {
     const result = run();
     assert.equal(result.status, 0, result.stderr);
-    assert.match(result.stdout, /Working on the 2026 league site\./);
+    assert.match(result.stdout, /Working on the 2026 league site, with v2's rules\./);
     assert.deepEqual(result.entries, [
         "DROP_PENALTIES isn't \"apply\": would charge $1 to Alpha for Joe Mixon (1yrs@1, 10/23), then clear the player's contract.",
         "DROP_PENALTIES isn't \"apply\": would charge $8 to Beta for Ollie Gordon (2yrs@10, 10/23), then clear the player's contract."
@@ -342,7 +342,7 @@ test("a session cookie MFL takes only escaped is escaped", () => {
 
 test("before the league renews, the job works on last season's site", () => {
     const result = run({scenario: {seasons: [2025]}, now: "2026-03-01T12:00:00Z"});
-    assert.match(result.stdout, /Working on the 2025 league site\./);
+    assert.match(result.stdout, /Working on the 2025 league site, with v2's rules\./);
 });
 
 test("after the trade deadline the snapshot is taken, and the site is to be published", () => {
@@ -463,10 +463,20 @@ test("a season whose file names v1 runs on JOB_BETA, from its copy in that versi
     // next season's file, written before MFL renews, with no copy: the season MFL is on decides
     const ahead = run({scenario: {exports: league()}, env: {...LOGIN, JOB_BETA: " v2 "}, repo: repoWith({"2026.json": {rules: "v1"}, "2026.v2.json": fuad, "2027.json": {rules: "v1"}})});
     assert.equal(ahead.status, 0, ahead.stderr);
+    assert.match(beta.stdout, /with v2's rules \(JOB_BETA\)\./);
+    // next season's file naming v1, written before MFL renews, needs no beta for this season's run
+    const early = run({scenario: {exports: league()}, env: LOGIN, repo: repoWith({"2027.json": {rules: "v1"}, "2027.v2.json": fuad})});
+    assert.equal(early.status, 0, early.stderr);
+    // without it, the season MFL is on stops the run, having written nothing
     const none = run({scenario: {exports: league()}, env: LOGIN, repo});
     assert.notEqual(none.status, 0);
-    assert.match(none.stderr, /2026\.json names "v1".*set JOB_BETA/);
-    assert.deepEqual(none.requests, []);
+    assert.match(none.stdout + none.stderr + none.entries.join("\n"), /2026\.json names "v1".*set JOB_BETA/);
+    assert.deepEqual(imports(none), []);
+    // a beta that isn't a version stops it before any request
+    const missing = run({scenario: {exports: league()}, env: {...LOGIN, JOB_BETA: "v9"}});
+    assert.notEqual(missing.status, 0);
+    assert.match(missing.stderr, /JOB_BETA is v9, which isn't a version in site\//);
+    assert.deepEqual(missing.requests, []);
 });
 
 test("a real run takes its version from the season's settings file, whatever RULES_VERSION says", () => {

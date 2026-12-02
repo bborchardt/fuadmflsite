@@ -85,9 +85,13 @@ if (dryRun && !/^https:\/\/([a-z0-9-]+\.)*myfantasyleague\.com\/?$/i.test(proces
 // rules, too little to go by; its dry run runs v2, or the version given, and is refused before any
 // request a settings line that version can't use.
 const versionGiven = dryRun && process.env.RULES_VERSION;
-const beta = (process.env.JOB_BETA || "").trim() || null;
-if (beta && /^v\d+$/.test(beta) && !existsSync(join(root, "site", beta, "lib"))) {
-    throw new Error(`JOB_BETA is ${beta}, which isn't a version in site/`);
+// a dry run's version goes over the beta, which it then doesn't need
+const beta = versionGiven ? null : (process.env.JOB_BETA || "").trim() || null;
+jobVersion({named: null, given: versionGiven, beta});
+for (const [name, value] of [["RULES_VERSION", versionGiven], ["JOB_BETA", beta]]) {
+    if (value && !existsSync(join(root, "site", value, "lib"))) {
+        throw new Error(`${name} is ${value}, which isn't a version in site/`);
+    }
 }
 const newest = seasonRules(root, leagueId, process.env.SEASON);
 if (!newest && !dryRun) {
@@ -96,9 +100,10 @@ if (!newest && !dryRun) {
 if (newest && dryRun && process.env.MFL_SETTINGS) {
     throw new Error(`League ${leagueId} is listed in settings/${leagueId}/, which ignores settings given for a run`);
 }
-// lib/mfl.js reads no settings, so the version the newest file names, or the beta, asks MFL for the
-// season; whether that season's file has a copy for the beta is checked once it's known
-const mflVersion = jobVersion({named: newest && {...newest, copies: beta ? [beta] : []}, given: versionGiven, beta, leagueId});
+// lib/mfl.js reads no settings, so any version from v2 on asks MFL for the season, whose file then
+// decides: the version given, the beta, or one the newest file names or has a copy for
+const mflVersion = versionGiven || beta || [newest && newest.rules, ...(newest ? newest.copies : [])]
+    .find((each) => /^v\d+$/.test(each) && each !== "v1") || "v2";
 let version = newest ? null : mflVersion;
 let lib = await loadLib(root, mflVersion, newest ? ["mfl.js"] : undefined);
 const {exportUrl} = lib.mfl;
@@ -207,7 +212,7 @@ try {
         const given = process.env.MFL_SETTINGS ? `, with the settings ${process.env.MFL_SETTINGS}` : "";
         run.dryRunNotes.push(`League ${leagueId}, the ${season} season, ${version}'s rules, as of ${now.toISOString()}${given}. Nothing was written to MFL, committed or published, and writes to MFL weren't tested.`);
     }
-    log(`Working on the ${season} league site.`);
+    log(`Working on the ${season} league site, with ${version}'s rules${beta ? " (JOB_BETA)" : ""}.`);
     // snapshots only need public data, so a failed login doesn't stop them
     const loginProblem = await session.login(season, process.env.MFL_USERNAME, process.env.MFL_PASSWORD);
     if (loginProblem) {
