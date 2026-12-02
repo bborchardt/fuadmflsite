@@ -27,14 +27,14 @@ A page and the daily job each go by one season's file throughout. What a page sh
 season (next year's draft order and rookie scale, next season's franchise salaries) is by this
 season's rules until next season's site exists, whose pages go by its own file.
 
-The values below are FUAD's (`settings/48571/2026.json`): v2's defaults, with the wordmark, data
+The values below are FUAD's (`settings/48571/2026.v2.json`, v2's copy of 2026's file, which names v1): v2's defaults, with the wordmark, data
 address, backup starters and renumbered franchises its own.
 
 ## Test leagues
 
 A league that isn't listed is a test league. It runs without a change to the code: its commissioner
-pastes the site's header, which runs v2 there, or with `extends` the version that league's season
-names, and it has the defaults, with the wordmark "MFL". One line in its header, after the script
+pastes the site's header, which runs the newest version that reads settings there, and it has the
+defaults, with the wordmark "MFL". One line in its header, after the script
 that sets the beta at its top and before the `start.js` tag, changes any setting:
 
 ```html
@@ -54,13 +54,15 @@ that sets the beta at its top and before the `start.js` tag, changes any setting
 
 ## Forking
 
-To run the site from your own repository, change the header's `BASE` to your Pages address, add your
+To run the site from your own repository, change the header's `start.js` address and `BASE` in
+`site/start.js` to your Pages address, add your
 league's folder to `settings/` beside FUAD's with `data` set to your Pages address's `data/`, and set
 the job's repository variables. Keep FUAD's
 folder: the tests run as FUAD (48571, `npm test`) against pages saved from its league, and fail without
 it. A listed league's file is checked as a test league's line is, so a misspelt key or a value out of
 range fails `tests/settings.test.mjs` rather than taking the default. You can still test on someone
-else's copy: paste their `BASE` and a settings line into a test league's header.
+else's copy: paste their header, with its `start.js` address, and a settings line into a test
+league's header.
 
 ## The league
 

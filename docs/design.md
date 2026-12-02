@@ -564,9 +564,10 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   member action. Viewing as a team the offer leaves out (the commissioner as 0000) keeps the choice
   without loading the beta, so switching back needs no new opt-in.
 - The header hides the page behind "Loading…" whenever a version other than v1 may run (v1 draws
-  only its own tabs): before `start.js` arrives it can't know, so it's up unless that browser last
-  saw the season run v1, which `start.js` saves. A season that moves off v1 can show MFL's page
-  briefly on a browser's first page after, before `start.js` covers it. It lasts at most 30 seconds, so MFL's page doesn't show before the version draws;
+  only its own tabs). Before `start.js` arrives it can't know, so it's up unless that browser last
+  saw the season run v1, which `start.js` saves; a season that moves off v1 can show MFL's page
+  briefly on a browser's first page after, before `start.js` covers it. The cover lasts at most 30
+  seconds, so MFL's page doesn't show before the version draws;
   whichever version runs shows it again, v2 once its frame and any view it draws over MFL's page have
   first drawn.
 - Whether the league has moved to a beta before it's promoted is in the devices form's Ran (Devices):

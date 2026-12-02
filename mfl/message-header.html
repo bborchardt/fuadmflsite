@@ -55,3 +55,16 @@
     }
 </script>
 <script src="https://bborchardt.github.io/fuadmflsite/start.js"></script>
+<script>
+    // start.js didn't load or run (Pages down, a syntax error): MFL's own pages, with a note where the
+    // league's tools would be, rather than the cover for 30 seconds
+    if (!window.fuadLoad) {
+        document.documentElement.classList.remove("fuad-cloak");
+        document.addEventListener("DOMContentLoaded", function () {
+            ["fuad-contracts", "commishdiv", "fuadlinksdiv"].forEach(function (id) {
+                var mount = document.getElementById(id);
+                if (mount && !mount.querySelector(".fuad-unavailable")) { mount.innerHTML = '<div class="fuad-unavailable">League tools are temporarily unavailable. MFL&rsquo;s own pages still work.</div>'; }
+            });
+        });
+    }
+</script>

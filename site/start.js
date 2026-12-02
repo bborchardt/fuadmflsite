@@ -16,7 +16,8 @@ window.fuadBeta = (function (versions) {
 var fuadLoad = window.fuadLoad || (function () {
     // {league: {season: version}}: each listed league's seasons that have a file, with the version it names
     var SEASONS = {};
-    // the version a league with no file runs: the newest that reads settings
+    // the version a test league runs (no file of its own, `extends` or not): the newest that reads
+    // settings, filled in with SEASONS
     var UNLISTED = "v2";
     // what a browser older than the minimum gets instead (Safari before iOS 14.5, Chrome before 88): v1 is
     // FUAD's own code, with its rules written in, so no other league's; null for MFL's own pages
@@ -24,16 +25,13 @@ var fuadLoad = window.fuadLoad || (function () {
     var has = function (object, key) { return Object.prototype.hasOwnProperty.call(object, key); };
     var league = String(window.league_id);
     var season = (/^\/(\d{4})\//.exec(location.pathname) || [])[1] || (window.year ? String(window.year) : null);
-    // a test league's header line (docs/settings.md) runs the version of the league it extends
-    var line = window.fuadSettings;
-    var listed = has(SEASONS, league) ? league : line && has(SEASONS, String(line["extends"])) ? String(line["extends"]) : null;
     // the season's file, else the newest before it, else the first: as v2's lib/settings.js picks it
     var seasonVersion = function (seasons) {
         var names = Object.keys(seasons).sort();
         var before = season ? names.filter(function (name) { return Number(name) <= Number(season); }) : names;
         return seasons[before.length ? before[before.length - 1] : names[0]];
     };
-    var MAIN = listed ? seasonVersion(SEASONS[listed]) : UNLISTED;
+    var MAIN = has(SEASONS, league) ? seasonVersion(SEASONS[league]) : UNLISTED;
     var OLDER_HERE = has(OLDER, league) ? OLDER[league] : null;
     var BASE = "https://bborchardt.github.io/fuadmflsite/";
     var root = document.documentElement;

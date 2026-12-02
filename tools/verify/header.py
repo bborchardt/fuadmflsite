@@ -45,6 +45,15 @@ CASES = {
     "member promoted": (LINEUP, {"known": "v1", "main": "v2", "offer": False}, {"ran": "v2", "requested": ["v2"], "cloaked": False}),
     "beta returning": (LINEUP, {"known": "v1", "beta": "v2"}, {"ran": "v2", "requested": ["v2"], "beta": "v2", "cloaked": False}),
     "v2 main returning": (LINEUP, {"known": "v2", "main": "v2", "offer": False}, {"ran": "v2", "requested": ["v2"], "cloaked": False}),
+    # start.js not there, or not running: MFL's pages with the note, not the cover for 30 seconds
+    "start 404": (HOME, {"start": "404"}, {"ran": None, "requested": [], "cloaked": False, "note": True}),
+    "start broken": (HOME, {"start": "syntax"}, {"ran": None, "requested": [], "cloaked": False, "note": True}),
+    "twice start 404": (HOME, {"twice": True, "start": "404"}, {"ran": None, "requested": [], "cloaked": False, "note": True}),
+    # a league with no settings file runs the newest version that reads settings; a season with no file
+    # the newest before it, or the first
+    "unlisted": (LINEUP, {"seasons": {}, "offer": False}, {"ran": "v2", "requested": ["v2"], "cloaked": False}),
+    "season before": (LINEUP, {"seasons": {"2024": "v1", "2025": "v2"}, "offer": False}, {"ran": "v2", "requested": ["v2"]}),
+    "season first": (LINEUP, {"seasons": {"2027": "v2", "2028": "v1"}, "offer": False}, {"ran": "v2", "requested": ["v2"]}),
     "beta direct": (LINEUP, {"beta": "v2"}, {"ran": "v2", "requested": ["v2"], "beta": "v2", "cloaked": False, "bar": "hidden"}),
     # the cover in the member's look, from the page's skin; any other skin (MFL's, here) Night Game's
     "beta look": (LINEUP, {"beta": "v2", "skin": "OceanBlue"},
@@ -130,10 +139,12 @@ DEVICES = re.search(r'var DEVICES = "([^"]+)"', START).group(1)
 FIELDS = {entry: name for name, entry in re.findall(r'(\w+): "(entry\.[^"]+)"', re.search(r"var FIELDS = \{(.*?)\};", START).group(1))}
 
 
-def start_script(main="v1", older="v1"):
+def start_script(main="v1", older="v1", seasons=None):
     """site/start.js with the season the saved pages are of naming `main` for their league and FUAD's
-    (where a case lists the page), and `older` (None: MFL's own pages) for a browser below the minimum"""
-    seasons = {LEAGUE: {"2026": main}, "48571": {"2026": main}}
+    (where a case lists the page), or `seasons` for their league ({}: none, a test league), and `older`
+    (None: MFL's own pages) for a browser below the minimum"""
+    own = {"2026": main} if seasons is None else seasons
+    seasons = {**({LEAGUE: own} if own else {}), "48571": own or {"2026": main}}
     olders = {} if older is None else {LEAGUE: older, "48571": older}
     script, filled = re.subn(r"var SEASONS = \{.*?\};", lambda _: f"var SEASONS = {json.dumps(seasons)};", START, count=1)
     script, olded = re.subn(r"var OLDER = \{.*?\};", lambda _: f"var OLDER = {json.dumps(olders)};", script, count=1)
@@ -194,7 +205,7 @@ def run(browser, site, name):
     if given.get("team_skin"):
         context.add_init_script(f"localStorage.setItem('fuad.teamSkin.{LEAGUE}', '{given['team_skin']}');")
     swapped = header(given.get("offer", True), given.get("teams"))
-    start = start_script(given.get("main", "v1"), given.get("older", "v1"))
+    start = start_script(given.get("main", "v1"), given.get("older", "v1"), given.get("seasons"))
     team = given.get("team")
 
     class Captured:
@@ -220,7 +231,9 @@ def run(browser, site, name):
             devices.append({"unexpected form": request.url})
             return route.abort()
         if request.url == START_URL:
-            return route.fulfill(body=start, content_type="text/javascript")
+            if given.get("start") == "404":
+                return route.fulfill(status=404, body="")
+            return route.fulfill(body="var x = ;" if given.get("start") == "syntax" else start, content_type="text/javascript")
         match = re.search(r"/fuadmflsite/(v\d+)/fuad\.js$", request.url)
         if match:
             requested.append(match.group(1))
@@ -340,7 +353,7 @@ def run(browser, site, name):
     if got["covered"] != should:
         problems.append(f"covered {got['covered']}, wanted {should}")
     # the deliberate syntax error
-    if "syntax" in (given.get("fail", ("", ""))[1], given.get("fail2", ("", ""))[1]):
+    if "syntax" in (given.get("fail", ("", ""))[1], given.get("fail2", ("", ""))[1], given.get("start")):
         errors = [error for error in errors if "Unexpected" not in error]
     if errors:
         problems.append(f"page errors {errors}")
