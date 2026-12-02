@@ -1,6 +1,7 @@
-# A league's daily chores, called by its own workflow on a schedule (daily.yml here; a league's own
-# repository calls bborchardt/fuadmflsite/.github/workflows/chores.yml@master the same way). What
-# each chore does: docs/commissioner.md (The daily job).
+# A league's daily chores, called on a schedule by the league's own repository's daily.yml (FUAD's:
+# bborchardt/fuad-league), as bborchardt/fuadmflsite/.github/workflows/chores.yml@master, and by this
+# repository's daily.yml for dry runs of a branch's code. What each chore does: docs/commissioner.md
+# (The daily job).
 #
 # It runs this repository's code at the commit it's called at, and writes only to the calling
 # repository's league-data branch, and to MFL for a chore whose input is "apply". A page its MFL check
@@ -40,6 +41,10 @@ on:
         type: string
         default: ""
       backup_starters:
+        type: string
+        default: ""
+      pages_data:
+        description: "Where the league's data is published, when not on the calling repository's Pages"
         type: string
         default: ""
       dry_run:
@@ -193,6 +198,7 @@ jobs:
           BACKUP_STARTERS: ${{ inputs.backup_starters }}
           SAVE_PAGES: ${{ inputs.dry_run == true && inputs.save_pages == true && 'true' || 'false' }}
           SAVED_PAGES_DIR: ${{ runner.temp }}/saved-pages
+          PAGES_DATA_URL: ${{ inputs.pages_data }}
         run: node jobs/daily.mjs
 
       # MFL's pages the check saved, cleaned for the public repo: one it flagged, or with Save pages

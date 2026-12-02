@@ -54,6 +54,8 @@ jobs:
       payouts: ${{ vars.PAYOUTS }}
       rfa_salaries: ${{ vars.RFA_SALARIES }}
       backup_starters: ${{ vars.BACKUP_STARTERS }}
+      # FUAD's data is published from its own repository, not this one's Pages
+      pages_data: ${{ vars.PAGES_DATA_URL }}
       dry_run: true
       dry_run_league: ${{ inputs.league || '' }}
       dry_run_host: ${{ inputs.host || '' }}

@@ -110,8 +110,9 @@ gets it recorded twice.
   starts from a copy of fuad-league (its README), once its settings file is here (docs/settings.md:
   Forking): without one, its runs stop. A run that writes starts from the default branch.
 - **A branch's code:** this repository's "Dry run chores" workflow runs `chores.yml` from the branch
-  it's started from, as a dry run, with this repository's copies of the secrets and variables. Its
-  `league-data` is a copy from before the job moved, so a check that reads snapshots may differ.
+  it's started from, as a dry run, with this repository's copies of the secrets and variables
+  (`PAGES_DATA_URL` there: fuad-league's Pages address with `data/`). Its `league-data` is a copy
+  from before the job moved, so a check that reads snapshots may differ.
 - **Settings:** fuad-league's Settings › Secrets and variables › Actions.
 
   | Name | Kind | What it is |
@@ -226,7 +227,7 @@ week 12's kickoff.
   (MFL down, a login refused) shows in the same email and summary. The next morning's run tries
   again, or you can run it by hand.
 - **"The daily chores haven't run on schedule since …" in My alerts:** the schedule hasn't started a
-  run in 36 hours, which GitHub doesn't email about. On Actions › Daily chores:
+  run in 36 hours, which GitHub doesn't email about. On fuad-league's Actions › Daily chores:
   - a banner saying the workflow is disabled (GitHub turns off a public repository's schedule after
     60 days without activity): **Enable workflow**
   - runs marked as failing to start, or none at all since that day: the workflow file may be broken
