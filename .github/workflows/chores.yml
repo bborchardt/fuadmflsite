@@ -1,0 +1,202 @@
+# A league's daily chores, called by its own workflow on a schedule (daily.yml here; a league's own
+# repository calls bborchardt/fuadmflsite/.github/workflows/chores.yml@master the same way). What
+# each chore does: docs/commissioner.md (The daily job).
+#
+# It runs this repository's code at the commit it's called at, and writes only to the calling
+# repository's league-data branch, and to MFL for a chore whose input is "apply". A page its MFL check
+# flags goes on the run, cleaned as the capture bookmark cleans them (with "Save pages", every one).
+# The caller passes its league, chores and beta as inputs, from its repository variables, and its
+# secrets by name; it grants contents: write and actions: write, which this can't raise.
+#
+# A dry run writes nothing to MFL or league-data, so the commit step doesn't run. Its other inputs
+# apply only to a dry run: a run started by hand with any of them and no dry run stops before it starts.
+name: League chores
+
+on:
+  workflow_call:
+    inputs:
+      league:
+        description: "The league's id (MFL_LEAGUE_ID)"
+        type: string
+        required: true
+      host:
+        description: "The league's host, as https://www44.myfantasyleague.com (MFL_HOST)"
+        type: string
+        required: true
+      beta:
+        description: "A version to run in place of the one the season's settings file names (JOB_BETA)"
+        type: string
+        default: ""
+      drop_penalties:
+        type: string
+        default: ""
+      contract_years:
+        type: string
+        default: ""
+      payouts:
+        type: string
+        default: ""
+      rfa_salaries:
+        type: string
+        default: ""
+      backup_starters:
+        type: string
+        default: ""
+      dry_run:
+        type: boolean
+        default: false
+      dry_run_league:
+        type: string
+        default: ""
+      dry_run_host:
+        type: string
+        default: ""
+      settings:
+        type: string
+        default: ""
+      version:
+        type: string
+        default: ""
+      season:
+        type: string
+        default: ""
+      now:
+        type: string
+        default: ""
+      save_pages:
+        type: boolean
+        default: false
+    secrets:
+      MFL_USERNAME:
+        required: false
+      MFL_PASSWORD:
+        required: false
+      MFL_USER_AGENT:
+        required: false
+    outputs:
+      publish:
+        description: "true when the run changed what the league's site publishes"
+        value: ${{ jobs.chores.outputs.publish }}
+
+jobs:
+  chores:
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.run.outputs.publish }}
+    steps:
+      # a real run would ignore them and work on the real league as scheduled
+      - name: Refuse a dry run's inputs on a real run
+        if: github.event_name == 'workflow_dispatch' && inputs.dry_run != true
+        env:
+          LEAGUE: ${{ inputs.dry_run_league }}
+          HOST: ${{ inputs.dry_run_host }}
+          SETTINGS: ${{ inputs.settings }}
+          VERSION: ${{ inputs.version }}
+          SEASON: ${{ inputs.season }}
+          NOW: ${{ inputs.now }}
+          SAVE_PAGES: ${{ inputs.save_pages == true && 'true' || '' }}
+        run: |
+          # each variable with the name the docs give its field; a field left with only spaces isn't given
+          given=""
+          for pair in LEAGUE:league HOST:host SETTINGS:settings VERSION:version SEASON:season NOW:time SAVE_PAGES:save_pages; do
+            variable="${pair%%:*}"
+            value="${!variable}"
+            value="${value//[[:space:]]/}"
+            if [ -n "$value" ]; then given="${given:+$given, }$(echo "${pair#*:}" | tr "_" " ")"; fi
+          done
+          if [ -n "$given" ]; then
+            echo "::error title=Not a dry run::Dry run is unticked, so these inputs would be ignored and the real league's chores run as scheduled: ${given}. Tick Dry run to use them, or clear them for a real run."
+            exit 1
+          fi
+
+      # the code at the commit this workflow was called at: a league's caller names master; this
+      # repository's own, the branch it's started from, which a dry run tests
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      # the team icons' stills are made with sharp
+      - run: npm ci --omit=dev
+
+      # the league's data, on the calling repository's league-data branch
+      - name: Check out league-data
+        env:
+          LEAGUE_REPOSITORY: ${{ github.repository }}
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # checkout's token is the calling repository's, sent to github.com
+          git remote add data "https://github.com/${LEAGUE_REPOSITORY}.git"
+          # exit code 2 means the branch doesn't exist; anything else nonzero is a real problem
+          status=0; git ls-remote --exit-code --heads data league-data > /dev/null || status=$?
+          if [ "$status" -eq 0 ]; then
+            git fetch --depth=1 data league-data
+            git worktree add -B league-data league-data FETCH_HEAD
+          elif [ "$status" -eq 2 ]; then
+            echo "No league-data branch yet; starting one"
+            git worktree add --orphan -b league-data league-data
+          else
+            echo "::error::Couldn't reach the repository to check for league-data (git exit $status)"
+            exit 1
+          fi
+
+      - name: Run chores
+        id: run
+        env:
+          DATA_DIR: league-data
+          MFL_USERNAME: ${{ secrets.MFL_USERNAME }}
+          MFL_PASSWORD: ${{ secrets.MFL_PASSWORD }}
+          MFL_LEAGUE_ID: ${{ inputs.dry_run == true && inputs.dry_run_league || inputs.league }}
+          MFL_HOST: ${{ inputs.dry_run == true && inputs.dry_run_host || inputs.host }}
+          MFL_USER_AGENT: ${{ secrets.MFL_USER_AGENT }}
+          RULES_VERSION: ${{ inputs.dry_run == true && inputs.version || '' }}
+          # the real league's beta: a dry run of another league runs the version its own file names
+          JOB_BETA: ${{ (inputs.dry_run != true || inputs.dry_run_league == '' || inputs.dry_run_league == inputs.league) && inputs.beta || '' }}
+          DRY_RUN: ${{ inputs.dry_run == true && 'true' || 'false' }}
+          MFL_SETTINGS: ${{ inputs.dry_run == true && inputs.settings || '' }}
+          DATA_LEAGUE_ID: ${{ inputs.league }}
+          SEASON: ${{ inputs.dry_run == true && inputs.season || '' }}
+          NOW: ${{ inputs.dry_run == true && inputs.now || '' }}
+          DROP_PENALTIES: ${{ inputs.drop_penalties }}
+          CONTRACT_YEARS: ${{ inputs.contract_years }}
+          PAYOUTS: ${{ inputs.payouts }}
+          RFA_SALARIES: ${{ inputs.rfa_salaries }}
+          BACKUP_STARTERS: ${{ inputs.backup_starters }}
+          SAVE_PAGES: ${{ inputs.dry_run == true && inputs.save_pages == true && 'true' || 'false' }}
+          SAVED_PAGES_DIR: ${{ runner.temp }}/saved-pages
+        run: node jobs/daily.mjs
+
+      # MFL's pages the check saved, cleaned for the public repo: one it flagged, or with Save pages
+      # every one, and the test league's exports; downloadable from the run's page
+      - name: Put saved pages on the run
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mfl-pages
+          path: ${{ runner.temp }}/saved-pages
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Commit to league-data
+        if: always() && steps.run.outputs.changed == 'true'
+        working-directory: league-data
+        run: |
+          git add -A
+          git commit -m "Daily chores: $(date -u +%Y-%m-%d)"
+          git push data league-data
+
+      # the calling workflow's schedule, which GitHub turns off after 60 days without activity
+      - name: Keep this schedule alive
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CALLER: ${{ github.workflow_ref }}
+        run: |
+          # owner/repo/.github/workflows/<file>@<ref>
+          file="${CALLER%%@*}"; file="${file##*/}"
+          gh api --method PUT "repos/${{ github.repository }}/actions/workflows/${file}/enable"
