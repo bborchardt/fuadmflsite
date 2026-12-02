@@ -5,7 +5,7 @@
 import {API_BASE, asArray} from "../lib/mfl.js";
 import {armRetry, drawPanel, failedMarkup, pageChanged, placeholders, retryCutOff} from "./panel.js";
 import {NO_STATS, gameStates, readStats} from "./live-scoring.js";
-import {allPlayRecords, bestCard, playoffPicture, roundCard, scoreCards, standings, starterLimits, teamSeason, weekState} from "./league-model.js";
+import {allPlayRecords, anyStarter, bestCard, playoffPicture, roundCard, scoreCards, standings, starterLimits, teamSeason, weekReads, weekState} from "./league-model.js";
 import {cardsMarkup, scoresFrame, seasonMarkup} from "./league-view.js";
 import {figure, ordinal, dayText} from "./format.js";
 import {DEFAULT_END_WEEK, seasonWeeks} from "../lib/rules.js";
@@ -27,6 +27,11 @@ const TWO_COLUMNS = "(min-width: 57.01em)";
 
 const weekday = (seconds) => dayText(seconds).split(" ")[0];
 export const two = (week) => String(week).padStart(2, "0");
+// a week ahead's first kickoff, as its date ("Thu Dec 10")
+const firstKickoff = (nflSchedule) => {
+    const kickoffs = asArray(nflSchedule && nflSchedule.matchup).map((game) => Number(game.kickoff)).filter(Boolean);
+    return kickoffs.length ? dayText(Math.min(...kickoffs)) : "";
+};
 
 // `data`: what league.js loads for the section (exports, feeds, names, the season's facts); `showing()`
 // whether Scores is the view on screen
@@ -85,17 +90,23 @@ export function drawScores(mount, data) {
     // as one after another kept Scores on placeholders; the projections too, though a week whose
     // games are over doesn't use them
     const readWeek = async (week, {fresh = false} = {}) => {
-        const preview = before || week > currentWeek;
+        const reads = weekReads(week, {currentWeek, before});
         const [names, players, rules, limits, nflSchedule, lineup, stats, rosters, schedule, projected] = await allAtOnce([
             namesFor(), data.players(), data.rules(), data.league().then(starterLimits, () => null),
             exp("nflSchedule", {W: week}, {base: API_BASE, optional: true}),
-            preview ? null : lineupOf(week, fresh),
-            preview ? null : statsOf(week),
-            !preview && week === currentWeek ? exp("rosters", {}, {optional: true}) : null,
-            preview ? data.schedule() : null,
-            !preview && week === currentWeek ? data.projections(week).catch(() => null) : null
+            reads.lineup ? lineupOf(week, fresh) : null,
+            reads.stats ? statsOf(week) : null,
+            reads.rosters ? exp("rosters", {}, {optional: true}) : null,
+            reads.schedule ? data.schedule() : null,
+            reads.projections ? data.projections(week).catch(() => null) : null
         ]);
-        if (preview) {
+        // the next week is a preview too without starters, or without its NFL schedule's games, which
+        // would have every starter on a bye and the week final
+        const starting = reads.next ? anyStarter(lineup.scoring) : false;
+        if (starting === null) {
+            pageChanged("liveScoring export");
+        }
+        if (!reads.played && !(starting && firstKickoff(nflSchedule))) {
             const games = gameStates(nflSchedule, NO_STATS);
             const matchups = asArray((asArray(schedule && schedule.weeklySchedule).find((entry) => Number(entry.week) === week) || {}).matchup);
             const cards = matchups.map((matchup) => ({
@@ -104,18 +115,21 @@ export function drawScores(mount, data) {
                     id: team.id, score: 0, started: false, done: false, projected: null, chance: null, playing: 0, toPlay: 0, minutes: 0, starters: [], bench: []
                 }))
             })).sort((x, y) => Number(y.mine) - Number(x.mine));
-            const first = asArray(nflSchedule && nflSchedule.matchup).map((game) => Number(game.kickoff)).filter(Boolean);
-            return {cards, names, state: {text: first.length ? dayText(Math.min(...first)) : "", live: false}, games, preview: true};
+            return {cards, names, state: {text: firstKickoff(nflSchedule), live: false}, games, preview: true};
         }
-        const games = gameStates(nflSchedule, stats || NO_STATS);
-        const anyLeft = !stats || !stats.updated || asArray(nflSchedule && nflSchedule.matchup).some((game) => games.of(asArray(game.team)[0] && asArray(game.team)[0].id).state !== "over");
+        // the next week's games are all ahead of it: no stats yet, as the current week's before kickoff
+        const weekStats = reads.next ? NO_STATS : stats;
+        const games = gameStates(nflSchedule, weekStats || NO_STATS);
+        const anyLeft = !weekStats || !weekStats.updated || asArray(nflSchedule && nflSchedule.matchup).some((game) => games.of(asArray(game.team)[0] && asArray(game.team)[0].id).state !== "over");
         const projections = anyLeft ? projected : null;
         const ir = new Map(asArray(rosters && rosters.franchise).map((team) => [team.id, asArray(team.player).filter((player) => player.status === "INJURED_RESERVE").map((player) => player.id)]));
-        const cards = scoreCards({live: lineup.scoring, players, stats, games, rules, projections, week, viewer, irOf: (id) => ir.get(id) || [], order: limits && Object.keys(limits.limits).length ? Object.keys(limits.limits) : undefined});
+        const cards = scoreCards({live: lineup.scoring, players, stats: weekStats, games, rules, projections, week, viewer, irOf: (id) => ir.get(id) || [], order: limits && Object.keys(limits.limits).length ? Object.keys(limits.limits) : undefined});
         const round = await rankedRound(week, cards, names);
         // a ranked round's pairings only say who's in: no win chance or leader on them
         const shownCards = round ? cards.map((card) => ({...card, ranked: true})) : cards;
-        return {cards: shownCards, round, names, games, limits, state: weekState(cards, games, weekday), noFeed: !stats};
+        // the next week's state is its first kickoff's date, as its preview's, so it isn't taken for this week's
+        const shownState = reads.next ? {text: firstKickoff(nflSchedule), live: false} : weekState(cards, games, weekday);
+        return {cards: shownCards, round, names, games, limits, state: shownState, noFeed: !weekStats};
     };
 
     const loadWeek = (week, options) => {
@@ -177,8 +191,9 @@ export function drawScores(mount, data) {
         drawnAt = shown.readAt || Date.now();
         const best = state.best && canBest(shown);
         const open = state.open || new Set(shown.preview ? [] : shown.cards.flatMap((card, i) => (card.mine ? [i] : [])));
+        // backups only for a week up to the current one, the next having no deadline passed
         const cards = best ? shown.cards.map((card) => bestCard(card, shown.limits))
-            : pairsOf && !shown.preview ? shown.cards.map((card, i) => (open.has(i) ? {...card, teams: card.teams.map((team) => withBackups(team, state.week))} : card))
+            : pairsOf && !shown.preview && state.week <= currentWeek ? shown.cards.map((card, i) => (open.has(i) ? {...card, teams: card.teams.map((team) => withBackups(team, state.week))} : card))
                 : shown.cards;
         drawn = {shown, open};
         body.innerHTML = (shown.noFeed ? '<p class="fuad-muted fuad-empty">MFL’s live stats couldn’t be read, so points are MFL’s, with no game clocks, stats or win chances.</p>' : "")
@@ -397,17 +412,18 @@ export function drawScores(mount, data) {
             }
         });
     };
-    // shown again (ui/back.js): the season, or the current week once drawn; a past week is final, a
-    // later one a preview, and a week loading or failed has its own load or Retry
+    // shown again (ui/back.js): the season, or the current week once drawn, and the next one once a
+    // lineup's been saved since; a past week is final, a later one a preview, and a week loading or
+    // failed has its own load or Retry
     if (data.refreshes) {
         data.refreshes.push(() => {
             if (state.season) {
                 seasonRuns.forEach((run) => run());
-            } else if (state.week === currentWeek && drawnWeek()) {
+            } else if ((state.week === currentWeek || state.week === currentWeek + 1) && drawnWeek()) {
                 // cards drawn before a write on this device (a lineup saved) give way to placeholders
                 if (beforeWrite(drawnAt, 0)) {
                     showWeek(lastShown);
-                } else {
+                } else if (state.week === currentWeek) {
                     refreshWeek();
                 }
             }

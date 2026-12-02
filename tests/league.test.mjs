@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {NO_STATS, gameStates, readProjections, readRules, readStats, scoreStats, statLine} from "../site/v2/ui/live-scoring.js";
 import {
-    bestCard, bestLineup, gameText, starterLimits,
+    anyStarter, bestCard, bestLineup, gameText, starterLimits, weekReads,
     allPlayRecords, pairLines, recordText, playoffPicture, playoffPlaces, positionPoints, powerFacts, readPowerPage, scoreCards, standings, teamSeason,
     weekState, weeklyWinners, winnings, winningsLine
 } from "../site/v2/ui/league-model.js";
@@ -349,4 +349,31 @@ test("without a 3rd place game the places are the final's two", () => {
     const brackets = [fixture("playoff-bracket-2025-1.json").playoffBracket, fixture("playoff-bracket-2025-2.json").playoffBracket];
     assert.deepEqual(playoffPlaces(brackets), ["0004", "0001", "0005"]);
     assert.deepEqual(playoffPlaces(brackets.slice(0, 1), {thirdPlaceGame: false}), ["0004", "0001"]);
+});
+
+test("Scores reads a played week's lineups and stats, the next one's lineups and projections, a later one's pairings alone", () => {
+    const at = (week, before = false) => weekReads(week, {currentWeek: 12, before});
+    assert.deepEqual(at(11), {played: true, next: false, lineup: true, stats: true, rosters: false, projections: false, schedule: false});
+    assert.deepEqual(at(12), {played: true, next: false, lineup: true, stats: true, rosters: true, projections: true, schedule: false});
+    assert.deepEqual(at(13), {played: false, next: true, lineup: true, stats: false, rosters: true, projections: true, schedule: true});
+    assert.deepEqual(at(14), {played: false, next: false, lineup: false, stats: false, rosters: false, projections: false, schedule: true});
+    // before the season, week 1 is a preview: nothing read but the pairings
+    assert.deepEqual(weekReads(1, {currentWeek: 1, before: true}), {played: false, next: false, lineup: false, stats: false, rosters: false, projections: false, schedule: true});
+});
+
+test("a liveScoring export with every player benched, as MFL's for two weeks ahead, starts no one; one whose players are marked neither way is not recognised", () => {
+    const live = fixture("live-scoring-w6.json").liveScoring;
+    assert.equal(anyStarter(live), true);
+    const benched = JSON.parse(JSON.stringify(live));
+    for (const matchup of benched.matchup) {
+        for (const team of matchup.franchise) {
+            team.players.player.forEach((player) => { player.status = "nonstarter"; });
+        }
+    }
+    assert.equal(anyStarter(benched), false);
+    assert.equal(anyStarter({week: "14"}), false);
+    // players marked neither way aren't recognised, not "no starters"
+    const unmarked = JSON.parse(JSON.stringify(live));
+    unmarked.matchup.forEach((matchup) => matchup.franchise.forEach((team) => team.players.player.forEach((player) => { delete player.status; })));
+    assert.equal(anyStarter(unmarked), null);
 });
