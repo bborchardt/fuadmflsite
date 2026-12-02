@@ -4,15 +4,24 @@
 import {pageContext, start} from "./ui/app.js";
 import {pageOf} from "./ui/nav.js";
 import {OWN_RELOAD, OWN_RELOAD_FOR, markWrite, storage} from "./ui/store.js";
-import {LEAVE_BETA, PAGES_BASE, betaOffer, decide, leaveBetaHref, offeredVersion, withParam} from "./loader.js";
+import {LEAVE_BETA, betaOffer, decide, leaveBetaHref, offeredVersion, withParam} from "./loader.js";
 import {applyLook, commishLook, keepResponsive, keepTeamSkin, lookOf, markCommish} from "./ui/looks.js";
 import {LAUNCH, launchedApp, linkWebApp, watchBack} from "./ui/web-app.js";
 import settings from "./lib/settings.js";
 
 const PREVIEW_KEY = "fuad.preview";
 const BETA_KEY = "fuad.beta";
-// snapshots are league data, not code: always read the published ones, even in a local preview
-const DATA_BASE = new URL("data/", PAGES_BASE);
+// where the league's daily job publishes its snapshots and icons (its settings' `data`): league data,
+// not code, so read from there even in a local preview; null for a league with none, or one that
+// isn't an address, which costs the snapshots and icons rather than the page
+const DATA_BASE = (() => {
+    try {
+        return settings.data ? new URL(settings.data) : null;
+    } catch (error) {
+        console.error("[fuad] the league's data address isn't one:", settings.data);
+        return null;
+    }
+})();
 
 const here = new URL("./", import.meta.url).href;
 const versionHere = (here.match(/\/(v\d+)\/$/) || [])[1] || "v1";

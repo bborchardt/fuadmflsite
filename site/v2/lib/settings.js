@@ -57,6 +57,17 @@ const isObject = (value) => Boolean(value) && typeof value === "object" && !Arra
 const isAmount = (value) => typeof value === "number" && Number.isFinite(value) && value >= 0;
 const has = (object, name) => Object.prototype.hasOwnProperty.call(object, name);
 
+// a listed league's `data`: fuad.js builds a URL from it as the bundle loads, so one the parser
+// refuses would stop every page (tests/settings.test.mjs holds each file to it)
+export function isDataAddress(value) {
+    try {
+        const url = new URL(value);
+        return url.protocol === "https:" && url.href === value && value.endsWith("/") && !url.search && !url.hash;
+    } catch (error) {
+        return false;
+    }
+}
+
 function merged(base, over, path = "") {
     const result = {...base};
     Object.keys(over).forEach((name) => {
@@ -137,14 +148,14 @@ function fingerprint(text) {
     return hash.toString(36);
 }
 
-// {settings, league}: `league` says how they were arrived at. `league.snapshots` is whether the
-// published franchise salaries are this league's: they're from the daily job's league, which an
-// unrelated test league isn't.
+// {settings, league}: `league` says how they were arrived at. `league.snapshots` is whether there are
+// published franchise salaries to read (`data`, where the league's daily job publishes): a test league
+// has them only from the listed league it extends.
 export function resolveSettings({defaults, leagues}, id, header) {
     const listed = id !== undefined && id !== null && has(leagues, String(id));
     if (listed) {
         const settings = merged(defaults, leagues[id]);
-        return {settings, league: {id: String(id), listed, test: false, base: null, changes: [], problems: [], snapshots: true, keyId: String(id)}};
+        return {settings, league: {id: String(id), listed, test: false, base: null, changes: [], problems: [], snapshots: Boolean(settings.data), keyId: String(id)}};
     }
     const problems = [];
     let own = {};
@@ -156,6 +167,11 @@ export function resolveSettings({defaults, leagues}, id, header) {
         }
     }
     const {extends: parent, ...rest} = own;
+    // snapshots hold a listed league's franchises, so a test league reads only those it extends
+    if (has(rest, "data")) {
+        delete rest.data;
+        problems.push("data comes from the listed league a test league extends");
+    }
     let base = null;
     if (parent !== undefined) {
         if (has(leagues, String(parent))) {
@@ -187,7 +203,7 @@ export function resolveSettings({defaults, leagues}, id, header) {
             baseName: base ? under.wordmark : null,
             changes,
             problems: [...problems, ...faults],
-            snapshots: Boolean(base),
+            snapshots: Boolean(settings.data),
             keyId: `${id}-${fingerprint(JSON.stringify(settings))}`
         }
     };

@@ -8,7 +8,7 @@ import {execFileSync} from "node:child_process";
 import {mkdtempSync, readFileSync, readdirSync, rmSync, statSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import settings, {league, leagueIdIn, resolveSettings, seasonEntries, seasonIn} from "../site/v2/lib/settings.js";
+import settings, {isDataAddress, league, leagueIdIn, resolveSettings, seasonEntries, seasonIn} from "../site/v2/lib/settings.js";
 import data from "../site/v2/lib/settings-data.js";
 import {jobVersion, seasonRules} from "../jobs/season-rules.mjs";
 import {testLeagueNote} from "../site/v2/ui/test-league.js";
@@ -26,6 +26,7 @@ const REPO = new URL("..", import.meta.url);
 // FUAD's rules are held here, so a change to the defaults can't quietly change them
 const FUAD = {
     wordmark: "FUAD",
+    data: "https://bborchardt.github.io/fuadmflsite/data/",
     timeZone: "CT",
     salaryCap: 300,
     roster: {min: 23, max: 30, overAfterTradeHours: 12},
@@ -48,11 +49,15 @@ const FUAD = {
 // range fails here rather than quietly taking the default the job would then write by
 test("each settings file naming v2 is all settings, each a value it can take", () => {
     for (const [id, seasons] of Object.entries(data.leagues)) {
-        for (const [season, entry] of Object.entries(seasons)) {
+        for (const [season, {data: address, ...entry}] of Object.entries(seasons)) {
+            // `data` is a listed league's alone; the rest is checked as a test league's line is
+            if (address !== undefined) {
+                assert.ok(isDataAddress(address), `settings/${id}/${season}.json: data "${address}" isn't an https address ending in /`);
+            }
             const asLine = resolveSettings(file, "unlisted", entry);
             assert.deepEqual(asLine.league.problems, [], `settings/${id}/${season}.json`);
             const listed = {defaults: data.defaults, leagues: seasonEntries(data.leagues, season)};
-            assert.deepEqual(asLine.settings, resolveSettings(listed, id).settings, `settings/${id}/${season}.json`);
+            assert.deepEqual({...asLine.settings, data: resolveSettings(listed, id).settings.data}, resolveSettings(listed, id).settings, `settings/${id}/${season}.json`);
         }
     }
     // what it catches
@@ -72,6 +77,9 @@ test("settings/ holds only <league>/<season>.json files, each naming a version w
             assert.match(name, /^\d{4}\.json$/, `settings/${id}/${name}: a file per season`);
             const {rules} = JSON.parse(readFileSync(new URL(`${id}/${name}`, folder), "utf8"));
             assert.ok(versions.includes(rules), `settings/${id}/${name}: rules "${rules}" isn't a version with settings (${versions.join(", ")})`);
+            // its daily job publishes there, and Home's alert finds the job's runs from it
+            const listed = {defaults: data.defaults, leagues: seasonEntries(data.leagues, name.slice(0, 4))};
+            assert.ok(resolveSettings(listed, id).settings.data, `settings/${id}/${name}: a listed league names its \`data\``);
         }
     }
 });
@@ -176,6 +184,27 @@ test("an unlisted league gets the defaults: a generic wordmark, no one's history
     assert.equal(values.wordmark, "MFL");
     assert.deepEqual(values.renumberedFranchises, []);
     assert.deepEqual([status.listed, status.test, status.base, status.snapshots], [false, true, null, false]);
+});
+
+test("a league's snapshots are where its own settings say, and a listed league without `data` has none", () => {
+    const other = {defaults: file.defaults, leagues: {...file.leagues, 7: {wordmark: "XYZ"}, 8: {data: "https://someone.github.io/xyz-chores/data/"}}};
+    assert.deepEqual([resolveSettings(other, "7").settings.data, resolveSettings(other, "7").league.snapshots], ["", false]);
+    assert.deepEqual([resolveSettings(other, "8").settings.data, resolveSettings(other, "8").league.snapshots], ["https://someone.github.io/xyz-chores/data/", true]);
+    // a test league reads the snapshots of the league it extends, or none
+    assert.equal(resolveSettings(other, "1", {extends: "8"}).settings.data, "https://someone.github.io/xyz-chores/data/");
+    assert.equal(resolveSettings(other, "1", {extends: "8"}).league.snapshots, true);
+    assert.equal(resolveSettings(other, "1", {extends: "7"}).league.snapshots, false);
+    // its header can't point elsewhere, with `extends` or without
+    for (const line of [{data: "https://other.github.io/x/data/"}, {extends: "8", data: "https://other.github.io/x/data/"}, {extends: "8", data: ""}]) {
+        const result = resolveSettings(other, "1", line);
+        assert.equal(result.settings.data, line.extends ? "https://someone.github.io/xyz-chores/data/" : "", JSON.stringify(line));
+        assert.deepEqual(result.league.problems, ["data comes from the listed league a test league extends"], JSON.stringify(line));
+    }
+    // a listed league's own must parse, as fuad.js builds a URL from it on load
+    for (const bad of ["", "http://x.github.io/data/", "https://x.github.io/data", "data/", "https://x.github.io/data/?a=1", "https://a b/", "https://[/", "https://:/", "HTTPS://X.github.io/", 5]) {
+        assert.equal(isDataAddress(bad), false, String(bad));
+    }
+    assert.equal(isDataAddress("https://someone.github.io/xyz-chores/data/"), true);
 });
 
 test("a test league's header line goes over a listed league's values, nested values merging", () => {
