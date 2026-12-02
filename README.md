@@ -99,10 +99,10 @@ A second league can try the site with no code change, and any setting can be tri
 | `site/v<N>/ui/` | v1: League Alerts on the Main tab, and the Contracts, Commish and Links tabs. v2: its sections (Home, Lineup, League, Moves, Rosters), the frame (site menu, team sheet) and the player popup |
 | `mfl/` | What goes in MFL's home page messages |
 | `site/capture/` | A bookmark that saves MFL's pages as the viewer gets them, private details taken out, for tests |
-| `jobs/` | The daily job (`.github/workflows/chores.yml` runs `jobs/daily.mjs`, called on a schedule by `daily.yml`) |
+| `jobs/` | The daily job (`.github/workflows/chores.yml` runs `jobs/daily.mjs`, called on a schedule by each league's own repository: FUAD's is [bborchardt/fuad-league](https://github.com/bborchardt/fuad-league)) |
 | `tests/` | Unit tests |
 | `tools/` | The build for Pages, local preview server, the live-page comparison, and the offline comparison and timing of v2's screens with its saved pages |
 | `docs/` | [Design decisions](docs/design.md), [MFL facts](docs/mfl.md), [league settings](docs/settings.md) and the [commissioner's guide](docs/commissioner.md) |
 
-The `league-data` branch holds what the job writes: franchise salary snapshots, the team icons' stills
-and its chore log.
+A league's own repository's `league-data` branch holds what the job writes: franchise salary
+snapshots, the team icons' stills and its chore log, published on that repository's Pages.

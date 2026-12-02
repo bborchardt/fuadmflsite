@@ -52,12 +52,19 @@ that sets the beta at its top and before the `start.js` tag, changes any setting
   manual run's default) doesn't stop: it runs v2, or the version it's given, and takes the same line,
   as JSON, in its settings input; a listed league refuses it.
 
+## Another league
+
+A league runs on this site with its settings file here, `settings/<league>/<season>.json` in a pull
+request, and its own repository for the daily job, a copy of
+[bborchardt/fuad-league](https://github.com/bborchardt/fuad-league): its variables and secrets, an
+empty `league-data` branch, and Pages from GitHub Actions, whose address with `data/` is its file's
+`data`. Its header is this site's, pasted as it is.
+
 ## Forking
 
-To run the site from your own repository, change the header's `start.js` address and `BASE` in
-`site/start.js` to your Pages address, add your
-league's folder to `settings/` beside FUAD's with `data` set to your Pages address's `data/`, and set
-the job's repository variables. Keep FUAD's
+To run the site itself from your own repository, change the header's `start.js` address and `BASE`
+in `site/start.js` to your Pages address, add your league's folder to `settings/` beside FUAD's, and
+point your league repository's `daily.yml` at your `chores.yml`. Keep FUAD's
 folder: the tests run as FUAD (48571, `npm test`) against pages saved from its league, and fail without
 it. A listed league's file is checked as a test league's line is, so a misspelt key or a value out of
 range fails `tests/settings.test.mjs` rather than taking the default. You can still test on someone
@@ -69,7 +76,7 @@ league's header.
 | Setting | Value | Meaning |
 |---|---|---|
 | `wordmark` | "FUAD" | The league's short name, at the top of every page; the default is "MFL". |
-| `data` | "https://bborchardt.github.io/fuadmflsite/data/" | Where the league's daily job publishes its franchise snapshots and team icons: its repository's Pages address with `data/`, an https address ending in `/`, kept the same by hand. Every listed league names one. The default, `""`, is a test league's: Rosters and Load results show franchise salaries projected from the rosters as they stand, and lists show no team icons. A test league reads the snapshots of the league it `extends`, and no others: its header line can't set `data`. |
+| `data` | "https://bborchardt.github.io/fuad-league/data/" | Where the league's daily job publishes its franchise snapshots and team icons: its repository's Pages address with `data/`, an https address ending in `/`, kept the same by hand. Every listed league names one. The default, `""`, is a test league's: Rosters and Load results show franchise salaries projected from the rosters as they stand, and lists show no team icons. A test league reads the snapshots of the league it `extends`, and no others: its header line can't set `data`. |
 | `timeZone` | "CT" | MFL's Time Zone setting for the league: `"ET"`, `"CT"`, `"MT"`, `"PT"`, `"AKT"`, `"HT"` or `"GMT"`. Times show in it, labelled with it. |
 
 ## Money and roster
@@ -154,7 +161,7 @@ Not in the file either:
   names.
 - MFL's header message loads the site through `start.js` on this repository's Pages, which runs
   each page's season's version (its file's `rules`).
-- The daily job's league is the repository variables `MFL_LEAGUE_ID` (the number in the league's
+- The daily job's league is its own repository's variables `MFL_LEAGUE_ID` (the number in the league's
   pages, `L=`) and `MFL_HOST` (the start of its pages' address, as `https://www44.myfantasyleague.com`).
   Without them, or for a league with no settings file, it stops before reading MFL. It runs the
   version its settings file names.

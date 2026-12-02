@@ -27,7 +27,7 @@ const REPO = new URL("..", import.meta.url);
 // FUAD's rules are held here, so a change to the defaults can't quietly change them
 const FUAD = {
     wordmark: "FUAD",
-    data: "https://bborchardt.github.io/fuadmflsite/data/",
+    data: "https://bborchardt.github.io/fuad-league/data/",
     timeZone: "CT",
     salaryCap: 300,
     roster: {min: 23, max: 30, overAfterTradeHours: 12},

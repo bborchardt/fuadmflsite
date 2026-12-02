@@ -1,10 +1,9 @@
 # Publishes the site to GitHub Pages, at https://<owner>.github.io/<repository>/
 # Code comes from master's site/ folder, built by tools/build.mjs (v2 bundled into one minified
-# fuad.js); franchise snapshots and the team icons' stills come from the league-data branch's data/
-# folder and are published under data/.
+# fuad.js). Each league's snapshots and icon stills are published by its own repository's Pages
+# (its settings file's `data`).
 #
-# Runs on every push to master that touches site/, settings/ or the build, on demand, and from the daily job when
-# league-data has a snapshot or still the site doesn't (pushes made by a workflow don't trigger others).
+# Runs on every push to master that touches site/, settings/ or the build, and on demand.
 # Building and deploying are separate jobs, as GitHub's template has them: a deploy started the moment
 # the upload finished sometimes found no upload yet, and a failed deploy re-runs alone ("Re-run failed
 # jobs") with what was built.
@@ -15,7 +14,6 @@ on:
     branches: [master]
     paths: ["site/**", "settings/**", "tools/build.mjs", "tools/settings-data.mjs", "tools/start.mjs", "package.json", "package-lock.json"]
   workflow_dispatch:
-  workflow_call:
 
 permissions:
   contents: read
@@ -40,16 +38,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-
-      - name: Add franchise snapshots from league-data
-        run: |
-          mkdir -p dist/data
-          if git fetch --depth=1 origin league-data; then
-            git archive FETCH_HEAD data | tar -x -C dist || echo "league-data has no data/ folder yet"
-          else
-            echo "No league-data branch yet; publishing without snapshots"
-          fi
-          ls dist/data
 
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5

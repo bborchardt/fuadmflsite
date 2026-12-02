@@ -127,7 +127,9 @@ Why the league site and the daily job work the way they do. MFL's own behavior i
   its own header, so trying a value takes no code change and no version, and can't reach a listed
   league. It works with defaults rather than stopping, and says so; the job refuses it, as assumed
   rules are too little to write to MFL by.
-- **The job writes only to the `league-data` branch,** because master is protected.
+- **The job writes only to its league's `league-data` branch,** in the league's own repository
+  (FUAD's: bborchardt/fuad-league), which calls this one's `chores.yml` with master's code: the code
+  is reviewed here, and each league's data, schedule and secrets are its commissioner's.
 - **A member's look is their MFL skin** (v2's team sheet, `ui/looks.js`): each look is saved as one of
   MFL's skins, which MFL keeps with the franchise, so it follows the member to any device, and v2
   reads it from the page's own stylesheet link, asking MFL nothing and drawing the look before the

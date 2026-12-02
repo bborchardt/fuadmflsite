@@ -67,8 +67,9 @@ names no version is offered to no one.
 
 ## The daily job
 
-GitHub runs it every morning at about 07:40 UTC, as the "Daily chores" workflow under the repo's
-Actions tab. It:
+GitHub runs it every morning at about 07:40 UTC, as the "Daily chores" workflow under the Actions
+tab of FUAD's own repository, [bborchardt/fuad-league](https://github.com/bborchardt/fuad-league),
+which holds its schedule, secrets, variables and data. It:
 - snapshots each franchise's salaries at the trade deadline;
 - makes small stills of the team icons for v2's lists, published with the site;
 - charges cap penalties for dropped players;
@@ -94,20 +95,25 @@ Actions tab. It:
   MFL has changed, usually before a member meets it, or didn't give that morning. Left for you:
   nothing in MFL (see An "MFL check" flag, under When something breaks).
 
-It records what it did in the chore log (`chore-log.md`, on the `league-data` branch).
+It records what it did in the chore log (`chore-log.md`, on fuad-league's `league-data` branch).
+fuad-league's Pages publishes `league-data`'s `data/` folder, the address FUAD's settings name as
+`data`.
 
 A payout you enter by hand isn't recorded again if it's worded as the job words it, under any team:
 "Most Points Week 4" pays that week to that team, and a list of weeks, "Most points weeks 3,8",
 counts as those weeks paid; "All-play (…)" under that team; "2nd Place…". Other wording ("weeks 2-4", "All Play")
 gets it recorded twice.
 
-- **The workflows:** `daily.yml` holds the schedule and passes the league's variables and secrets
-  below to `chores.yml`, which does the chores with this repository's code, on the calling
-  repository's `league-data` branch. Another league's own repository calls
-  `bborchardt/fuadmflsite/.github/workflows/chores.yml@master` the same way, with its own variables
-  and secrets, once its settings file is here (docs/settings.md: Forking): without one, its runs stop.
-  A run that writes starts from the default branch; a dry run may start from any.
-- **Settings:** the repo's Settings › Secrets and variables › Actions.
+- **The workflows:** fuad-league's `daily.yml` holds the schedule and passes the league's variables
+  and secrets below to this repository's `chores.yml@master`, which does the chores with master's
+  code on fuad-league's `league-data` branch; its `pages.yml` publishes the data. Another league
+  starts from a copy of fuad-league (its README), once its settings file is here (docs/settings.md:
+  Forking): without one, its runs stop. A run that writes starts from the default branch.
+- **A branch's code:** this repository's "Dry run chores" workflow runs `chores.yml` from the branch
+  it's started from, as a dry run, with this repository's copies of the secrets and variables, on
+  fuad-league's `league-data` and published data (variables `DATA_REPOSITORY`, `bborchardt/fuad-league`,
+  and `PAGES_DATA_URL`, its Pages address with `data/`).
+- **Settings:** fuad-league's Settings › Secrets and variables › Actions.
 
   | Name | Kind | What it is |
   |---|---|---|
@@ -122,14 +128,14 @@ gets it recorded twice.
   you. Open the run from the email: its summary lists what it did and what needs you. Then fix it in
   MFL by hand. The summary's last line is how many requests the run sent
   MFL: a count that grows from one day to the next means a chore reads more than it did.
-- **Run it now:** Actions › Daily chores › Run workflow, unticking **Dry run**. Left ticked, it only
+- **Run it now:** fuad-league's Actions › Daily chores › Run workflow, unticking **Dry run**. Left ticked, it only
   reports what it would do, on the run's summary page, and can try another league or settings: fill
   in only what to change (league, host when that league is on another server, settings as a header
   line's for an unlisted league, version, season, time). Unticked, a run given any of them stops
   before it starts, naming them. Each run reads as much from MFL as a daily one.
 - **A missing franchise snapshot:** v1's Commish tab (as 0000, outside the beta) has a **Show
   franchise snapshot** button that shows the snapshot as text. Save that text as
-  `franchise-<season>.json` (e.g. `franchise-2026.json`), commit it to the `league-data` branch's
+  `franchise-<season>.json` (e.g. `franchise-2026.json`), commit it to fuad-league's `league-data` branch's
   `data/` folder, and the next run publishes it. It has each position's top 5 salaries; a league
   whose rookie scale is set by rank (`rookieScale.firstPickFromRank`, docs/settings.md) needs them
   down to the deepest rank, added below in the same form, or a rank past the list pays $1.
@@ -221,7 +227,7 @@ week 12's kickoff.
   (MFL down, a login refused) shows in the same email and summary. The next morning's run tries
   again, or you can run it by hand.
 - **"The daily chores haven't run on schedule since …" in My alerts:** the schedule hasn't started a
-  run in 36 hours, which GitHub doesn't email about. On Actions › Daily chores:
+  run in 36 hours, which GitHub doesn't email about. On fuad-league's Actions › Daily chores:
   - a banner saying the workflow is disabled (GitHub turns off a public repository's schedule after
     60 days without activity): **Enable workflow**
   - runs marked as failing to start, or none at all since that day: the workflow file may be broken
