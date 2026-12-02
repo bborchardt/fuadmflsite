@@ -95,8 +95,13 @@ export function drawScores(mount, data) {
             reads.schedule ? data.schedule() : null,
             reads.projections ? data.projections(week).catch(() => null) : null
         ]);
-        // the next week without starters is a preview too
-        if (!reads.played && !(reads.next && anyStarter(lineup.scoring))) {
+        // the next week is a preview too without starters, or without its NFL schedule, which would
+        // have every starter on a bye and the week final
+        const starting = reads.next ? anyStarter(lineup.scoring) : false;
+        if (starting === null) {
+            pageChanged("liveScoring export");
+        }
+        if (!reads.played && !(starting && nflSchedule)) {
             const games = gameStates(nflSchedule, NO_STATS);
             const matchups = asArray((asArray(schedule && schedule.weeklySchedule).find((entry) => Number(entry.week) === week) || {}).matchup);
             const cards = matchups.map((matchup) => ({
@@ -401,13 +406,14 @@ export function drawScores(mount, data) {
             }
         });
     };
-    // shown again (ui/back.js): the season, or the current week once drawn; a past week is final, a
-    // later one a preview, and a week loading or failed has its own load or Retry
+    // shown again (ui/back.js): the season, or the current or next week once drawn (a lineup saved
+    // since changes either); a past week is final, a later one a preview, and a week loading or
+    // failed has its own load or Retry
     if (data.refreshes) {
         data.refreshes.push(() => {
             if (state.season) {
                 seasonRuns.forEach((run) => run());
-            } else if (state.week === currentWeek && drawnWeek()) {
+            } else if ((state.week === currentWeek || state.week === currentWeek + 1) && drawnWeek()) {
                 // cards drawn before a write on this device (a lineup saved) give way to placeholders
                 if (beforeWrite(drawnAt, 0)) {
                     showWeek(lastShown);

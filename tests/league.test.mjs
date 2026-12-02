@@ -361,7 +361,7 @@ test("Scores reads a played week's lineups and stats, the next one's lineups and
     assert.deepEqual(weekReads(1, {currentWeek: 1, before: true}), {played: false, next: false, lineup: false, stats: false, rosters: false, projections: false, schedule: true});
 });
 
-test("a liveScoring export with every player benched, as MFL's for two weeks ahead, starts no one", () => {
+test("a liveScoring export with every player benched, as MFL's for two weeks ahead, starts no one; one marking no player is not recognised", () => {
     const live = fixture("live-scoring-w6.json").liveScoring;
     assert.equal(anyStarter(live), true);
     const benched = JSON.parse(JSON.stringify(live));
@@ -371,6 +371,7 @@ test("a liveScoring export with every player benched, as MFL's for two weeks ahe
         }
     }
     assert.equal(anyStarter(benched), false);
-    assert.equal(anyStarter({week: "14"}), false);
-    assert.equal(anyStarter(null), false);
+    // an export that marks no player either way isn't recognised, not "no starters"
+    assert.equal(anyStarter({week: "14"}), null);
+    assert.equal(anyStarter(null), null);
 });
