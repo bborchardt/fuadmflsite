@@ -29,7 +29,8 @@ To paste one:
    loads code that looks for the tabs' messages, so the tabs need to be in place before it.
 4. Reload the league's home page and check that the site loads and the changed tab looks right.
    For the header, open it again in Messages Setup and check that it still ends as the file does,
-   with the `start.js` script tag: MFL doesn't say how long a message may be.
+   with the `start.js` script tag and the short script after it: MFL doesn't say how long a message
+   may be.
    A change to the site's code shows a few minutes after its pull request merges; browsers keep the
    old copy up to 10 minutes more.
 

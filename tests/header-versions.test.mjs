@@ -29,7 +29,8 @@ test("the header's beta is a published version or null, and it loads site/start.
         assert.match(String(versions.beta), /^v\d+$/, "beta: a version as \"v2\", or null");
         assert.ok(published(versions.beta), `beta: no site/${versions.beta}/ to load`);
     }
-    assert.match(HEADER, /<script src="https:\/\/bborchardt\.github\.io\/fuadmflsite\/start\.js"><\/script>\s*$/);
+    // last, the start.js tag and what takes over should it not load or run
+    assert.match(HEADER, /<script src="https:\/\/bborchardt\.github\.io\/fuadmflsite\/start\.js"><\/script>\s*<script>\s*\/\/ start\.js didn't load[\s\S]*if \(!window\.fuadLoad\)[\s\S]*<\/script>\s*$/);
 });
 
 test("site/start.js is published with each listed league's seasons and the published version each names", () => {
