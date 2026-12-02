@@ -101,6 +101,12 @@ A payout you enter by hand isn't recorded again if it's worded as the job words 
 counts as those weeks paid; "All-play (…)" under that team; "2nd Place…". Other wording ("weeks 2-4", "All Play")
 gets it recorded twice.
 
+- **The workflows:** `daily.yml` holds the schedule and passes the league's variables and secrets
+  below to `chores.yml`, which does the chores with this repository's code, on the calling
+  repository's `league-data` branch. Another league's own repository calls
+  `bborchardt/fuadmflsite/.github/workflows/chores.yml@master` the same way, with its own variables
+  and secrets, once its settings file is here (docs/settings.md: Forking): without one, its runs stop.
+  A run that writes starts from the default branch; a dry run may start from any.
 - **Settings:** the repo's Settings › Secrets and variables › Actions.
 
   | Name | Kind | What it is |
