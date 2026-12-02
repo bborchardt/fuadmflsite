@@ -59,7 +59,7 @@ else's copy: paste their `BASE` and a settings line into a test league's header.
 | Setting | Value | Meaning |
 |---|---|---|
 | `wordmark` | "FUAD" | The league's short name, at the top of every page; the default is "MFL". |
-| `data` | "https://bborchardt.github.io/fuadmflsite/data/" | Where the league's daily job publishes its franchise snapshots and team icons: an https address ending in `/`. The default, `""`, is none: Rosters and Load results then show franchise salaries projected from the rosters as they stand, and lists show no team icons. |
+| `data` | "https://bborchardt.github.io/fuadmflsite/data/" | Where the league's daily job publishes its franchise snapshots and team icons: its repository's Pages address with `data/`, an https address ending in `/`, kept the same by hand. Every listed league names one. The default, `""`, is a test league's: Rosters and Load results show franchise salaries projected from the rosters as they stand, and lists show no team icons. A test league reads the snapshots of the league it `extends`, and no others. |
 | `timeZone` | "CT" | MFL's Time Zone setting for the league: `"ET"`, `"CT"`, `"MT"`, `"PT"`, `"AKT"`, `"HT"` or `"GMT"`. Times show in it, labelled with it. |
 
 ## Money and roster

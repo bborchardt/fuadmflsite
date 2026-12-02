@@ -57,6 +57,16 @@ const isObject = (value) => Boolean(value) && typeof value === "object" && !Arra
 const isAmount = (value) => typeof value === "number" && Number.isFinite(value) && value >= 0;
 const has = (object, name) => Object.prototype.hasOwnProperty.call(object, name);
 
+// fuad.js builds a URL from it as the bundle loads, so one the parser refuses would stop every page
+function isDataAddress(value) {
+    try {
+        const url = new URL(value);
+        return url.protocol === "https:" && url.href === value && value.endsWith("/") && !url.search && !url.hash;
+    } catch (error) {
+        return false;
+    }
+}
+
 function merged(base, over, path = "") {
     const result = {...base};
     Object.keys(over).forEach((name) => {
@@ -72,7 +82,7 @@ function merged(base, over, path = "") {
 // why `value` can't be `path`'s, a setting `model` holds an example of; null if it can
 function fault(path, value, model) {
     if (path === "data") {
-        return value === "" || (typeof value === "string" && /^https:\/\/[^/?#]+\/([^?#]*\/)?$/.test(value)) ? null : "must be \"\" or an https address ending in /";
+        return value === "" || isDataAddress(value) ? null : "must be \"\" or an https address ending in /";
     }
     if (LISTS[path]) {
         return Array.isArray(value) && value.every(LISTS[path]) ? null : "isn't a list of the right values";
@@ -190,7 +200,8 @@ export function resolveSettings({defaults, leagues}, id, header) {
             baseName: base ? under.wordmark : null,
             changes,
             problems: [...problems, ...faults],
-            snapshots: Boolean(settings.data),
+            // another league's snapshots are only ever the one it extends, whose franchises they hold
+            snapshots: Boolean(base) && Boolean(settings.data),
             keyId: `${id}-${fingerprint(JSON.stringify(settings))}`
         }
     };

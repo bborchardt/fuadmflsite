@@ -73,6 +73,9 @@ test("settings/ holds only <league>/<season>.json files, each naming a version w
             assert.match(name, /^\d{4}\.json$/, `settings/${id}/${name}: a file per season`);
             const {rules} = JSON.parse(readFileSync(new URL(`${id}/${name}`, folder), "utf8"));
             assert.ok(versions.includes(rules), `settings/${id}/${name}: rules "${rules}" isn't a version with settings (${versions.join(", ")})`);
+            // its daily job publishes there, and Home's alert finds the job's runs from it
+            const listed = {defaults: data.defaults, leagues: seasonEntries(data.leagues, name.slice(0, 4))};
+            assert.ok(resolveSettings(listed, id).settings.data, `settings/${id}/${name}: a listed league names its \`data\``);
         }
     }
 });
@@ -185,8 +188,10 @@ test("a league's snapshots are where its own settings say, and a listed league w
     assert.deepEqual([resolveSettings(other, "8").settings.data, resolveSettings(other, "8").league.snapshots], ["https://someone.github.io/xyz-chores/data/", true]);
     // a test league reads the snapshots of the league it extends, or none
     assert.equal(resolveSettings(other, "1", {extends: "8"}).settings.data, "https://someone.github.io/xyz-chores/data/");
+    assert.equal(resolveSettings(other, "1", {extends: "8"}).league.snapshots, true);
     assert.equal(resolveSettings(other, "1", {extends: "7"}).league.snapshots, false);
-    for (const bad of ["http://x.github.io/data/", "https://x.github.io/data", "data/", "https://x.github.io/data/?a=1", 5]) {
+    assert.equal(resolveSettings(other, "1", {data: "https://someone.github.io/xyz-chores/data/"}).league.snapshots, false);
+    for (const bad of ["http://x.github.io/data/", "https://x.github.io/data", "data/", "https://x.github.io/data/?a=1", "https://a b/", "https://[/", "https://:/", "HTTPS://X.github.io/", 5]) {
         const result = resolveSettings(file, "1", {data: bad});
         assert.match(result.league.problems.join(), /data must be "" or an https address ending in \//, String(bad));
         assert.equal(result.settings.data, "");
