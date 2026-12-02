@@ -110,9 +110,9 @@ gets it recorded twice.
   starts from a copy of fuad-league (its README), once its settings file is here (docs/settings.md:
   Forking): without one, its runs stop. A run that writes starts from the default branch.
 - **A branch's code:** this repository's "Dry run chores" workflow runs `chores.yml` from the branch
-  it's started from, as a dry run, with this repository's copies of the secrets and variables
-  (`PAGES_DATA_URL` there: fuad-league's Pages address with `data/`). Its `league-data` is a copy
-  from before the job moved, so a check that reads snapshots may differ.
+  it's started from, as a dry run, with this repository's copies of the secrets and variables, on
+  fuad-league's `league-data` and published data (variables `DATA_REPOSITORY`, `bborchardt/fuad-league`,
+  and `PAGES_DATA_URL`, its Pages address with `data/`).
 - **Settings:** fuad-league's Settings › Secrets and variables › Actions.
 
   | Name | Kind | What it is |

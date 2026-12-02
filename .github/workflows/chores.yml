@@ -43,6 +43,10 @@ on:
       backup_starters:
         type: string
         default: ""
+      data_repository:
+        description: "A dry run's league-data from this repository (owner/name), when not the calling one's"
+        type: string
+        default: ""
       pages_data:
         description: "Where the league's data is published, when not on the calling repository's Pages"
         type: string
@@ -152,10 +156,11 @@ jobs:
       # the team icons' stills are made with sharp
       - run: npm ci --omit=dev
 
-      # the league's data, on the calling repository's league-data branch
+      # the league's data, on the calling repository's league-data branch (a dry run's may be another's,
+      # read only: a dry run doesn't commit)
       - name: Check out league-data
         env:
-          LEAGUE_REPOSITORY: ${{ github.repository }}
+          LEAGUE_REPOSITORY: ${{ inputs.dry_run == true && inputs.data_repository || github.repository }}
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
