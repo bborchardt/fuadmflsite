@@ -82,16 +82,20 @@ export function keepable(url, body) {
 
 // A member's change in Franchise setup (a team's name) is in the league export, kept a day, which a
 // write doesn't outdate (store.js markWrite): its copies are forgotten, so the next screen asks
-// afresh. Every viewer's on this device, as a name is the same for each.
-export function forgetLeague({season, leagueId}) {
-    const isLeagues = (url) => {
-        try {
-            const params = new URL(url).searchParams;
-            return params.get("TYPE") === "league" && params.get("L") === String(leagueId);
-        } catch (error) {
-            return false;
-        }
-    };
+// afresh. Every viewer's on this device, as a name is the same for each. When, too: an answer asked
+// for before, still on its way, isn't kept (`keep`).
+const FORGOT = "fuad.leagueForgotAt.";
+const leagueOf = (url) => {
+    try {
+        const params = new URL(url).searchParams;
+        return params.get("TYPE") === "league" ? params.get("L") : null;
+    } catch (error) {
+        return null;
+    }
+};
+export function forgetLeague({season, leagueId}, now = Date.now()) {
+    const isLeagues = (url) => leagueOf(url) === String(leagueId);
+    storage.set(`${FORGOT}${leagueId}`, String(now));
     try {
         Object.keys(window.localStorage).filter((name) => name.startsWith(KEEP) && isLeagues(name.slice(name.indexOf("|") + 1)))
             .forEach((name) => storage.remove(name));
@@ -119,6 +123,11 @@ function keep(key, body, maxAge, asked) {
     // an answer asked for before the one kept, arriving after it, doesn't replace it
     const current = keptEntry(key, DAY);
     if (current && (current.asked || 0) > asked) {
+        return;
+    }
+    // a league export asked for before Franchise setup's save (forgetLeague) holds the old name
+    const leagueId = leagueOf(key.slice(key.indexOf("|") + 1));
+    if (leagueId && asked <= (Number(storage.get(`${FORGOT}${leagueId}`)) || 0)) {
         return;
     }
     storage.set(key, JSON.stringify({expires: Date.now() + maxAge, asked, body}));

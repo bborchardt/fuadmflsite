@@ -412,6 +412,29 @@ test("Franchise setup's save forgets every viewer's copy of this league's league
         assert.deepEqual([...items.keys()].filter((key) => key.startsWith("fuad.keep.")), [`fuad.keep.0001|${league("rosters")}`, `fuad.keep.0001|${other}`]);
         assert.equal(saved("fuad.leagueSettings.2026.48571"), null);
         assert.ok(saved("fuad.rules.2026"));
+        // an answer asked for before the save, arriving after it, isn't kept: it holds the old name
+        const realFetch = globalThis.fetch;
+        let answer;
+        globalThis.fetch = () => new Promise((resolve) => {
+            answer = () => resolve(new Response(JSON.stringify({league: {name: "old"}}), {status: 200}));
+        });
+        try {
+            const {pageFetch} = await import("../site/v2/ui/page-fetch.js");
+            const late = pageFetch(league("league", "&late=1"));
+            await new Promise((resolve) => setTimeout(resolve, 5));
+            forgetLeague({season: 2026, leagueId: "48571"});
+            answer();
+            await late;
+            assert.equal([...items.keys()].some((key) => key.includes("late=1")), false);
+            // asked after, it's kept as ever
+            await new Promise((resolve) => setTimeout(resolve, 5));
+            const fresh = pageFetch(league("league", "&late=2"));
+            answer();
+            await fresh;
+            assert.equal([...items.keys()].some((key) => key.includes("late=2")), true);
+        } finally {
+            globalThis.fetch = realFetch;
+        }
     } finally {
         delete globalThis.window;
     }
