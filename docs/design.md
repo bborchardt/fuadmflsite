@@ -119,7 +119,7 @@ Why the league site and the daily job work the way they do. MFL's own behavior i
   messages forward at renewal, so a past season keeps the version its file names, and the rules it
   was played under. Rule changes and visible redesigns get a new version; small fixes go in place. A
   version offered only as the beta changes in place, redesigns included: only its testers run it. So
-  does one only a past season names: FUAD's 2025 site, finished, runs v2 as it stands, its rules held
+  does one only a past season names: FUAD's 2025 site, finished, runs v2 as it stands, its rules' values held
   in its settings file (docs/settings.md), not in the version.
 - **The commissioner's results screen** (Home › Load auction or rookie draft, `ui/load-form.js`,
   `lib/load.js`) reads the league's sheet as pasted from the spreadsheet and sends only what differs
