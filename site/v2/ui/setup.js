@@ -167,22 +167,28 @@ const make = (doc, tag, className, text) => {
 };
 
 // Customize's icon as saved, at a list's size and a team page's, so a member sees what they chose. Lists
-// show the daily job's still of it (team-pictures.js), which follows by the next day: said under it.
-// An upload to MFL keeps its address, so the browser is told to fetch it afresh.
+// show the daily job's still of it (team-pictures.js), which follows by the next day: said under it,
+// and on its own when there's no icon yet. The address MFL drew the field with, not one the browser
+// restored into it; an upload to MFL keeps its address, so it's fetched afresh.
 const PREVIEW_NOTE = "A new icon can take up to a day to show everywhere on the site.";
 function iconPreview(doc, franchiseId) {
     const input = doc.getElementById(`FRANCHISE_ICON${franchiseId}`);
-    const address = input && /^https?:\/\//i.test(input.value.trim()) ? input.value.trim() : "";
     const block = input && input.closest(".fuad-setup-field");
-    if (!address || !block) {
+    if (!block) {
+        return;
+    }
+    const saved = (input.getAttribute("value") || "").trim();
+    const address = /^https?:\/\//i.test(saved) ? saved : "";
+    const note = make(doc, "p", "fuad-setup-hint", PREVIEW_NOTE);
+    if (!address) {
+        block.append(note);
         return;
     }
     let src = address;
     try {
-        const url = new URL(address);
-        if (/(^|\.)myfantasyleague\.com$/i.test(url.hostname)) {
-            url.searchParams.set("fuad", String(Date.now()));
-            src = url.href;
+        if (/(^|\.)myfantasyleague\.com$/i.test(new URL(address).hostname)) {
+            // added as it is, as the address's own query isn't rewritten
+            src = `${address.replace(/#.*$/, "")}${address.includes("?") ? "&" : "?"}fuad=${Date.now()}`;
         }
     } catch (error) {
         // shown as given
@@ -193,12 +199,16 @@ function iconPreview(doc, franchiseId) {
     for (const size of ["small", "large"]) {
         const spot = make(doc, "span", `fuad-setup-icon-pic fuad-setup-icon-${size}`);
         const image = make(doc, "img");
-        image.setAttribute("src", src);
         image.setAttribute("alt", "");
+        // a picture that won't load says so, rather than showing as a blank icon
+        image.addEventListener("error", () => {
+            pictures.replaceWith(make(doc, "p", "fuad-setup-hint", "This icon couldn't be loaded. Check its address, or upload it again."));
+        });
+        image.setAttribute("src", src);
         spot.append(image);
         pictures.append(spot);
     }
-    preview.append(pictures, make(doc, "p", "fuad-setup-hint", PREVIEW_NOTE));
+    preview.append(pictures, note);
     block.before(preview);
 }
 

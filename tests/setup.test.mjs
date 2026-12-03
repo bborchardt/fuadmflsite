@@ -238,6 +238,19 @@ test("Customize shows the icon as saved, at a list's size and a team page's, fet
     none.getElementById("FRANCHISE_ICON0001").setAttribute("value", "");
     restyleSetup(none, {context, franchiseId: "0001"});
     assert.equal(none.querySelector(".fuad-setup-icon"), null);
+    // the line still says when a first one shows, under the field
+    assert.match(none.getElementById("FRANCHISE_ICON0001").closest(".fuad-setup-field").textContent, /up to a day to show everywhere/);
+    // an address with a query of its own keeps it as it is
+    const query = page("member", "FCUSTOM");
+    query.getElementById("FRANCHISE_ICON0001").setAttribute("value", "https://www44.myfantasyleague.com/show_image?NAME=a%20b&flag");
+    restyleSetup(query, {context, franchiseId: "0001"});
+    assert.match(query.querySelector(".fuad-setup-icon img").getAttribute("src"), /^https:\/\/www44\.myfantasyleague\.com\/show_image\?NAME=a%20b&flag&fuad=\d+$/);
+    // a picture that won't load says so
+    const broken = page("member", "FCUSTOM");
+    restyleSetup(broken, {context, franchiseId: "0001"});
+    broken.querySelector(".fuad-setup-icon img").dispatchEvent(new broken.defaultView.Event("error"));
+    assert.equal(broken.querySelector(".fuad-setup-icon-pics"), null);
+    assert.match(broken.querySelector(".fuad-setup-icon").textContent, /couldn't be loaded/);
     // another screen has none
     const basic = page("member", "FRANCHISE");
     restyleSetup(basic, {context, franchiseId: "0001"});
