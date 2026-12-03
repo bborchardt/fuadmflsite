@@ -305,8 +305,12 @@ try {
 } catch (error) {
     needsAttention(`Failed: ${error.message}`);
 } finally {
-    if (ctx && !mflChecked) {
-        missedChanged = mflCheck.forgetMisses(ctx);
+    try {
+        if (ctx && !mflChecked) {
+            missedChanged = mflCheck.forgetMisses(ctx);
+        }
+    } catch (error) {
+        needsAttention(`MFL check: the misses couldn't be forgotten: ${error.message}`);
     }
     try {
         if (ctx) {

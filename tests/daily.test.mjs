@@ -201,7 +201,7 @@ test("a player cut while his length is due costs the 1-year penalty; this season
     assert.ok(settled.entries.includes("DROP_PENALTIES isn't \"apply\": would charge $8 to Beta for Alvin Kamara (0yrs@20, length due, 10/23), then clear the player's contract."), settled.entries.join("\n"));
     // without the draft's results, length-due drops are left for the commissioner; the rest go on
     const unknown = run({scenario: {exports: {...exports, draftResults: 500, calendar: cutDown("2026-09-08T23:00:00Z")}}, env: {...LOGIN, DROP_PENALTIES: "apply"}});
-    assert.equal(unknown.status, 0, unknown.stdout);
+    assert.equal(unknown.status, 1, unknown.stdout);
     // one to-do a drop
     for (const drop of ["Ray Rookie \\(0yrs@6, length due, 10\\/23\\)", "Alvin Kamara \\(0yrs@20, length due, 10\\/23\\)"]) {
         const line = new RegExp(`^Cap chores: left as it is, since it can't be told whether it owes a penalty \\(this season's draft couldn't be read: .*\\): ${drop}\\. Charge any owed by hand .*$`);

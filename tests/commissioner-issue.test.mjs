@@ -26,7 +26,8 @@ function github(issues = [], {refuse = null} = {}) {
 }
 const TITLE = titleFor(2026);
 const sync = (fake, items, season = 2026) => syncIssue({repo: "league/repo", token: "t", assignee: "owner", season, items, fetchImpl: fake.fetchImpl, log: () => {}});
-const openIssue = (items) => ({number: 7, title: TITLE, body: issueBody(items)});
+const BOT = {login: "github-actions[bot]"};
+const openIssue = (items) => ({number: 7, title: TITLE, body: issueBody(items), user: BOT});
 const asked = (fake) => fake.calls.map((call) => `${call.method} ${call.path}`);
 const LIST = "GET /issues?state=open&per_page=100&page=1";
 
@@ -105,10 +106,16 @@ test("one issue a season: an empty list leaves it open, saying so; the next seas
     assert.equal((await sync(busyStart, [YEARS], 2027)).action, "open");
     assert.deepEqual(asked(busyStart), [LIST, "PATCH /issues/7", "POST /issues"]);
     assert.equal(busyStart.calls[2].body.title, "Needs the commissioner, 2027");
-    const quiet = github([{number: 3, title: "Someone's own issue", body: "hello"}, {number: 4, title: TITLE, body: issueBody([PURDY]), pull_request: {}}]);
+    // a later season's stands: a run that took last season for this one (an MFL error) leaves it be
+    const misread = github([openIssue([PURDY])]);
+    await sync(misread, [], 2025);
+    assert.deepEqual(asked(misread), [LIST]);
+    // only the job's own: a member's with the same title and marker, or a pull request, is left be
+    const quiet = github([{number: 3, title: "Someone's own issue", body: "hello", user: BOT}, {number: 4, title: TITLE, body: issueBody([PURDY]), pull_request: {}, user: BOT},
+        {number: 5, title: TITLE, body: issueBody([PURDY]), user: {login: "member"}}]);
     assert.equal((await sync(quiet, [])).action, "none");
     assert.deepEqual(asked(quiet), [LIST]);
-    const others = Array.from({length: 100}, (_, i) => ({number: 100 + i, title: `Issue ${i}`, body: ""}));
+    const others = Array.from({length: 100}, (_, i) => ({number: 100 + i, title: `Issue ${i}`, body: "", user: BOT}));
     const calls = [];
     const paged = {fetchImpl: async (url, {method}) => {
         calls.push(`${method} ${url.replace("https://api.github.com/repos/league/repo", "")}`);

@@ -19,6 +19,8 @@ import {existsSync, readFileSync} from "node:fs";
 import {pathToFileURL} from "node:url";
 import {networkError} from "./network-error.mjs";
 
+// who opens the issue: the run's token, GitHub Actions' bot
+const BOT = "github-actions[bot]";
 export const titleFor = (season) => `Needs the commissioner, ${season}`;
 const MARK = "<!-- fuad:commissioner -->";
 // GitHub's limit on an issue's body is 65,536 characters
@@ -37,7 +39,7 @@ export function keysOf(body) {
 
 // an item's line: one line, as a list item's text can't break. Members' own words (a bid comment, a
 // board post) are in some, on the league's public repository: none can open an HTML comment, or
-// mention and so notify a GitHub user, nor draw a link, an image or a reference to an issue.
+// mention and so notify a GitHub user, nor draw a Markdown link, an image or a reference to an issue.
 export const shown = (text) => {
     const line = text.replace(/\s+/g, " ").trim();
     return (line.length > LONGEST ? `${line.slice(0, LONGEST)}…` : line).replace(/</g, "&lt;").replace(/@/g, "@\u200b").replace(/[[\]!#*_`\\]/g, "\\$&");
@@ -45,7 +47,8 @@ export const shown = (text) => {
 
 export function issueBody(items) {
     const listed = [];
-    let length = 0;
+    // the keys, one hash each, count toward GitHub's limit too
+    let length = items.length * 17;
     for (const item of items) {
         const line = `- ${shown(item.text)}`;
         if (length + line.length > MOST) {
@@ -92,7 +95,8 @@ export async function syncIssue({repo, token, assignee, season, items, fetchImpl
         return response.status === 204 ? null : response.json();
     };
     const title = titleFor(season);
-    const ours = (issue) => !issue.pull_request && String(issue.body || "").startsWith(MARK);
+    // the job's own, as anyone can open an issue on a public repository
+    const ours = (issue) => !issue.pull_request && issue.user && issue.user.login === BOT && String(issue.body || "").startsWith(MARK);
     const found = [];
     for (let page = 1; page <= 10; page++) {
         const listed = await api("GET", `/issues?state=open&per_page=100&page=${page}`);
@@ -102,8 +106,10 @@ export async function syncIssue({repo, token, assignee, season, items, fetchImpl
         }
     }
     const open = found.find((issue) => issue.title === title) || null;
-    // an earlier season's: closed, its list and log left as they were, once this season's run comes
-    for (const old of found.filter((issue) => issue !== open)) {
+    // an earlier season's: closed, its list and log left as they were, once this season's run comes. A
+    // later one stands: a run that took last season for this one (MFL's error) leaves it be.
+    const seasonOf = (issue) => Number((issue.title.match(/, (\d{4})$/) || [])[1]);
+    for (const old of found.filter((issue) => issue !== open && seasonOf(issue) < season)) {
         await api("PATCH", `/issues/${old.number}`, {state: "closed", state_reason: "completed"});
         log(`Closed the commissioner's issue #${old.number} (${old.title}): a new season.`);
     }
