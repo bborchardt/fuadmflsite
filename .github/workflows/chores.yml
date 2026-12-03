@@ -153,7 +153,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      # the team icons' stills are made with sharp
+      # the team icons' stills are made with sharp, nflverse's contracts read with hyparquet
       - run: npm ci --omit=dev
 
       # the league's data, on the calling repository's league-data branch (a dry run's may be another's,

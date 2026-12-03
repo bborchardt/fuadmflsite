@@ -1917,6 +1917,22 @@ body .fuad-load textarea {
 
 .fuad-bio dd { margin: 0; }
 
+/* the rule under the heading, as Bio's and the season's */
+.fuad-nfl-body { padding-top: 8px; border-top: 1px solid var(--fuad-rule); font-size: 14px; }
+
+.fuad-nfl-body p { margin: 0; }
+
+.fuad-nfl-deal { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* a season a cell, as many to a row as fit */
+.fuad-nfl-caps { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 0 0; }
+
+.fuad-nfl-caps dt { color: var(--fuad-muted); font-size: 12px; }
+
+.fuad-nfl-caps dd { margin: 0; font-variant-numeric: tabular-nums; }
+
+.fuad-nfl-link { display: inline-block; margin-top: 8px; }
+
 @media (max-width: 48em) {
     .fuad-popup-layer { padding: 48px 0 0; }
     .fuad-popup {
@@ -1926,10 +1942,12 @@ body .fuad-load textarea {
         border-radius: 22px 22px 0 0;
     }
     .fuad-popup h2 { font-size: 30px; }
-    /* one column: news, then the season, then the bio */
+    /* one column: news, then the season, the bio and the NFL contract (two columns: bio over news
+       beside contract over the season, the short ones side by side at the top) */
     .fuad-popup-cols { display: flex; flex-direction: column; gap: 18px; }
     .fuad-popup-col { display: contents; }
     .fuad-popup-col section[aria-labelledby="fuad-popup-bio"] { order: 2; }
+    .fuad-popup-col .fuad-nfl { order: 3; }
     .fuad-popup-weeks { order: 1; }
     .fuad-popup-body,
     .fuad-popup-body > .fuad-panel-body { gap: 18px; }

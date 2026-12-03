@@ -58,6 +58,7 @@ import * as payouts from "./payouts.mjs";
 import * as mflCheck from "./mfl-check.mjs";
 import * as franchiseSnapshot from "./franchise-snapshot.mjs";
 import * as teamIcons from "./team-icons.mjs";
+import * as nflContracts from "./nfl-contracts.mjs";
 import {saveExports} from "./saved-pages.mjs";
 import {jobVersion, seasonRules} from "./season-rules.mjs";
 
@@ -193,6 +194,7 @@ async function chore(name, work) {
 let ctx = null;
 let snapshotWritten = false;
 let iconsChanged = false;
+let contractsChanged = false;
 let backupsChanged = false;
 let publish = false;
 try {
@@ -297,6 +299,11 @@ try {
             iconsPublish = icons.publish || (!dryRun && (await teamIcons.toPublish(ctx)).length > 0);
         });
     }
+    // nothing of MFL's: the popup's NFL contracts, from nflverse; a dry run of another league leaves them alone
+    if (dataIsThisLeagues) {
+        const contracts = await chore("NFL contracts", () => nflContracts.run(ctx));
+        contractsChanged = Boolean(contracts && contracts.changed);
+    }
     publish = !dryRun && (snapshotWritten || stale.length > 0 || iconsPublish);
 } catch (error) {
     needsAttention(`Failed: ${error.message}`);
@@ -310,7 +317,7 @@ try {
     }
     run.explainFailure();
     const logChanged = !dryRun && run.updateChoreLog(dataDir, now);
-    setOutput("changed", snapshotWritten || iconsChanged || backupsChanged || logChanged ? "true" : "false");
+    setOutput("changed", snapshotWritten || iconsChanged || contractsChanged || backupsChanged || logChanged ? "true" : "false");
     setOutput("publish", publish ? "true" : "false");
     log(`Sent MFL ${session.requestsSent()} requests.`);
     run.writeSummary({file: process.env.GITHUB_STEP_SUMMARY, dryRun, requests: session.requestsSent(),

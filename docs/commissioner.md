@@ -72,6 +72,7 @@ tab of FUAD's own repository, [bborchardt/fuad-league](https://github.com/bborch
 which holds its schedule, secrets, variables and data. It:
 - snapshots each franchise's salaries at the trade deadline;
 - makes small stills of the team icons for v2's lists, published with the site;
+- keeps the NFL contracts the player popup shows (OverTheCap's, from nflverse) in `league-data`;
 - charges cap penalties for dropped players;
 - sets contract years for players added after the cut-down date, from the bid comment or a message
   board post within the hour;
@@ -205,6 +206,9 @@ week 12's kickoff.
   then reload a league page and check that it loads: a slip in that block (a lost quote or comma)
   stops every version, not only the beta. Then make the same change in `mfl/message-header.html`
   through a pull request, so the next paste doesn't bring it back (Betas and versions).
+- **An "NFL contracts" flag:** nflverse's contracts file or DynastyProcess's id list couldn't be
+  had, or has changed. The popup keeps showing the contracts from the last run that read them, so
+  one that clears on the next run needs nothing; one that keeps coming back is a code change.
 - **An "MFL check" flag** is one of two kinds:
   - **One ending "Nothing to do if the next run reads it":** MFL didn't give that page, feed or
     export this morning (an error, a refusal, its home page, the network). It needs nothing if the
