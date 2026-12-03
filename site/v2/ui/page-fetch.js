@@ -3,7 +3,7 @@
 // is forgotten, so Retry asks again. Exports that rarely change are also kept in the browser
 // (`keepFor`), so the next page reuses them instead of asking MFL again.
 
-import {markWrite, storage, sweep, wroteAt} from "./store.js";
+import {forget, markWrite, storage, sweep, wroteAt} from "./store.js";
 import {TIME_ZONE} from "../lib/zone.js";
 import {HELD} from "../lib/mfl.js";
 
@@ -78,6 +78,28 @@ export function keepable(url, body) {
     } catch (error) {
         return false;
     }
+}
+
+// A member's change in Franchise setup (a team's name) is in the league export, kept a day, which a
+// write doesn't outdate (store.js markWrite): its copies are forgotten, so the next screen asks
+// afresh. Every viewer's on this device, as a name is the same for each.
+export function forgetLeague({season, leagueId}) {
+    const isLeagues = (url) => {
+        try {
+            const params = new URL(url).searchParams;
+            return params.get("TYPE") === "league" && params.get("L") === String(leagueId);
+        } catch (error) {
+            return false;
+        }
+    };
+    try {
+        Object.keys(window.localStorage).filter((name) => name.startsWith(KEEP) && isLeagues(name.slice(name.indexOf("|") + 1)))
+            .forEach((name) => storage.remove(name));
+    } catch (error) {
+        // storage is blocked: nothing is kept
+    }
+    // Moves' copy (ui/moves.js)
+    forget(`fuad.leagueSettings.${season}.${leagueId}`);
 }
 
 // one kept less than a day is out of date once it's older than the last write (store.js markWrite)

@@ -390,3 +390,29 @@ test("after any write on this device, the page asks again for what's kept less t
         delete globalThis.window;
     }
 });
+
+test("Franchise setup's save forgets every viewer's copy of this league's league export and Moves' copy, nothing else", async () => {
+    const items = new Map();
+    const localStorage = {getItem: (key) => (items.has(key) ? items.get(key) : null), setItem: (key, value) => items.set(key, String(value)), removeItem: (key) => items.delete(key)};
+    globalThis.window = {localStorage: new Proxy(localStorage, {
+        ownKeys: () => [...items.keys()],
+        getOwnPropertyDescriptor: () => ({enumerable: true, configurable: true})
+    })};
+    try {
+        const {forgetLeague} = await import("../site/v2/ui/page-fetch.js");
+        const {save, saved} = await import("../site/v2/ui/store.js");
+        const entry = JSON.stringify({expires: Date.now() + MINUTE, body: "{}"});
+        const other = "https://www44.myfantasyleague.com/2026/export?TYPE=league&L=11111&JSON=1";
+        for (const key of [`fuad.keep.0001|${league("league")}`, `fuad.keep.guest|${league("league")}`, `fuad.keep.0001|${league("rosters")}`, `fuad.keep.0001|${other}`]) {
+            items.set(key, entry);
+        }
+        save("fuad.leagueSettings.2026.48571", {name: "old"}, MINUTE);
+        save("fuad.rules.2026", {}, MINUTE);
+        forgetLeague({season: 2026, leagueId: "48571"});
+        assert.deepEqual([...items.keys()].filter((key) => key.startsWith("fuad.keep.")), [`fuad.keep.0001|${league("rosters")}`, `fuad.keep.0001|${other}`]);
+        assert.equal(saved("fuad.leagueSettings.2026.48571"), null);
+        assert.ok(saved("fuad.rules.2026"));
+    } finally {
+        delete globalThis.window;
+    }
+});

@@ -55,8 +55,11 @@ Why the league site and the daily job work the way they do. MFL's own behavior i
   day (`upToDate`) is out of date: the page's shared answers, those kept in the browser, panels'
   saved copies, Home's league and Scores' lineups, each as of when it was asked for. A panel or Scores' week drawn from one shows its
   placeholders instead, as on a first visit, until MFL answers (or what it showed, a panel's dated "As of",
-  if MFL doesn't), so it's never shown as current; Chat is never outdated. A team's name or icon, in the
-  league's settings kept a day, isn't either. A change on another device, or on an MFL page v2
+  if MFL doesn't), so it's never shown as current; Chat is never outdated. A team's name is in the league's
+  settings, kept a day, which a write doesn't outdate: Franchise setup's form forgets their copies
+  on this device as it's sent (`forgetLeague` in `ui/page-fetch.js`), so the next screen asks
+  afresh. A team's icon in a list is the still the daily job publishes (`jobs/team-icons.mjs`), so a
+  new one shows there after its next run, on the team's own page at once. A change on another device, or on an MFL page v2
   doesn't restyle, shows once those copies are 2 minutes old; MFL's own lag after a change is MFL's.
 - **A member's screens that write are on the home page** (`ui/here.js`; `drawLineupHere`,
   `drawAddHere`, `drawDropHere`, `drawIRHere`, `drawTradesHere`; `rebuiltFor` in `ui/nav.js`): Lineup

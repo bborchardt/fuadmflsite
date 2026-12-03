@@ -79,6 +79,8 @@ export function saved(key) {
 
 // `keptFor`, in ms: how long anything reads it, after which the sweep takes it out
 // `storedAt`: when what's kept was asked for, which a write since outdates (beforeWrite)
+export const forget = (key) => storage.remove(keyOf(key));
+
 export function save(key, value, keptFor, storedAt = Date.now()) {
     sweep();
     // an answer asked for before the one kept, arriving after it, doesn't replace it (one kept later
