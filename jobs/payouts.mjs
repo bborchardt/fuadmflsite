@@ -10,7 +10,7 @@ const MAX_PAYOUTS_PER_RUN = 30;
 // `backupsOpenFrom`: the first week whose backup starters are still to go in (backup-starters.mjs),
 // which waits.
 export async function run(ctx, {built}, backupsOpenFrom) {
-    const {lib, loggedIn, dryRun, now, season, host, leagueId, log, choreLog, needsAttention, wouldPrefix, fetchFrom, exportOptions, mflImport} = ctx;
+    const {lib, loggedIn, dryRun, now, season, host, leagueId, log, choreLog, forCommissioner, wouldPrefix, fetchFrom, exportOptions, mflImport} = ctx;
     const {asArray, weekKickoff} = lib.mfl;
     const {divisionWinners, latestScoredWeek, missingPayouts, placeBrackets, playoffPlaces, payoutSettings, unpaidPlaces} = lib.payouts;
     const {placesWithoutSeeds} = lib.rounds;
@@ -71,7 +71,7 @@ export async function run(ctx, {built}, backupsOpenFrom) {
     }
     const {records, problem} = missingPayouts({accounting, weeklyResults, lastRegularWeek: lastRegular, endWeek, finalWeek, places, placesProblem, divisions, standingsOrder});
     if (problem) {
-        needsAttention(`Payouts: the places can't be recorded: ${problem}. Record them on MFL's Edit Accounting Records page.`);
+        forCommissioner(`Payouts: the places can't be recorded: ${problem}. Record them on MFL's Edit Accounting Records page.`, `Payouts: places ${season}`);
     }
     if (!records.length) {
         log("No payouts to record.");

@@ -64,7 +64,9 @@ empty `league-data` branch, and Pages from GitHub Actions, whose address with `d
 
 To run the site itself from your own repository, change the header's `start.js` address and `BASE`
 in `site/start.js` to your Pages address, add your league's folder to `settings/` beside FUAD's, and
-point your league repository's `daily.yml` at your `chores.yml`. The NFL data (the player popup's
+point your league repository's `daily.yml` at your `chores.yml`. That `daily.yml` grants `issues:
+write` and the repository has Issues on (a GitHub fork has them off), for the "Needs the
+commissioner" issue: without them each real run fails at that step. The NFL data (the player popup's
 NFL contracts) comes from the same hub for every site, a fork's too (docs/design.md: NFL data). Keep FUAD's
 folder: the tests run as FUAD (48571, `npm test`) against pages saved from its league, and fail without
 it. A listed league's file is checked as a test league's line is, so a misspelt key or a value out of

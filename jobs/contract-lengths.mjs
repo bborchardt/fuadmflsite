@@ -12,7 +12,7 @@ const MAX_DEFAULT_SHARE = 0.25;
 // waits; after it the commissioner is told, for the $5 a day; from week 1's kickoff it's 1 year.
 // `rfas`: the renewal's RFAs (rfa-salaries.mjs), who aren't due one.
 export async function run(ctx, {built, rosters, playerNames, cutDown}, over, rfas) {
-    const {lib, loggedIn, dryRun, now, host, leagueId, log, choreLog, needsAttention, wouldPrefix, fetchFrom, threadPosts, mflImport, contractsXml} = ctx;
+    const {lib, loggedIn, dryRun, now, host, leagueId, log, choreLog, forCommissioner, wouldPrefix, fetchFrom, threadPosts, mflImport, contractsXml} = ctx;
     const {asArray, displayName} = lib.mfl;
     const {DEFAULT_YEARS, postText} = lib.contractYears;
     const {addedSince, formLengths, lengthTopics, lengthsDue} = lib.lengths;
@@ -52,13 +52,13 @@ export async function run(ctx, {built, rosters, playerNames, cutDown}, over, rfa
         const missing = team.due.filter((id) => !years.has(id));
         for (const post of unread) {
             const text = postText(post.body).replace(/\s+/g, " ").trim();
-            needsAttention(`Contract lengths: ${teamName(team.id)} posted lengths without the form, which the job doesn't read: "${text.length > 120 ? `${text.slice(0, 120)}…` : text}". Set them on MFL's Edit Player Salaries and Contracts page, or ask them to use the form.`);
+            forCommissioner(`Contract lengths: ${teamName(team.id)} posted lengths without the form, which the job doesn't read: "${text.length > 120 ? `${text.slice(0, 120)}…` : text}". Set them on MFL's Edit Player Salaries and Contracts page, or ask them to use the form.`);
         }
         const chosen = [...years].map(([id, count]) => ({playerId: id, years: count, source: "the form"}));
         if (built.started) {
             chosen.push(...missing.map((id) => ({playerId: id, years: DEFAULT_YEARS, source: "none by week 1: the default"})));
         } else if (pastCut && missing.length) {
-            needsAttention(`Contract lengths: ${teamName(team.id)} has ${missing.length} player(s) without a length since the cut-down date: ${missing.map(name).join(", ")}. Charge the late penalty on MFL's Edit Salary Adjustments page (bylaw 12.6).`);
+            forCommissioner(`Contract lengths: ${teamName(team.id)} has ${missing.length} player(s) without a length since the cut-down date: ${missing.map(name).join(", ")}. Charge the late penalty on MFL's Edit Salary Adjustments page (bylaw 12.6).`, `Contract lengths: missing ${team.id}`);
         }
         if (chosen.length && over.has(team.id)) {
             choreLog(`Contract lengths: ${teamName(team.id)} held, since the team is over the cap or the roster limit. Left for the commissioner.`);

@@ -18,7 +18,7 @@ async function processedWaivers({session, season, leagueId, lib}, period) {
 // teams over the cap or 30 players are held: the add may be reversed, and a dropped player with
 // contract years would owe a penalty
 export async function run(ctx, {built, rosters, transactions, playerNames, cutDown}, over) {
-    const {lib, loggedIn, dryRun, now, host, leagueId, log, choreLog, needsAttention, wouldPrefix, fetchFrom, threadPosts, mflImport, contractsXml} = ctx;
+    const {lib, loggedIn, dryRun, now, host, leagueId, log, choreLog, forCommissioner, wouldPrefix, fetchFrom, threadPosts, mflImport, contractsXml} = ctx;
     const {asArray, displayName} = lib.mfl;
     const {contractDeadline, pendingAdds, windowClosed} = lib.adds;
     const {decideYears, teamPlayers} = lib.contractYears;
@@ -65,7 +65,7 @@ export async function run(ctx, {built, rosters, transactions, playerNames, cutDo
         adds, pending, posts, bidRequests, teams: teamPlayers({rosters, players: playerNames}), contractDeadline
     });
     for (const flag of flags) {
-        needsAttention(`Contract years: ${flag}. Set the years on MFL's Edit Player Salaries and Contracts page.`);
+        forCommissioner(`Contract years: ${flag}. Set the years on MFL's Edit Player Salaries and Contracts page.`);
     }
     const describe = (contract) => {
         const name = displayName(contract.name);

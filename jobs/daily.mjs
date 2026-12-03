@@ -41,7 +41,7 @@
 
 // It only sequences: each chore is jobs/<chore>.mjs, given the context chore-context.mjs makes.
 
-import {appendFileSync, existsSync} from "node:fs";
+import {appendFileSync, existsSync, writeFileSync} from "node:fs";
 import {dirname, join, resolve} from "node:path";
 import {fileURLToPath} from "node:url";
 import {choreContext, loadLib} from "./chore-context.mjs";
@@ -194,6 +194,9 @@ let ctx = null;
 let snapshotWritten = false;
 let iconsChanged = false;
 let backupsChanged = false;
+let missedChanged = false;
+// whether the MFL check ran, which keeps its own misses; a run that never got to it forgets them
+let mflChecked = false;
 let publish = false;
 try {
     // a mistyped "apply" would otherwise look like a switch left to log
@@ -277,7 +280,8 @@ try {
         // stops only payouts
         await chore("Payouts", () => payouts.run(ctx, state, backups ? backups.openFrom : backupStarters.openFromAfterFailure(ctx)));
         // it writes nothing, so last
-        await chore("MFL check", () => mflCheck.run(ctx, state));
+        mflChecked = true;
+        missedChanged = Boolean((await chore("MFL check", () => mflCheck.run(ctx, state)) || {}).changed);
     }
     // last season is for a job that missed its snapshot; a test league may have no site for it
     for (const year of dataIsThisLeagues ? [season - 1, season] : [season]) {
@@ -302,15 +306,31 @@ try {
     needsAttention(`Failed: ${error.message}`);
 } finally {
     try {
+        if (ctx && !mflChecked) {
+            missedChanged = mflCheck.forgetMisses(ctx);
+        }
+    } catch (error) {
+        needsAttention(`MFL check: the misses couldn't be forgotten: ${error.message}`);
+    }
+    try {
         if (ctx) {
             saveExports(ctx);
         }
     } catch (error) {
         needsAttention(`Save pages: the exports couldn't be saved: ${error.message}`);
     }
+    // for the league's issue (jobs/commissioner-issue.mjs), which a dry run leaves alone. A run that
+    // broke leaves it too: what it found may be short of what stands, and its failure emails anyway.
+    if (process.env.COMMISSIONER_ITEMS && !dryRun && !run.attention.length && ctx) {
+        try {
+            writeFileSync(process.env.COMMISSIONER_ITEMS, JSON.stringify({season: ctx.season, items: run.commissionerItems()}));
+        } catch (error) {
+            needsAttention(`The commissioner's items couldn't be written: ${error.message}`);
+        }
+    }
     run.explainFailure();
     const logChanged = !dryRun && run.updateChoreLog(dataDir, now);
-    setOutput("changed", snapshotWritten || iconsChanged || backupsChanged || logChanged ? "true" : "false");
+    setOutput("changed", snapshotWritten || iconsChanged || backupsChanged || missedChanged || logChanged ? "true" : "false");
     setOutput("publish", publish ? "true" : "false");
     log(`Sent MFL ${session.requestsSent()} requests.`);
     run.writeSummary({file: process.env.GITHUB_STEP_SUMMARY, dryRun, requests: session.requestsSent(),

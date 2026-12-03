@@ -65,7 +65,7 @@ async function maybeRfas(ctx, penalties) {
 // a penalty already charged (by a run that failed before the clearing, or by hand), or a $0 one,
 // only gets the contract cleared
 export async function run(ctx, {penalties, lengthDueUnknown}, over) {
-    const {loggedIn, dryRun, log, choreLog, needsAttention, wouldPrefix, mflImport, contractsXml} = ctx;
+    const {loggedIn, dryRun, log, choreLog, needsAttention, forCommissioner, wouldPrefix, mflImport, contractsXml} = ctx;
     const applyDropPenalties = ctx.apply.dropPenalties;
     // blank clears them, and the free agents export then reads $1.00 / 0, as a player never on a roster
     const clearSalaryXml = (penalty) => contractsXml([{playerId: penalty.playerId, salary: "", years: ""}]);
@@ -78,21 +78,26 @@ export async function run(ctx, {penalties, lengthDueUnknown}, over) {
     const lengthDue = penalties.filter((penalty) => penalty.lengthDue && !over.has(penalty.franchiseId));
     let unpriced = [];
     let why = lengthDueUnknown;
+    // an export that couldn't be read broke the run; the rest is the commissioner's to settle
+    let readFailed = Boolean(lengthDueUnknown);
     // one charged already, by hand or by an earlier run, only needs the contract cleared
     if (lengthDueUnknown) {
         unpriced = lengthDue.filter(needsCharge);
     } else {
         unpriced = await maybeRfas(ctx, lengthDue).catch((error) => {
             why = `last season's rosters couldn't be read: ${error.message}`;
+            readFailed = true;
             return lengthDue.filter((penalty) => needsCharge(penalty) && !penalty.addedThisSeason);
         });
         why = why || "each ended last season at 1 year on the same salary: an RFA whose contract ran out owes nothing, one won back at the auction a year's";
     }
-    if (unpriced.length) {
-        needsAttention(`Cap chores: left as they are, since it can't be told whether they owe a penalty (${why}): `
-            + `${unpriced.map((penalty) => penalty.explanation).join(", ")}. Charge any owed by hand with his full name, as here, and the next run `
-            + "clears his contract; clear the salary and years of one who owes nothing on MFL's Edit Player Salaries and Contracts page.");
+    // one item a drop, so a new one is news
+    for (const penalty of unpriced) {
+        (readFailed ? needsAttention : forCommissioner)(`Cap chores: left as it is, since it can't be told whether it owes a penalty (${why}): `
+            + `${penalty.explanation}. Charge any owed by hand with his full name, as here, and the next run clears his contract; `
+            + "clear the salary and years of one who owes nothing on MFL's Edit Player Salaries and Contracts page.", `Cap chores: unpriced ${penalty.franchiseId} ${penalty.playerId} ${penalty.dropped}`);
     }
+
     const toApply = penalties.filter((penalty) => !over.has(penalty.franchiseId) && !unpriced.includes(penalty));
     // held penalties don't count: they can wait for weeks on a team over the cap
     if ((applyDropPenalties || dryRun) && toApply.length > MAX_PENALTIES_PER_RUN) {

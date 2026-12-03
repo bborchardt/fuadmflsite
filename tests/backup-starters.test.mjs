@@ -119,9 +119,9 @@ test("a team's week: a pair that changes nothing says why, for the log", async (
     assert.deepEqual((await changeOf({statuses: {t1: {status: "INA"}, q2: {status: "ACT"}}, scores: [{id: "t1", score: "4.5"}]})).notes, []);
 });
 
-test("a team's week: a Lineup Details row it can't read stops the team, asking MFL nothing", async () => {
-    const {flags, change, reads} = await changeOf({statuses: {}, submissions: [{at: null, starters: ["q1", "t1"]}]});
-    assert.deepEqual([flags, change, reads], [["a lineup on MFL's Lineup Details couldn't be read"], null, []]);
+test("a team's week: a Lineup Details row it can't read stops the team, asking MFL nothing, as something broken, not the team's", async () => {
+    const {flags, misread, change, reads} = await changeOf({statuses: {}, submissions: [{at: null, starters: ["q1", "t1"]}]});
+    assert.deepEqual([flags, misread, change, reads], [[], "a lineup on MFL's Lineup Details couldn't be read", null, []]);
     assert.deepEqual((await changeOf({statuses: {}, submissions: [{at: null, starters: ["q1", "t1"]}]})).notes, []);
 });
 

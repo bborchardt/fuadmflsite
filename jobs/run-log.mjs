@@ -1,13 +1,27 @@
-// What a run of the daily job says: its log, the chore log's entries, what needs the commissioner
-// (which fails the run, so GitHub emails them), the run's summary and league-data's chore-log.md.
+// What a run of the daily job says: its log, the chore log's entries, the run's summary and
+// league-data's chore-log.md, and what it raises, of three kinds (docs/design.md: The daily job):
+// - `needsAttention`: something broke (a chore's error, MFL changed, a setup mistake). It fails the
+//   run, so GitHub emails the commissioner, and a red run always means a fix.
+// - `forCommissioner`: league business, a rule a team is breaking or something to do in MFL. The run
+//   stays green; the league's "Needs the commissioner" issue lists them (jobs/commissioner-issue.mjs),
+//   each under a `key` that stays the same while its text changes (a team over the cap, whatever its
+//   recent moves), so only a new one is emailed.
+// - `warning`: worth seeing in the run, nothing to do yet (an MFL page not given this once).
 
 import {appendFileSync, existsSync, readFileSync, writeFileSync} from "node:fs";
 import {join} from "node:path";
+
+// how the rules' items begin
+export const RULES = "League rules";
+export const OVER_CAP = "Over the cap";
 
 // `onAttention` runs at each flag: the job fails the run there. `print` is the run's output.
 export function runLog({onAttention = () => {}, print = (line) => console.log(line)} = {}) {
     const entries = [];
     const attention = [];
+    // [{key, text}]
+    const commissioner = [];
+    const warnings = [];
     // at the top of a dry run's summary
     const dryRunNotes = [];
 
@@ -24,18 +38,38 @@ export function runLog({onAttention = () => {}, print = (line) => console.log(li
         onAttention();
     }
 
-    // a check skipped for want of an export: flagged when MFL's export has changed, as that won't pass
-    const skipped = (error, message) => (error.changed ? needsAttention : log)(message);
+    function forCommissioner(message, key = message) {
+        choreLog(message);
+        commissioner.push({key, text: message});
+    }
 
-    // the run fails on purpose so GitHub emails the commissioner; the annotation says why
+    function warning(message) {
+        choreLog(message);
+        warnings.push(message);
+    }
+
+    // a check skipped for want of an export: flagged when MFL's export has changed, as that won't pass
+    const skipped = (error, message) => {
+        (error.changed ? needsAttention : log)(message);
+    };
+
+    // the run fails on purpose so GitHub emails the commissioner; the annotation says why. What's for
+    // the commissioner and the warnings are annotated too, without failing it.
     function explainFailure() {
+        const escape = (text) => text.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
+        if (commissioner.length) {
+            print(`::warning title=For the commissioner::${escape(commissioner.map((item) => `- ${item.text}`).join("\n"))}`);
+        }
+        for (const message of warnings) {
+            print(`::warning title=Daily chores::${escape(message)}`);
+        }
         if (!attention.length) {
             return;
         }
         const count = attention.length === 1 ? "1 item needs" : `${attention.length} items need`;
         const text = `Failing the run so it gets noticed: ${count} the commissioner.\n${attention.map((item) => `- ${item}`).join("\n")}`;
         // workflow commands end at a newline, so it and % are escaped
-        print(`::error title=Daily chores need attention::${text.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A")}`);
+        print(`::error title=Daily chores need attention::${escape(text)}`);
     }
 
     // `switches`: what each chore's switch does, a line of the summary; `requests`: how many the run
@@ -44,7 +78,7 @@ export function runLog({onAttention = () => {}, print = (line) => console.log(li
         if (!file) {
             return;
         }
-        const outcome = attention.length ? "Needs attention" : "OK";
+        const outcome = attention.length ? "Needs attention" : commissioner.length ? "OK, with items for the commissioner" : "OK";
         const lines = entries.length ? entries.map((entry) => `- ${entry}`).join("\n") : "Nothing to do.";
         const notes = [...dryRunNotes, switches].map((note) => `${note}\n\n`).join("");
         const load = requests === null ? "" : `\n${requests} request${requests === 1 ? "" : "s"} to MFL.\n`;
@@ -75,5 +109,11 @@ export function runLog({onAttention = () => {}, print = (line) => console.log(li
         return true;
     }
 
-    return {log, choreLog, needsAttention, skipped, entries, attention, dryRunNotes, explainFailure, writeSummary, updateChoreLog};
+    // what the league's issue is set to
+    function commissionerItems() {
+        return commissioner;
+    }
+
+    return {log, choreLog, needsAttention, forCommissioner, warning, skipped, entries, attention, commissioner, warnings, dryRunNotes,
+        explainFailure, writeSummary, updateChoreLog, commissionerItems};
 }

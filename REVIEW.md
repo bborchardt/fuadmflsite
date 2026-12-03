@@ -24,9 +24,11 @@ from AGENTS.md.
   settings line in its header): an
   interface for forks and test leagues, documented in docs/settings.md. Keys and their meanings stay
   stable; a change that would break an existing league's settings needs a new key or a new version.
-- Daily job: repository variables in UPPER_SNAKE; a chore writes only on `apply`. A flag fails the
-  run and says what to do by hand, sending the commissioner to MFL rather than to one of the site's
-  tabs.
+- Daily job: repository variables in UPPER_SNAKE; a chore writes only on `apply`. What it raises
+  is one of `jobs/run-log.mjs`'s three kinds (docs/design.md: The daily job): `needsAttention` only
+  for what broke, which fails the run; `forCommissioner` for a rule broken or what's to do by hand,
+  under a key that stays the same while its words change, saying what to do in MFL rather than on
+  one of the site's tabs; `warning` for what needs nothing yet.
 - MFL pastes: the whole file from master, tab messages first, header last.
 - Dev CLI: Python argparse tools run through uv; `--built`, `--base`, `--ref`, and `--only` as a
   comma list.
