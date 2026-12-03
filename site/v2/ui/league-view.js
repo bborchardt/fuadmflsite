@@ -328,8 +328,9 @@ export function positionsMarkup(rows, {viewer, teamHref}) {
 
 // ---- Winners ----
 
-export function winnersMarkup(result, {viewer, final, teamHref}) {
-    const today = final ? "" : '<p class="fuad-meta fuad-if">If the season ended today</p>';
+// `final`: the year, for last season's shown on this one's site; `over`: the season shown has ended
+export function winnersMarkup(result, {viewer, final, over = Boolean(final), teamHref}) {
+    const today = over ? "" : '<p class="fuad-meta fuad-if">If the season ended today</p>';
     const named = result.prizes.some((prize) => prize.team);
     const division = result.divisionPrize > 0;
     const phone = `<ul class="fuad-rows fuad-phone-only">${result.rows.map((row) => `<li class="fuad-won${row.id === viewer ? " fuad-row-mine" : ""}">
@@ -349,7 +350,7 @@ export function winnersMarkup(result, {viewer, final, teamHref}) {
         </tr>`).join("")}</tbody>
     </table></div>`;
     const names = new Map(result.rows.map((row) => [row.id, row.name]));
-    const prizes = `<div class="fuad-prizes">${result.prizes.map((prize) => `<div class="fuad-prize">
+    const prizes = `<div class="fuad-prizes">${result.prizes.map((prize) => `<div class="fuad-prize${prize.team ? "" : " fuad-prize-open"}">
         <span class="fuad-prize-place${prize.team && prize.team === viewer ? " fuad-mine" : ""}">${esc(prize.place)}${prize.share === null || prize.share === undefined ? "" : ` · ${Math.round(prize.share * 100)}%`}</span>
         ${prize.amount === null ? "" : `<span class="fuad-prize-amount">${esc(ledger(prize.amount))}</span>`}
         ${prize.team ? `<span class="fuad-prize-team"><a href="${esc(teamHref(prize.team))}">${esc(names.get(prize.team) || "")}</a></span>` : ""}
@@ -357,14 +358,14 @@ export function winnersMarkup(result, {viewer, final, teamHref}) {
     // a result saved before the weekly prize was in it
     const weeklyPrize = result.weeklyPrize || payoutSettings().weekly;
     const pot = `<dl class="fuad-pot">
-        <div class="fuad-pot-line"><dt>Pot</dt><dd${result.pot === null ? ' class="fuad-muted"' : ""}>${result.pot === null ? `Not in MFL’s accounting${final ? "" : " yet"}` : esc(ledger(result.pot))}</dd></div>
+        <div class="fuad-pot-line"><dt>Pot</dt><dd${result.pot === null ? ' class="fuad-muted"' : ""}>${result.pot === null ? `Not in MFL’s accounting${over ? "" : " yet"}` : esc(ledger(result.pot))}</dd></div>
         ${result.potEntries.map((entry) => `<div class="fuad-pot-entry"><dt>${esc(entry.description)}</dt><dd>${esc(ledger(entry.amount))}</dd></div>`).join("")}
         <div class="fuad-pot-line"><dt>Weekly points · ${result.weeklyTotal / weeklyPrize} × ${esc(ledger(weeklyPrize).replace(/\.00$/, ""))}</dt><dd>${esc(ledger(-result.weeklyTotal))}</dd></div>
-        <div class="fuad-pot-line"><dt>All-play${final ? "" : " so far"}</dt><dd>${esc(ledger(-result.allPlayPaid))}</dd></div>
+        <div class="fuad-pot-line"><dt>All-play${over ? "" : " so far"}</dt><dd>${esc(ledger(-result.allPlayPaid))}</dd></div>
         <div class="fuad-pot-line fuad-pot-total"><dt>For the playoffs</dt><dd>${result.forPlayoffs === null ? "—" : esc(ledger(result.forPlayoffs))}</dd></div>
     </dl>`;
     return `<section class="fuad-panel" aria-labelledby="fuad-won">
-            <h2 class="fuad-panel-heading" id="fuad-won">${final ? `${esc(final)} payouts` : "Won so far"}</h2>${today}
+            <h2 class="fuad-panel-heading" id="fuad-won">${final ? `${esc(final)} payouts` : over ? "Payouts" : "Won so far"}</h2>${today}
             ${phone}${desktop}
         </section>
         <section class="fuad-panel" aria-labelledby="fuad-prizes">

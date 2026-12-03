@@ -11,7 +11,7 @@ import {DEFAULT_END_WEEK, lineupPositions, seasonWeeks} from "../lib/rules.js";
 import settings from "../lib/settings.js";
 import {bracketRounds, roundsBracket} from "./bracket-model.js";
 import {mflFetch, pageFetch} from "./page-fetch.js";
-import {beforeWeek1} from "./context.js";
+import {beforeWeek1, seasonFacts} from "./context.js";
 import {playerList} from "./player-list.js";
 import {readProjections, readRules} from "./live-scoring.js";
 import {careers, champions} from "./history.js";
@@ -145,6 +145,22 @@ export function drawLeague({context, franchiseId, teamHref}) {
     const namesFor = (year = season) => leagueOf(year).catch(() => null).then(namesOf);
     // the season shown in Standings, Power and Winners: this one, or last one's final before week 1
     const shownSeason = () => beforeSeason().then((before) => (before ? season - 1 : season));
+    // whether this season is over: its championship week ended (as the header's "Season over") and
+    // MFL's scores final through it, so its places stand. One whose end can't be read is going on,
+    // for this drawing: a read that failed is tried again the next.
+    const seasonOver = async () => {
+        const facts = await seasonFacts(context).catch(() => null);
+        if (!(facts && facts.seasonEnd && Date.now() >= facts.seasonEnd)) {
+            return false;
+        }
+        const weeks = seasonWeeks(await leagueOf(season).catch(() => null));
+        return Boolean(weeks) && Number(window.completedWeek) >= weeks.championship;
+    };
+    // the year a view names: only last season's, before week 1, as the site is the season's own
+    const shown = async () => {
+        const year = await shownSeason();
+        return {year, final: year !== season ? String(year) : "", over: year !== season || await seasonOver()};
+    };
     // MFL's page a view replaces, for its "Couldn't load" (nav.js basicHref)
     const basic = (view, year = season) => basicHref(`League/${view}`, {base: `${host}/${year}`, leagueId: context.leagueId});
 
@@ -168,22 +184,21 @@ export function drawLeague({context, franchiseId, teamHref}) {
             });
         },
         standings: async (mount, refreshes) => {
-            const year = await shownSeason();
-            const final = year !== season ? String(year) : "";
+            const {year, final, over} = await shown();
             mount.innerHTML = '<div class="fuad-division-panels"></div><div class="fuad-picture-panel"></div>';
             const load = async () => {
                 const [settings, standing, ytd] = await Promise.all([leagueOf(year), exp("leagueStandings", {}, {year}), exp("weeklyResults", {W: "YTD"}, {year, optional: true})]);
                 const lastRegular = Number(settings.lastRegularSeasonWeek) || 14;
                 const divisions = standings(standing, settings, namesOf(settings), ytd ? allPlayRecords(ytd, lastRegular) : null);
-                const inPlayoffs = Boolean(final) || Number(window.liveScoringWeek) > lastRegular;
+                const inPlayoffs = over || Number(window.liveScoringWeek) > lastRegular;
                 return {divisions, picture: playoffPicture(divisions), inPlayoffs, league: settings, ytd};
             };
             // the playoffs as they stand (bracket-model.js): a rounds league's from the weekly results,
             // any other's from MFL's brackets; null without either, the seeds showing in their place
             const bracket = async ({picture, league, ytd}) => {
                 const seeds = new Map((picture ? picture.seeds : []).map((seed) => [seed.seed, seed.team.id]));
-                const currentWeek = final ? Infinity : Number(window.liveScoringWeek) || Infinity;
-                const completedWeek = final ? Infinity : Number(window.completedWeek) || 0;
+                const currentWeek = over ? Infinity : Number(window.liveScoringWeek) || Infinity;
+                const completedWeek = over ? Infinity : Number(window.completedWeek) || 0;
                 if (settings.playoffs.rounds.length) {
                     const rounds = ytd && roundsBracket(ytd, {rounds: settings.playoffs.rounds, weeks: seasonWeeks(league), seeds, completedWeek, currentWeek});
                     return rounds ? {rounds, ranked: true} : null;
@@ -263,8 +278,7 @@ export function drawLeague({context, franchiseId, teamHref}) {
             });
         },
         winners: async (mount, refreshes) => {
-            const year = await shownSeason();
-            const final = year !== season ? String(year) : "";
+            const {year, final, over} = await shown();
             mount.innerHTML = '<div class="fuad-winners-panel"></div><div class="fuad-champions-panel"></div>';
             const championsMount = mount.lastElementChild;
             drawPanel(championsMount, {
@@ -297,7 +311,7 @@ export function drawLeague({context, franchiseId, teamHref}) {
                     const leaders = divisions.map((division) => division.rows[0].id);
                     if (byRounds()) {
                         // a past season's weeks are all done
-                        const {places, note} = placesByRounds(ytd, settings, divisions, final ? Infinity : Number(window.completedWeek) || 0);
+                        const {places, note} = placesByRounds(ytd, settings, divisions, over ? Infinity : Number(window.completedWeek) || 0);
                         return winnings({accounting, weeklyResults: ytd, standingRows: rows, lastRegularWeek: lastRegular, places, placesNote: note, names, divisionWinners: leaders});
                     }
                     // the places count once the last week has results
@@ -313,7 +327,7 @@ export function drawLeague({context, franchiseId, teamHref}) {
                 },
                 render: (result, body) => {
                     winnersMount.classList.remove("fuad-panel");
-                    body.innerHTML = winnersMarkup(result, {viewer, final, teamHref});
+                    body.innerHTML = winnersMarkup(result, {viewer, final, over, teamHref});
                 }
             });
         }

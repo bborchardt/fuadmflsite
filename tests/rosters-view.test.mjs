@@ -103,11 +103,16 @@ test("Draft: before the draft the viewer's picks and the board; after it next ye
     assert.equal((before.match(/aria-expanded="true" aria-controls="fuad-round-/g) || []).length, 2);
     assert.match(before, /<span class="fuad-row-title"><a href="#rosters-teams\/0002">Kings<\/a><\/span>/);
     assert.doesNotMatch(before, /draft order/);
-    assert.match(before, /Rookie scale/);
+    // the scale prices the draft the tags are for, from the same deadline
+    assert.match(before, /2027 rookie scale/);
+    assert.match(draftMarkup({board, before: true, tags: {phase: "previous", topSalaries: {}}, order: null, viewer: "0001", season: 2026, phone: true}), /2026 rookie scale/);
+    // without the tags: the site's own draft until it's made, then the next
+    assert.match(draftMarkup({board, before: true, tags: null, order: null, viewer: "0001", season: 2026, phone: true}), /2026 rookie scale/);
     const done = [round(1, [pick("0002", "1.01", {player: {id: "9", name: "Ashton Jeanty", position: "RB"}, salary: 8})]), round(2, [pick("0001", "2.01")])];
     const order = {rows: [{pick: 1, id: "0002", name: "Kings", why: "worst record", traded: []}], final: false};
     const phone = draftMarkup({board: done, before: false, tags, order, viewer: "0001", season: 2026, phone: true});
     assert.match(phone, /2027 draft order/);
+    assert.match(draftMarkup({board: done, before: false, tags: null, order, viewer: "0001", season: 2026, phone: true}), /2027 rookie scale/);
     assert.doesNotMatch(phone, /Your 2026 picks/);
     assert.match(phone, /data-player="9">Ashton Jeanty<\/button> <span class="fuad-meta">RB<\/span>/);
     assert.match(phone, /<span class="fuad-row-title"><a href="#rosters-teams\/0002">Kings<\/a><\/span><span class="fuad-meta">worst record/);

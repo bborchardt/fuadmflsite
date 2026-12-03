@@ -457,6 +457,9 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   - once a season, midweek in the regular season: League › Scores' next week shows each team's
     lineup and projections, as MFL's liveScoring lists starters for the week after
     `liveScoringWeek` (docs/mfl.md). Without them it shows only the pairings, logging nothing
+  - once a season, after the championship week's scores are final: League shows the season as over
+    (no "If the season ended today" on Winners), as it goes by MFL's `completedWeek` reaching the
+    championship week (`ui/league.js` seasonOver)
   - once a season: the devices form's rows read for errors, fallbacks and the oldest browsers
   - before a version becomes the header's, and after any header change: the oldest Safari (Devices)
   - once a season, and after a change to v2's colours: `skins.py --refresh`, so a skin MFL changed

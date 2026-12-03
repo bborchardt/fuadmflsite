@@ -176,10 +176,11 @@ export function myPicksPanel(board, {viewer, year, baselines}) {
 }
 
 // `note`: where a ranked scale's first picks come from (scaleNote)
-export function scalePanel(baselines, note = "") {
+// `year`: the draft it prices
+export function scalePanel(baselines, year, note = "") {
     if (!baselines) {
         return `<section class="fuad-panel fuad-scale" aria-labelledby="fuad-scale">
-        <h2 class="fuad-panel-heading" id="fuad-scale">Rookie scale</h2>
+        <h2 class="fuad-panel-heading" id="fuad-scale">${year} rookie scale</h2>
         <p class="fuad-muted fuad-empty">Couldn’t load the trade deadline salaries the rookie scale is set from.</p>
     </section>`;
     }
@@ -187,9 +188,9 @@ export function scalePanel(baselines, note = "") {
     const said = note ? `<p class="fuad-meta fuad-scale-note">${esc(note)}</p>` : "";
     return `<section class="fuad-panel fuad-scale" aria-labelledby="fuad-scale">
         <button type="button" class="fuad-scale-toggle fuad-phone-only" aria-expanded="false" aria-controls="fuad-scale-table">
-            <span class="fuad-panel-heading" id="fuad-scale">Rookie scale</span><span class="fuad-meta fuad-scale-summary">Pick 1: ${esc(scaleText(1, baselines))}</span>
+            <span class="fuad-panel-heading" id="fuad-scale">${year} rookie scale</span><span class="fuad-meta fuad-scale-summary">Pick 1: ${esc(scaleText(1, baselines))}</span>
         </button>
-        <h2 class="fuad-panel-heading fuad-desktop-only">Rookie scale</h2>
+        <h2 class="fuad-panel-heading fuad-desktop-only">${year} rookie scale</h2>
         <div class="fuad-table-scroll fuad-scale-table" id="fuad-scale-table" hidden>${said}<table class="fuad-table">
             <thead><tr><th scope="col">Pick</th>${POSITIONS.map((position) => `<th scope="col" class="fuad-num">${position.code}</th>`).join("")}</tr></thead>
             <tbody>${rows.map((pick) => `<tr><th scope="row">${pick}</th>${POSITIONS.map((position) => `<td class="fuad-num">$${rookieSalary(baselines[position.code], pick)}</td>`).join("")}</tr>`).join("")}</tbody>
@@ -388,6 +389,7 @@ export function draftMarkup({board, before, tags, order, viewer, season, phone})
         }
         parts.push(boardPanel(board, {year: season, viewer, before: false, open: (round) => !before ? !phone : round === 1, baselines}));
     }
-    parts.push(scalePanel(baselines, scaleNote(tags, season)));
+    // without the tags, the draft it prices is the site's own until it's made or the season starts
+    parts.push(scalePanel(baselines, tags ? tagYear : !before || done ? season + 1 : season, scaleNote(tags, season)));
     return parts.join("");
 }
