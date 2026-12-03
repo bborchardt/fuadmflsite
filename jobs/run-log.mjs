@@ -2,16 +2,16 @@
 // league-data's chore-log.md, and what it raises, of three kinds (docs/design.md: The daily job):
 // - `needsAttention`: something broke (a chore's error, MFL changed, a setup mistake). It fails the
 //   run, so GitHub emails the commissioner, and a red run always means a fix.
-// - `forCommissioner`: league business, a rule a team is breaking ("rules") or something to do in
-//   MFL ("todo"). The run stays green; the league's "Needs the commissioner" issue lists them
-//   (jobs/commissioner-issue.mjs), each under a `key` that stays the same while its text changes (a
-//   team over the cap, whatever its recent moves), so only a new one is news.
+// - `forCommissioner`: league business, a rule a team is breaking or something to do in MFL. The run
+//   stays green; the league's "Needs the commissioner" issue lists them (jobs/commissioner-issue.mjs),
+//   each under a `key` that stays the same while its text changes (a team over the cap, whatever its
+//   recent moves), so only a new one is emailed.
 // - `warning`: worth seeing in the run, nothing to do yet (an MFL page not given this once).
 
 import {appendFileSync, existsSync, readFileSync, writeFileSync} from "node:fs";
 import {join} from "node:path";
 
-// the rule checks, as their items' text begins
+// how the rules' items begin
 export const RULES = "League rules";
 export const OVER_CAP = "Over the cap";
 
@@ -19,11 +19,8 @@ export const OVER_CAP = "Over the cap";
 export function runLog({onAttention = () => {}, print = (line) => console.log(line)} = {}) {
     const entries = [];
     const attention = [];
-    // [{kind: "rules" | "todo", key, text}]
+    // [{key, text}]
     const commissioner = [];
-    // the rule checks that didn't run in full ("League rules", "Over the cap"): their items from
-    // earlier runs stand, as not being raised this time doesn't mean they're settled
-    const unchecked = new Set();
     const warnings = [];
     // at the top of a dry run's summary
     const dryRunNotes = [];
@@ -41,13 +38,9 @@ export function runLog({onAttention = () => {}, print = (line) => console.log(li
         onAttention();
     }
 
-    function forCommissioner(message, kind = "todo", key = message) {
+    function forCommissioner(message, key = message) {
         choreLog(message);
-        commissioner.push({kind, key, text: message});
-    }
-
-    function notChecked(...checks) {
-        checks.forEach((check) => unchecked.add(check));
+        commissioner.push({key, text: message});
     }
 
     function warning(message) {
@@ -57,7 +50,6 @@ export function runLog({onAttention = () => {}, print = (line) => console.log(li
 
     // a check skipped for want of an export: flagged when MFL's export has changed, as that won't pass
     const skipped = (error, message) => {
-        notChecked(RULES);
         (error.changed ? needsAttention : log)(message);
     };
 
@@ -119,9 +111,9 @@ export function runLog({onAttention = () => {}, print = (line) => console.log(li
 
     // what the league's issue is synced to: the items, and the rule checks that didn't run in full
     function commissionerItems() {
-        return {items: commissioner, unchecked: [...unchecked]};
+        return commissioner;
     }
 
-    return {log, choreLog, needsAttention, forCommissioner, notChecked, warning, skipped, entries, attention, commissioner, warnings, dryRunNotes,
+    return {log, choreLog, needsAttention, forCommissioner, warning, skipped, entries, attention, commissioner, warnings, dryRunNotes,
         explainFailure, writeSummary, updateChoreLog, commissionerItems};
 }

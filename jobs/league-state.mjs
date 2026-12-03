@@ -1,10 +1,9 @@
 // What the league chores read first and share: the league's exports, built by the version's lib.
 
 import {pendingPenalties} from "./drop-penalties.mjs";
-import {RULES} from "./run-log.mjs";
 
 export async function leagueState(ctx) {
-    const {lib, loggedIn, now, season, host, leagueId, needsAttention, notChecked, skipped, fetchFrom, exportOptions} = ctx;
+    const {lib, loggedIn, now, season, host, leagueId, needsAttention, skipped, fetchFrom, exportOptions} = ctx;
     const {API_BASE, asArray} = lib.mfl;
     const {buildLeague, draftedIds, playersFromExport} = lib.league;
     const {ROSTER_MAX, SALARY_CAP} = lib.rules;
@@ -29,10 +28,6 @@ export async function leagueState(ctx) {
             return null;
         }) : null
     ]);
-    // without the login there's no calendar, so the roster limits before week 1 aren't checked in full
-    if (!loggedIn) {
-        notChecked(RULES);
-    }
     const cutDown = cutDownAt(calendar, season);
     // today's NFL injury report, for injured reserve eligibility; without it that check is skipped
     const currentInjuries = await fetchFrom(API_BASE, "injuries").catch((error) => {
@@ -74,7 +69,6 @@ export async function leagueState(ctx) {
         }
         Object.assign(built, await seasonPhase(season, now, exportOptions, built.weeks));
     } catch (error) {
-        notChecked(RULES);
         needsAttention(`Couldn't tell where the ${season} season is (${error.message}); the League Alerts checks were skipped, and teams over ${ROSTER_MAX} are held.`);
         built.seasonOver = null;
     }

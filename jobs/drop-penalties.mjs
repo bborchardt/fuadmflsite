@@ -92,7 +92,7 @@ export async function run(ctx, {penalties, lengthDueUnknown}, over) {
     for (const penalty of unpriced) {
         forCommissioner(`Cap chores: left as it is, since it can't be told whether it owes a penalty (${why}): `
             + `${penalty.explanation}. Charge any owed by hand with his full name, as here, and the next run clears his contract; `
-            + "clear the salary and years of one who owes nothing on MFL's Edit Player Salaries and Contracts page.", "todo", `Cap chores: unpriced ${penalty.franchiseId} ${penalty.playerId} ${penalty.dropped}`);
+            + "clear the salary and years of one who owes nothing on MFL's Edit Player Salaries and Contracts page.", `Cap chores: unpriced ${penalty.franchiseId} ${penalty.playerId} ${penalty.dropped}`);
     }
 
     const toApply = penalties.filter((penalty) => !over.has(penalty.franchiseId) && !unpriced.includes(penalty));

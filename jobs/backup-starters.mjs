@@ -586,7 +586,7 @@ export async function run(ctx, {league, playerNames, built}) {
                     // a player on a bye, or gone from the team since, has no box: the commissioner's to finish
                     const missing = each.lineup.filter((id) => !form.boxes.has(id));
                     if (missing.length) {
-                        forCommissioner(`Backup starters: ${each.name}'s week ${week} lineup wasn't set, as MFL's form has no box for ${missing.map(nameOf).join(", ")} (on a bye, or no longer on the team); it should be ${each.lineup.map(nameOf).join(", ")}.`, "todo", `Backup starters: lineup ${each.team} week ${week}`);
+                        forCommissioner(`Backup starters: ${each.name}'s week ${week} lineup wasn't set, as MFL's form has no box for ${missing.map(nameOf).join(", ")} (on a bye, or no longer on the team); it should be ${each.lineup.map(nameOf).join(", ")}.`, `Backup starters: lineup ${each.team} week ${week}`);
                         skipped.add(each.team);
                         continue;
                     }

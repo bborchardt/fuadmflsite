@@ -127,9 +127,8 @@ gets it recorded twice.
 
 - **What it tells you** comes in three kinds, so a failed run always means something broke:
   - **The "Needs the commissioner" issue** in fuad-league, assigned to you: rules a team is breaking
-    and what it left for you to do in MFL, emailed only when something is new. Tick a to-do's box
-    once it's done in MFL; rules go on their own (docs/design.md: The daily job, how it's kept). The
-    run itself stays green.
+    and what it left for you to do in MFL, as of the last run, emailed only when something is new
+    (docs/design.md: The daily job). The run itself stays green.
   - **A failed run** (GitHub emails you): something broke, such as a chore's error, a login MFL
     refused, MFL changing what v2 reads, or a setup mistake in the variables. It needs a fix, a code
     change, or only the next run (When something breaks).

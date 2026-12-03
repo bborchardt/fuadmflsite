@@ -105,7 +105,7 @@ function run({scenario = {}, env = {}, files = {"data/franchise-2025.json": SNAP
         requests: read(paths.log).split("\n").filter(Boolean).map((line) => JSON.parse(line)),
         output: Object.fromEntries(read(paths.output).split("\n").filter(Boolean).map((line) => line.split("="))),
         summary: read(paths.summary),
-        // what's for the commissioner (jobs/commissioner-issue.mjs): {items: [{kind, key, text}], unchecked}, or null
+        // what's for the commissioner (jobs/commissioner-issue.mjs): [{key, text}], or null
         commissioner: read(paths.items) ? JSON.parse(read(paths.items)) : null,
         dataDir
     };
@@ -125,8 +125,7 @@ test("an ordinary day without the login: penalties only logged, nothing posted, 
     ]);
     assert.ok(!result.requests.some((request) => request.method === "POST"));
     assert.deepEqual(result.output, {changed: "true", publish: "false"});
-    // without the login, no calendar: the roster limits' rules aren't checked in full, so stand
-    assert.deepEqual(result.commissioner, {items: [], unchecked: ["League rules"]});
+    assert.deepEqual(result.commissioner, []);
     // what each switch does, as the lines don't say a dry run's "Dry run:" on a real one
     assert.match(result.summary, /^## Daily chores: OK\n\nChore switches: DROP_PENALTIES log only \(unset\), CONTRACT_YEARS log only \(unset\), PAYOUTS log only \(unset\), RFA_SALARIES log only \(unset\), BACKUP_STARTERS off \(unset\)\.\n\n- DROP_PENALTIES isn't "apply": would charge \$1 to Alpha/);
     assert.doesNotMatch(result.summary + result.choreLog, /Dry run/);
@@ -185,7 +184,7 @@ test("a player cut while his length is due costs the 1-year penalty; this season
     // contract ran out, or won back at the auction on the same salary: left for the commissioner
     const rfa = run({scenario: {exports: {...exports, "rosters@2025": lastSeason, calendar: cutDown("2026-09-08T23:00:00Z")}}, env: {...LOGIN, DROP_PENALTIES: "apply"}});
     assert.equal(rfa.status, 0, rfa.stdout);
-    assert.deepEqual(rfa.commissioner.items.map((item) => [item.kind, item.key]), [["todo", `Cap chores: unpriced 0002 6 ${DROPPED}`]]);
+    assert.deepEqual(rfa.commissioner.map((item) => item.key), [`Cap chores: unpriced 0002 6 ${DROPPED}`]);
     assert.ok(rfa.entries.includes("Cap chores: left as it is, since it can't be told whether it owes a penalty (each ended last season "
         + "at 1 year on the same salary: an RFA whose contract ran out owes nothing, one won back at the auction a year's): "
         + "Alvin Kamara (0yrs@20, length due, 10/23). Charge any owed by hand with his full name, as here, and the next run clears his contract; "
@@ -237,10 +236,9 @@ test("a team over the cap only by its unsigned rookies (4.6) isn't flagged or he
 test("a team over the cap is for the commissioner, not a failed run, and holds its penalty; the other team's is charged", () => {
     const result = run({scenario: {exports: league({alphaSalary: 290})}, env: {...LOGIN, DROP_PENALTIES: "apply"}});
     assert.equal(result.status, 0, result.stdout);
-    assert.ok(!result.commissioner.unchecked.includes("Over the cap"), result.commissioner.unchecked.join());
     // one item a team, whatever its moves
-    assert.deepEqual(result.commissioner.items.map((item) => [item.kind, item.key]), [["rules", "Over the cap: 0001"]]);
-    assert.match(result.commissioner.items[0].text, /^Over the cap: Alpha/);
+    assert.deepEqual(result.commissioner.map((item) => item.key), ["Over the cap: 0001"]);
+    assert.match(result.commissioner[0].text, /^Over the cap: Alpha/);
     assert.match(result.entries[0], /^Over the cap: Alpha/);
     assert.match(result.entries[0], /Joe Mixon/);
     assert.deepEqual(result.entries.slice(1), ["Charged $8 to Beta for Ollie Gordon (2yrs@10, 10/23), and cleared the player's contract."]);

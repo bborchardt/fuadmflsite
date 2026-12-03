@@ -46,7 +46,7 @@ import {dirname, join, resolve} from "node:path";
 import {fileURLToPath} from "node:url";
 import {choreContext, loadLib} from "./chore-context.mjs";
 import {mflSession} from "./mfl-session.mjs";
-import {OVER_CAP, RULES, runLog} from "./run-log.mjs";
+import {runLog} from "./run-log.mjs";
 import {leagueState} from "./league-state.mjs";
 import {leagueRules, overCap} from "./over-cap.mjs";
 import * as dropPenalties from "./drop-penalties.mjs";
@@ -180,15 +180,11 @@ async function leagueSeason() {
     throw new Error(`Couldn't tell whether the league has a ${year} site: HTTP ${response.status}`);
 }
 
-// the rule checks a chore makes, which can't be taken as settled when it fails (jobs/run-log.mjs)
-const CHECKS = {"League chores": [RULES, OVER_CAP], "League rules": [RULES], "Cap chores": [OVER_CAP]};
-
 // each chore fails on its own, flagged under its name
 async function chore(name, work) {
     try {
         return await work();
     } catch (error) {
-        run.notChecked(...(CHECKS[name] || []));
         needsAttention(`${name}: ${error.message}`);
         return undefined;
     }
@@ -307,7 +303,6 @@ try {
     }
     publish = !dryRun && (snapshotWritten || stale.length > 0 || iconsPublish);
 } catch (error) {
-    run.notChecked(RULES, OVER_CAP);
     needsAttention(`Failed: ${error.message}`);
 } finally {
     try {

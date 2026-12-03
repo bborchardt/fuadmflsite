@@ -471,25 +471,19 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   - **Broken** (`needsAttention`): a chore's error, a login refused, MFL changing what v2 reads (or
     not giving it two runs running), a page the job reads not as it expects, a setup mistake. It
     fails the run, and GitHub emails the commissioner.
-  - **For the commissioner** (`forCommissioner`): a rule a team is breaking (`rules`), the same
-    rules League Alerts shows, or what the job leaves to the commissioner in MFL (`todo`). The run
-    stays green, and the league repository's "Needs the commissioner" issue lists them
-    (`jobs/commissioner-issue.mjs`), which the league's `daily.yml` grants `issues: write` for:
-    - it opens, assigned to the repository's owner, with the first item, and a run comments only
-      with one that's new, so GitHub emails then and not each morning an item stands. An item is
-      known by its key, not its words: a team over the cap or the roster limit, a team's missing
-      lengths, a week's lineup, a drop it can't price is one item, whatever its count, names or
-      recent moves;
-    - a rule stands while runs raise it, and goes when a run that made its check in full doesn't. A
-      check that didn't finish (its chore failed, an export it needs skipped, no login for the
-      calendar) leaves its items;
-    - a to-do is a box to tick, and stands until the commissioner ticks it, as many are raised once
-      (a week settled, a window closing). Ticked, it stays ticked and quiet while runs still raise
-      it (lengths still missing once the late penalty is charged), and goes when they don't; raised
-      after that, it's new;
-    - edits to the list email nobody, and the issue closes when nothing is left. An item's words are
-      cut at 1,000 characters; a list past GitHub's limit on an issue's length fails the step, saying
-      to tick what's done.
+  - **For the commissioner** (`forCommissioner`): a rule a team is breaking, the same rules League
+    Alerts shows, or what the job leaves to the commissioner in MFL. The run stays green, and the
+    league repository's "Needs the commissioner" issue (`jobs/commissioner-issue.mjs`, which the
+    league's `daily.yml` grants `issues: write` for) tells the commissioner instead. It lists what
+    the last run found, no more: each run sets the list, comments with what wasn't on it, and closes
+    the issue when nothing is left, so GitHub emails when something is new and not each morning an
+    item stands. It opens assigned to the repository's owner. An item is known by its key, not its
+    words, where they change from run to run: a team over the cap or the roster limit, a week's
+    lineup, a drop it can't price. Something raised once (a week settled) is emailed then and is off
+    the list the next run, as the comment holds it. The list keeps its keys as hashes, so nothing a
+    member wrote is read back; an item's words are cut at 1,000 characters, and a list past GitHub's
+    limit on an issue's length ends with how many more the run's page has. A run that broke still
+    sets the list to what it found, which may be less: its failure says so.
   - **A warning** (`warning`): on the run's page, no email; today only an MFL page not given once.
     The reads not given are kept in `league-data`'s `mfl-check-missed.json`, so the next real run
     flags one missed again. Each real run rewrites it, with none when the check didn't run in full

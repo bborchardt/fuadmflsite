@@ -133,9 +133,6 @@ export async function pageChecks({season, leagueId, franchise, partner, playerId
 // kept a copy, which a change's flag then says.
 // Resolves to {changed, unchecked, count}: what v2 can't read, and what MFL didn't give this time (a
 // refusal, an error, its home page), each flagged by the job. Without a franchise, only the exports.
-// the reads MFL didn't give the last real run, in league-data, so a second miss in a row is flagged
-export const MISSED_FILE = "mfl-check-missed.json";
-
 export async function checkMfl(context, {exportRead, pageRead, version, keep = () => false}) {
     const changed = [];
     // [{read, text}]: `read` which one, apart from why it failed
@@ -193,13 +190,15 @@ export async function checkMfl(context, {exportRead, pageRead, version, keep = (
     return {changed, unchecked, count};
 }
 
-// What v2 reads from MFL that the chores don't, as the commissioner's own team sees it: a change MFL
-// made fails the run before a member meets it. Only the exports without a team of the login's.
-// the misses emptied, when the check doesn't run at all (the league's own chores failed first), so
-// the next run's "the last run" is still the one before
+// the reads MFL didn't give the last real run, in league-data, so a second miss in a row is flagged
+export const MISSED_FILE = "mfl-check-missed.json";
+
 // a read's key among the misses: by its name, less a week's number (live_stats_05.txt), which
 // changes from one run to the next
 export const missKey = (each) => (each.name || each.what).replace(/_\d+(\.\w+)$/, "$1");
+
+// the misses emptied, when the check doesn't run at all (the run failed before it), so the next
+// run's "the last run" is still the one before
 
 export function forgetMisses({dryRun, dataDir, dataIsThisLeagues}) {
     const file = join(dataDir, MISSED_FILE);
@@ -210,6 +209,8 @@ export function forgetMisses({dryRun, dataDir, dataIsThisLeagues}) {
     return false;
 }
 
+// What v2 reads from MFL that the chores don't, as the commissioner's own team sees it: a change MFL
+// made fails the run before a member meets it. Only the exports without a team of the login's.
 export async function run(ctx, {built, rosters, league}) {
     const {dryRun, dataDir, dataIsThisLeagues, log} = ctx;
     // the reads MFL didn't give the last real run; only the league's own runs keep them, as
