@@ -94,8 +94,9 @@ function reveal() {
     document.documentElement.classList.remove("fuad-cloak");
 }
 
-// A reload, the browser's or the app's Refresh, reads everything afresh, as a write does (store.js
-// markWrite); not one a page makes on its own (ui/back.js). Safari before 15 has only the older
+// A reload, the browser's or the app's Refresh, reads afresh what a write does (store.js markWrite):
+// what's kept less than a day, not what's kept a day (the league's settings, the player list), as
+// each Refresh would read those again too. Not one a page makes on its own (ui/back.js). Safari before 15 has only the older
 // performance.navigation.
 function askedReload() {
     let own = false;
