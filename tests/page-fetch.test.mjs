@@ -391,51 +391,46 @@ test("after any write on this device, the page asks again for what's kept less t
     }
 });
 
-test("Franchise setup's save forgets every viewer's copy of this league's league export and Moves' copy, nothing else", async () => {
+test("after Franchise setup's save, the league export kept a day is asked afresh, and one asked before it and answered after isn't used", async () => {
     const items = new Map();
-    const localStorage = {getItem: (key) => (items.has(key) ? items.get(key) : null), setItem: (key, value) => items.set(key, String(value)), removeItem: (key) => items.delete(key)};
-    globalThis.window = {localStorage: new Proxy(localStorage, {
-        ownKeys: () => [...items.keys()],
-        getOwnPropertyDescriptor: () => ({enumerable: true, configurable: true})
-    })};
+    globalThis.window = {franchise_id: "0001", liveScoringWeek: 6, location: {pathname: "/2026/home/48571"},
+        localStorage: {getItem: (key) => (items.has(key) ? items.get(key) : null), setItem: (key, value) => items.set(key, String(value)), removeItem: (key) => items.delete(key)}};
+    const realFetch = globalThis.fetch;
+    const asked = [];
+    let names = "old";
+    let hold = null;
+    globalThis.fetch = (url) => {
+        asked.push(url);
+        const body = JSON.stringify({league: {name: names}});
+        return hold ? new Promise((resolve) => {
+            hold = () => resolve(new Response(body, {status: 200}));
+        }) : Promise.resolve(new Response(body, {status: 200}));
+    };
     try {
-        const {forgetLeague} = await import("../site/v2/ui/page-fetch.js");
-        const {save, saved} = await import("../site/v2/ui/store.js");
-        const entry = JSON.stringify({expires: Date.now() + MINUTE, body: "{}"});
-        const other = "https://www44.myfantasyleague.com/2026/export?TYPE=league&L=11111&JSON=1";
-        for (const key of [`fuad.keep.0001|${league("league")}`, `fuad.keep.guest|${league("league")}`, `fuad.keep.0001|${league("rosters")}`, `fuad.keep.0001|${other}`]) {
-            items.set(key, entry);
-        }
-        save("fuad.leagueSettings.2026.48571", {name: "old"}, MINUTE);
-        save("fuad.rules.2026", {}, MINUTE);
-        forgetLeague({season: 2026, leagueId: "48571"});
-        assert.deepEqual([...items.keys()].filter((key) => key.startsWith("fuad.keep.")), [`fuad.keep.0001|${league("rosters")}`, `fuad.keep.0001|${other}`]);
-        assert.equal(saved("fuad.leagueSettings.2026.48571"), null);
-        assert.ok(saved("fuad.rules.2026"));
-        // an answer asked for before the save, arriving after it, isn't kept: it holds the old name
-        const realFetch = globalThis.fetch;
-        let answer;
-        globalThis.fetch = () => new Promise((resolve) => {
-            answer = () => resolve(new Response(JSON.stringify({league: {name: "old"}}), {status: 200}));
-        });
-        try {
-            const {pageFetch} = await import("../site/v2/ui/page-fetch.js");
-            const late = pageFetch(league("league", "&late=1"));
-            await new Promise((resolve) => setTimeout(resolve, 5));
-            forgetLeague({season: 2026, leagueId: "48571"});
-            answer();
-            await late;
-            assert.equal([...items.keys()].some((key) => key.includes("late=1")), false);
-            // asked after, it's kept as ever
-            await new Promise((resolve) => setTimeout(resolve, 5));
-            const fresh = pageFetch(league("league", "&late=2"));
-            answer();
-            await fresh;
-            assert.equal([...items.keys()].some((key) => key.includes("late=2")), true);
-        } finally {
-            globalThis.fetch = realFetch;
-        }
+        const {pageFetch} = await import("../site/v2/ui/page-fetch.js");
+        const {markWrite} = await import("../site/v2/ui/store.js");
+        const url = league("league", "&day=1");
+        const nameOf = async () => (await (await pageFetch(url)).json()).league.name;
+        assert.equal(await nameOf(), "old");
+        // kept a day: an ordinary write leaves it
+        await new Promise((resolve) => setTimeout(resolve, 2));
+        markWrite();
+        assert.equal(await nameOf(), "old");
+        assert.equal(asked.length, 1);
+        // a read on its way as the member saves Setup, answered after with the old name
+        await new Promise((resolve) => setTimeout(resolve, 2));
+        hold = true;
+        const late = pageFetch(league("league", "&day=2"));
+        await new Promise((resolve) => setTimeout(resolve, 2));
+        markWrite(Date.now(), {day: true});
+        names = "new";
+        hold();
+        await late;
+        hold = null;
+        assert.equal(await nameOf(), "new");
+        assert.equal((await (await pageFetch(league("league", "&day=2"))).json()).league.name, "new");
     } finally {
+        globalThis.fetch = realFetch;
         delete globalThis.window;
     }
 });

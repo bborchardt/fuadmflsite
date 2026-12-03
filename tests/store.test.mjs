@@ -278,6 +278,13 @@ test("a write on this device makes what was kept or drawn before it out of date,
     markWrite();
     assert.equal(await cached("fuad.test.short", 2 * MINUTE, load), 3);
     assert.equal(await cached("fuad.test.long", DAY, load), 2);
+    // Franchise setup's save reaches what's kept a day (a team's name), not what's kept longer
+    await cached("fuad.test.week", 7 * DAY, load);
+    age(items, "fuad.test.long", MINUTE);
+    age(items, "fuad.test.week", MINUTE);
+    markWrite(Date.now(), {day: true});
+    assert.equal(await cached("fuad.test.long", DAY, load), 5);
+    assert.equal(await cached("fuad.test.week", 7 * DAY, load), 4);
 }));
 
 test("a write is remembered on the page with storage full or blocked; a read in its millisecond is after it", async () => {

@@ -191,20 +191,14 @@ test("a restyle that fails partway leaves every field in the form, with MFL's Sa
     assert.deepEqual(pressed(form), pressed(before));
 });
 
-test("saving the form forgets the league export kept a day, which holds the team's name, so the next screen shows the new one", () => {
+test("saving the form is a write that reaches what's kept a day, as the league's settings hold the team's name", () => {
     const items = new Map();
-    const url = "https://www48.myfantasyleague.com/2026/export?TYPE=league&L=50965&JSON=1";
-    items.set(`fuad.keep.0001|${url}`, JSON.stringify({expires: Date.now() + 60000, body: "{}"}));
-    const localStorage = {getItem: (key) => (items.has(key) ? items.get(key) : null), setItem: (key, value) => items.set(key, String(value)), removeItem: (key) => items.delete(key)};
-    globalThis.window = {localStorage: new Proxy(localStorage, {
-        ownKeys: () => [...items.keys()],
-        getOwnPropertyDescriptor: () => ({enumerable: true, configurable: true})
-    })};
+    globalThis.window = {localStorage: {getItem: (key) => (items.has(key) ? items.get(key) : null), setItem: (key, value) => items.set(key, String(value)), removeItem: (key) => items.delete(key)}};
     try {
         const doc = page("member", "FRANCHISE");
         restyleSetup(doc, {context, franchiseId: "0001"});
         doc.querySelector("form").dispatchEvent(new doc.defaultView.Event("submit"));
-        assert.equal(items.has(`fuad.keep.0001|${url}`), false);
+        assert.deepEqual([...items.keys()].map((key) => key.split("@")[0]).sort(), ["fuad.wroteAt", "fuad.wroteDayAt"]);
     } finally {
         delete globalThis.window;
     }

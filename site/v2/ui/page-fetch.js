@@ -3,7 +3,7 @@
 // is forgotten, so Retry asks again. Exports that rarely change are also kept in the browser
 // (`keepFor`), so the next page reuses them instead of asking MFL again.
 
-import {forget, markWrite, storage, sweep, wroteAt} from "./store.js";
+import {beforeWrite, markWrite, storage, sweep} from "./store.js";
 import {TIME_ZONE} from "../lib/zone.js";
 import {HELD} from "../lib/mfl.js";
 
@@ -80,37 +80,11 @@ export function keepable(url, body) {
     }
 }
 
-// A member's change in Franchise setup (a team's name) is in the league export, kept a day, which a
-// write doesn't outdate (store.js markWrite): its copies are forgotten, so the next screen asks
-// afresh. Every viewer's on this device, as a name is the same for each. When, too: an answer asked
-// for before, still on its way, isn't kept (`keep`).
-const FORGOT = "fuad.leagueForgotAt.";
-const leagueOf = (url) => {
-    try {
-        const params = new URL(url).searchParams;
-        return params.get("TYPE") === "league" ? params.get("L") : null;
-    } catch (error) {
-        return null;
-    }
-};
-export function forgetLeague({season, leagueId}, now = Date.now()) {
-    const isLeagues = (url) => leagueOf(url) === String(leagueId);
-    storage.set(`${FORGOT}${leagueId}`, String(now));
-    try {
-        Object.keys(window.localStorage).filter((name) => name.startsWith(KEEP) && isLeagues(name.slice(name.indexOf("|") + 1)))
-            .forEach((name) => storage.remove(name));
-    } catch (error) {
-        // storage is blocked: nothing is kept
-    }
-    // Moves' copy (ui/moves.js)
-    forget(`fuad.leagueSettings.${season}.${leagueId}`);
-}
-
-// one kept less than a day is out of date once it's older than the last write (store.js markWrite)
+// one is out of date once it's older than the last write that reaches it (store.js beforeWrite)
 function keptEntry(key, maxAge) {
     try {
         const entry = JSON.parse(storage.get(key));
-        return entry && entry.expires > Date.now() && (maxAge >= DAY || (entry.asked || 0) >= wroteAt()) ? entry : null;
+        return entry && entry.expires > Date.now() && !beforeWrite(entry.asked || 0, maxAge) ? entry : null;
     } catch (error) {
         return null;
     }
@@ -123,11 +97,6 @@ function keep(key, body, maxAge, asked) {
     // an answer asked for before the one kept, arriving after it, doesn't replace it
     const current = keptEntry(key, DAY);
     if (current && (current.asked || 0) > asked) {
-        return;
-    }
-    // a league export asked for before Franchise setup's save (forgetLeague) holds the old name
-    const leagueId = leagueOf(key.slice(key.indexOf("|") + 1));
-    if (leagueId && asked <= (Number(storage.get(`${FORGOT}${leagueId}`)) || 0)) {
         return;
     }
     storage.set(key, JSON.stringify({expires: Date.now() + maxAge, asked, body}));
@@ -232,7 +201,7 @@ const responses = new Map();
 export function pageFetch(url, init) {
     const key = String(url);
     const held = responses.get(key);
-    if (!held || held.until <= Date.now() || (held.short && held.asked < wroteAt())) {
+    if (!held || held.until <= Date.now() || beforeWrite(held.asked, held.maxAge)) {
         // a failed read is asked again next time, unless a newer one has taken its place
         const drop = () => {
             if ((responses.get(key) || {}).request === request) {
@@ -258,7 +227,7 @@ export function pageFetch(url, init) {
                 drop();
                 throw error;
             });
-        responses.set(key, {request, until: stored ? stored.expires : Date.now() + (maxAge || MOVES_KEPT), asked: askedAt, short: maxAge < DAY});
+        responses.set(key, {request, until: stored ? stored.expires : Date.now() + (maxAge || MOVES_KEPT), asked: askedAt, maxAge});
     }
     // each caller reads its own copy of the body
     return responses.get(key).request.then((response) => response.clone());

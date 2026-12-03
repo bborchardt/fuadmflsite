@@ -6,7 +6,6 @@
 
 import {esc} from "./html.js";
 import {markWrite} from "./store.js";
-import {forgetLeague} from "./page-fetch.js";
 import {LOOKS, lookOf, looksMarkup, wireLooks} from "./looks.js";
 
 // MFL's screen (its `C=`) by the name its link row gives it
@@ -127,7 +126,7 @@ export function restyleSetup(doc, {context, franchiseId}) {
         wireLooks(picker.querySelector(".fuad-looks"), context, lookOf(doc));
     }
     if (FORMS[screen]) {
-        restyleForm(doc, FORMS[screen], franchiseId, context);
+        restyleForm(doc, FORMS[screen], franchiseId);
     }
     doc.documentElement.classList.add("fuad-setup", "fuad-side");
     return true;
@@ -237,7 +236,7 @@ function hint(doc, cell, parent) {
 
 // MFL's table of fields as v2's: labels over fields, switches, More settings closed, one Save. MFL's
 // inputs are moved, never remade, so the form sends what MFL's would.
-function restyleForm(doc, spec, franchiseId, context) {
+function restyleForm(doc, spec, franchiseId) {
     const form = doc.querySelector('#withmenus > form[action="csetup"]');
     const table = form && [...form.children].find((child) => child.matches("table.report"));
     const rows = table && readRows(table, franchiseId);
@@ -295,10 +294,9 @@ function restyleForm(doc, spec, franchiseId, context) {
     // as MFL's does, it can't be pressed twice; back to this page, it can again
     form.addEventListener("submit", () => {
         save.classList.add("fuad-saving");
-        // a write, so the next screen reads afresh (store.js), the league export too, which holds the
-        // team's name
-        markWrite();
-        forgetLeague(context);
+        // a write, so the next screen reads afresh (store.js), what's kept a day too: the league's
+        // settings hold the team's name
+        markWrite(Date.now(), {day: true});
     });
     doc.defaultView.addEventListener("pageshow", () => save.classList.remove("fuad-saving"));
     const foot = make(doc, "div", "fuad-setup-save");
