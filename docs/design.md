@@ -61,7 +61,8 @@ Why the league site and the daily job work the way they do. MFL's own behavior i
   MFL's page after it, as a read between could be from before MFL saved. It costs that device a few
   reads once, a few times a season. A team's icon in a list is the still the daily job
   publishes (`jobs/team-icons.mjs`), so a new one shows there after its next run, on the team's own
-  page at once. A change on another device, or on an MFL page v2
+  page at once, and on Franchise setup's Customize as saved, at a list's size and a team page's,
+  with a line saying lists follow within a day. A change on another device, or on an MFL page v2
   doesn't restyle, shows once those copies are 2 minutes old, a team's name once its day is up; MFL's
   own lag after a change is MFL's.
 - **A member's screens that write are on the home page** (`ui/here.js`; `drawLineupHere`,

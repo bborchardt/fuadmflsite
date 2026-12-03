@@ -119,8 +119,8 @@ test("Basic shows the team and owner names; its email is Contact's, kept but hid
 
 test("Customize: the icon and logo first; what only reaches MFL's pages under More settings, closed; Full width is the team sheet's", () => {
     const {doc, shown, details} = restyled("FCUSTOM");
-    assert.deepEqual(labels(shown), ["Icon URL", "Or upload an icon", "Logo URL", "Or upload a logo"]);
-    assert.match(shown.querySelector(":scope > .fuad-setup-hint").textContent, /^Logo shows on your team page\. .*up to 24 hours/);
+    assert.deepEqual(labels(shown), ["Your icon", "Icon URL", "Or upload an icon", "Logo URL", "Or upload a logo"]);
+    assert.equal(shown.querySelector(":scope > .fuad-setup-hint").textContent, "Logo shows on your team page. Icon shows next to your team name on other pages.");
     assert.equal(details.length, 1);
     assert.equal(details[0].querySelector("summary").textContent, "More settings");
     assert.equal(details[0].hasAttribute("open"), false);
@@ -212,4 +212,47 @@ test("saving Basic is a write that reaches what's kept a day, as the league's se
     } finally {
         delete globalThis.window;
     }
+});
+
+test("Customize shows the icon as saved, at a list's size and a team page's, fetched afresh from MFL, saying lists follow within a day", () => {
+    const doc = page("member", "FCUSTOM");
+    restyleSetup(doc, {context, franchiseId: "0001"});
+    const preview = doc.querySelector(".fuad-setup-icon");
+    assert.ok(preview);
+    // first, above the field it shows
+    assert.equal(preview.nextElementSibling.querySelector("#FRANCHISE_ICON0001") !== null, true);
+    const sources = [...preview.querySelectorAll("img")].map((image) => image.getAttribute("src"));
+    assert.equal(sources.length, 2);
+    for (const src of sources) {
+        assert.match(src, /^https:\/\/www44\.myfantasyleague\.com\/fflnetdynamic2026\/48571_franchise_icon0001\.png\?fuad=\d+$/);
+    }
+    assert.equal(preview.querySelector(".fuad-setup-hint").textContent, "A new icon can take up to a day to show everywhere on the site.");
+    // said once
+    assert.doesNotMatch(doc.querySelector(".fuad-setup-form").textContent, /24 hours/);
+    // a picture elsewhere on the web is shown as given; none set, no preview
+    const elsewhere = page("member", "FCUSTOM");
+    elsewhere.getElementById("FRANCHISE_ICON0001").setAttribute("value", "https://i.imgur.com/iKyZOoL.jpeg?x=1");
+    restyleSetup(elsewhere, {context, franchiseId: "0001"});
+    assert.equal(elsewhere.querySelector(".fuad-setup-icon img").getAttribute("src"), "https://i.imgur.com/iKyZOoL.jpeg?x=1");
+    const none = page("member", "FCUSTOM");
+    none.getElementById("FRANCHISE_ICON0001").setAttribute("value", "");
+    restyleSetup(none, {context, franchiseId: "0001"});
+    assert.equal(none.querySelector(".fuad-setup-icon"), null);
+    // the line still says when a first one shows, under the field
+    assert.match(none.getElementById("FRANCHISE_ICON0001").closest(".fuad-setup-field").textContent, /up to a day to show everywhere/);
+    // an address with a query of its own keeps it as it is
+    const query = page("member", "FCUSTOM");
+    query.getElementById("FRANCHISE_ICON0001").setAttribute("value", "https://www44.myfantasyleague.com/show_image?NAME=a%20b&flag");
+    restyleSetup(query, {context, franchiseId: "0001"});
+    assert.match(query.querySelector(".fuad-setup-icon img").getAttribute("src"), /^https:\/\/www44\.myfantasyleague\.com\/show_image\?NAME=a%20b&flag&fuad=\d+$/);
+    // a picture that won't load says so
+    const broken = page("member", "FCUSTOM");
+    restyleSetup(broken, {context, franchiseId: "0001"});
+    broken.querySelector(".fuad-setup-icon img").dispatchEvent(new broken.defaultView.Event("error"));
+    assert.equal(broken.querySelector(".fuad-setup-icon-pics"), null);
+    assert.match(broken.querySelector(".fuad-setup-icon").textContent, /couldn't be loaded/);
+    // another screen has none
+    const basic = page("member", "FRANCHISE");
+    restyleSetup(basic, {context, franchiseId: "0001"});
+    assert.equal(basic.querySelector(".fuad-setup-icon"), null);
 });

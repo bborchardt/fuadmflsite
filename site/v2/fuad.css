@@ -4469,6 +4469,17 @@ body .fuad-setup-hint { margin: 0; font-size: 13px; line-height: 1.4; color: var
 
 body .fuad-setup-hint a { color: inherit; }
 
+/* Customize's icon as saved, at a list's size and a team page's (#fuad-rosters .fuad-team-pic, -xl) */
+.fuad-setup-icon-pics { display: flex; align-items: center; gap: 16px; }
+
+.fuad-setup-icon-pic { display: inline-block; flex: none; border-radius: 50%; overflow: hidden; background: var(--fuad-quiet); }
+
+.fuad-setup-icon-small { width: 24px; height: 24px; }
+
+.fuad-setup-icon-large { width: 56px; height: 56px; }
+
+body .fuad-setup-icon-pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
 .fuad-setup-yn { position: relative; align-self: flex-start; display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--fuad-page); }
 
 .fuad-setup-yn input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
