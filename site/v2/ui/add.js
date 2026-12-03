@@ -44,7 +44,6 @@ import {drawHere, markSaving} from "./here.js";
 import {
     bannerMarkup, controlSelector, deskHome, dialogMarkup, dropList, freeAgentList, freeAgentRowsMarkup, loadingMarkup, moveChecks, phoneHome, phonePlayers, phoneTitle, reviewForm
 } from "./add-view.js";
-import {seasonClosed} from "./season-closed.js";
 
 const FLASH_KEY = "fuad.addFlash";
 
@@ -162,10 +161,6 @@ export async function drawAdd({context, franchiseId, source = document, mount: g
     // commissioner's view stays MFL's
     if (!franchiseId || franchiseId === "0000") {
         standAside();
-        return;
-    }
-    // a past season's site, whose moves MFL has locked
-    if (await seasonClosed(context, {mount, show, page: (year) => `${window.location.origin}/${year}/add_drop?L=${encodeURIComponent(context.leagueId)}`})) {
         return;
     }
     // MFL's answer to an add made on its own form (docs/mfl.md: Forms) has no form or lists

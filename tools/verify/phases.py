@@ -217,9 +217,6 @@ class Phased(harness.Mfl):
             snapshot["season"] = int(re.search(r"(\d{4})\.json$", url.path)[1])
             return route.fulfill(content_type="application/json", body=json.dumps(snapshot))
         if url.netloc.endswith("myfantasyleague.com") and url.path.endswith("/export"):
-            # the next season's site, which MFL answers 404 for until the league renews
-            if year == "2027":
-                return route.fulfill(status=404, body="")
             body = self.phase.export(year, query)
             if body is None and year == "2026" and query.get("TYPE") != ["nflSchedule"]:
                 body = json.loads(super().export(query))

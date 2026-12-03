@@ -319,14 +319,6 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   the devices form counts: a fallback that happens is a design issue to fix, not a member's to work
   around. A move made there that breaks the league's rules is the daily job's to flag, its
   penalties and contract years held.
-- **A past season's moves are closed:** once the league has the next season's site, MFL locks this
-  one's moves: Add's, IR's and Trades' pages refuse, and Drop's takes a move and refuses it then. Once
-  the season's championship week has ended (the header's "Season over"), Add, Drop, IR and Trades ask
-  MFL once a day whether the next season's `league` export is there (`ui/season-closed.js`), and if
-  it is say "The 2025 season is over. Moves are made on the 2026 site.", linking to the same screen
-  there. In season nothing more is asked. MFL answers 404, or an error, for a season with no site, as
-  the daily job finds each morning (`jobs/daily.mjs` leagueSeason); a read that fails otherwise counts
-  as no site, so the screens draw as ever and MFL's page has the last word.
 - **Views v2 rebuilds offer MFL's page when they fail:** Scores, Standings, Power, Teams, a team and
   Draft replace MFL's page (MFL's links to it open v2's, `ui/frame.js`), so one that can't load
   would leave no way to it. Its "Couldn't load standings." has Basic view beside Retry, a link to
@@ -442,7 +434,6 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   | The daily job's check (`jobs/mfl-check.mjs`) | every morning | An export, page or feed v2 reads that MFL changed or removed, as the commissioner's team sees it; MFL's picker script's pick or bid rule changed from the saved copy Add follows | How a page draws; MFL's other scripts; the message board's pages; what only a member's own settings change; the commissioner's own pages |
   | `lib/rounds.js` (`roundPlaces`), in a league with `playoffs.rounds` | each time League › Winners or Rosters › Draft loads in the playoffs | The commissioner's playoff-week matchups not fitting the rounds: a round's weeks not MFL's, a week with none, a team back after going out, a head-to-head round's winners not going on, or a ranked round's top scores, or its `advance`, not going on; all but the last two show a note in place of the places | Matchups that fit the rounds but aren't what the league decided; on League › Scores, a ranked round's card is left out when a round's team has no matchup that week, with nothing said |
   | The NFL data hub's contracts (`jobs/nfl-contracts.mjs`) | every morning | nflverse's contracts file without a column the job reads, DynastyProcess's ids without MFL's or the NFL's, or the two matching under 300 players: the run fails, emailing the hub's owner, and the hub keeps the last file | A contract OverTheCap has wrong or late; a player the id list gives the wrong MFL id |
-  | The daily job's season (`jobs/daily.mjs` leagueSeason) | every morning | MFL no longer answering 404 for the next season's `league` export before the league renews, which the job then takes for the season it's on and fails on; Moves' past-season check (`ui/season-closed.js`) relies on the same answer | Its answer once the next site is made |
   | The devices form's rows (Devices) | each page with errors | A fallback, a "Couldn't load" or an "MFL's … has changed" a member met | What no member opened |
 
 - **Checked by hand,** each when it's due:
@@ -468,8 +459,7 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
     `liveScoringWeek` (docs/mfl.md). Without them it shows only the pairings, logging nothing
   - once a season, after the championship week's scores are final: League shows the season as over
     (no "If the season ended today" on Winners), as it goes by MFL's `completedWeek` reaching the
-    championship week (`ui/league.js` seasonOver); then, after the league renews, the old season's
-    Moves say it's over and link to the new site
+    championship week (`ui/league.js` seasonOver)
   - once a season: the devices form's rows read for errors, fallbacks and the oldest browsers
   - before a version becomes the header's, and after any header change: the oldest Safari (Devices)
   - once a season, and after a change to v2's colours: `skins.py --refresh`, so a skin MFL changed

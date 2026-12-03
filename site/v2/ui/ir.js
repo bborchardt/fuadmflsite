@@ -16,7 +16,6 @@ import {controlSelector, irMarkup, loadingMarkup, moveCount} from "./ir-view.js"
 import {replaceEntry} from "./dialog.js";
 import {drawHere, markSaving} from "./here.js";
 import {askedPlayer} from "./nav.js";
-import {seasonClosed} from "./season-closed.js";
 
 const FLASH_KEY = "fuad.irFlash";
 
@@ -52,10 +51,6 @@ export async function drawIR({context, franchiseId, dropHref, source = document,
     // commissioner's view stays MFL's
     if (!franchiseId || franchiseId === "0000") {
         standAside();
-        return;
-    }
-    // a past season's site, whose moves MFL has locked
-    if (await seasonClosed(context, {mount, show, page: (year) => `${window.location.origin}/${year}/options?L=${encodeURIComponent(context.leagueId)}&O=18`})) {
         return;
     }
     const page = readIRPage(source, franchiseId);
