@@ -10,7 +10,7 @@ import {strict} from "./checked.js";
 const DAY = 24 * 60 * 60 * 1000;
 // the season's facts are read again each day, and kept for settledPastDraft the season through
 const SEASON = 365 * DAY;
-const factsKey = (season, viewer) => `fuad.context.${season}.${viewer}`;
+export const factsKey = (season, viewer) => `fuad.context.${season}.${viewer}`;
 
 // a week's first kickoff, in seconds, kept a day; null until MFL schedules the week
 export const kickoffAt = (season, week) => cached(`fuad.kickoff.${season}.${week}`, DAY, async () => {

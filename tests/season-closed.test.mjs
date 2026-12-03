@@ -14,12 +14,14 @@ const AHEAD = at("2099-01-05T18:00:00Z");
 // `end`: the championship week's last kickoff; `next`: MFL's answer for the next season's league
 let season;
 let asked;
+let items;
+const stored = () => [...items.keys()];
 const realFetch = globalThis.fetch;
 const setUp = ({year, end, next}) => {
     season = {year, end, next};
 };
 beforeEach(() => {
-    const items = new Map();
+    items = new Map();
     globalThis.window = {
         location: {origin: "https://www44.myfantasyleague.com", pathname: "/2025/home/48571"},
         localStorage: {getItem: (key) => (items.has(key) ? items.get(key) : null), setItem: (key, value) => items.set(key, String(value)), removeItem: (key) => items.delete(key)}
@@ -68,20 +70,21 @@ test("once it has ended, the next season's site closes this one's moves, asked o
     assert.equal(nextAsks(), 1);
 });
 
-test("no site for the season after (MFL's 404, or an error in its answer) is kept a day; one that can't be told leaves the moves open", async () => {
+test("no site for the season after (MFL's 404) is kept a day; any other answer leaves the moves open, asked again", async () => {
     setUp({year: 2007, end: OVER, next: 404});
     assert.equal(await laterSeasonSite({season: 2007, leagueId: "48571"}), false);
     assert.equal(await laterSeasonSite({season: 2007, leagueId: "48571"}), false);
     assert.equal(nextAsks(), 1);
+    assert.ok(stored().some((name) => name.includes("laterSite.2007")));
     setUp({year: 2011, end: OVER, next: {error: {$t: "Invalid league"}}});
     assert.equal(await laterSeasonSite({season: 2011, leagueId: "48571"}), false);
-    assert.equal(await laterSeasonSite({season: 2011, leagueId: "48571"}), false);
-    assert.equal(nextAsks(), 1);
+    // pageFetch keeps the answer for the page's life, so a page again would ask again
+    assert.ok(!stored().some((name) => name.includes("laterSite.2011")));
     setUp({year: 2013, end: OVER, next: new TypeError("Load failed")});
     assert.equal(await laterSeasonSite({season: 2013, leagueId: "48571"}), false);
 });
 
-test("a closed screen says so, linking to itself on the next season's site; placeholders only while MFL is asked", async () => {
+test("a closed screen says so, linking to itself on the next season's site; placeholders only while anything is waited for", async () => {
     setUp({year: 2015, end: OVER, next: LEAGUE});
     const page = (year) => `https://www44.myfantasyleague.com/${year}/options?L=48571&O=257`;
     const mount = {innerHTML: ""};
@@ -90,8 +93,9 @@ test("a closed screen says so, linking to itself on the next season's site; plac
     assert.ok(shown >= 1);
     assert.equal(mount.innerHTML, closedMarkup("2015", page(2016)));
     assert.match(mount.innerHTML, /The 2015 season is over\. Moves are made on the <a href="https:\/\/www44\.myfantasyleague\.com\/2016\/options\?[^"]*O&#x3D;257">2016 site<\/a>\./);
-    // in season the screen is left as it was
+    // in season, with the day's facts stored, the screen is left as it was: nothing waited for
     setUp({year: 2018, end: AHEAD, next: LEAGUE});
+    await laterSeasonSite({season: 2018, leagueId: "48571"});
     const open = {innerHTML: "as drawn"};
     assert.equal(await seasonClosed({season: "2018", leagueId: "48571"}, {mount: open, show: () => {}, page}), false);
     assert.equal(open.innerHTML, "as drawn");

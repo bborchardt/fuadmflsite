@@ -442,6 +442,7 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   | The daily job's check (`jobs/mfl-check.mjs`) | every morning | An export, page or feed v2 reads that MFL changed or removed, as the commissioner's team sees it; MFL's picker script's pick or bid rule changed from the saved copy Add follows | How a page draws; MFL's other scripts; the message board's pages; what only a member's own settings change; the commissioner's own pages |
   | `lib/rounds.js` (`roundPlaces`), in a league with `playoffs.rounds` | each time League › Winners or Rosters › Draft loads in the playoffs | The commissioner's playoff-week matchups not fitting the rounds: a round's weeks not MFL's, a week with none, a team back after going out, a head-to-head round's winners not going on, or a ranked round's top scores, or its `advance`, not going on; all but the last two show a note in place of the places | Matchups that fit the rounds but aren't what the league decided; on League › Scores, a ranked round's card is left out when a round's team has no matchup that week, with nothing said |
   | The NFL data hub's contracts (`jobs/nfl-contracts.mjs`) | every morning | nflverse's contracts file without a column the job reads, DynastyProcess's ids without MFL's or the NFL's, or the two matching under 300 players: the run fails, emailing the hub's owner, and the hub keeps the last file | A contract OverTheCap has wrong or late; a player the id list gives the wrong MFL id |
+  | The daily job's season (`jobs/daily.mjs` leagueSeason) | every morning | MFL no longer answering 404 for the next season's `league` export before the league renews, which the job then takes for the season it's on and fails on; Moves' past-season check (`ui/season-closed.js`) relies on the same answer | Its answer once the next site is made |
   | The devices form's rows (Devices) | each page with errors | A fallback, a "Couldn't load" or an "MFL's … has changed" a member met | What no member opened |
 
 - **Checked by hand,** each when it's due:
@@ -465,6 +466,10 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   - once a season, midweek in the regular season: League › Scores' next week shows each team's
     lineup and projections, as MFL's liveScoring lists starters for the week after
     `liveScoringWeek` (docs/mfl.md). Without them it shows only the pairings, logging nothing
+  - once a season, after the championship week's scores are final: League shows the season as over
+    (no "If the season ended today" on Winners), as it goes by MFL's `completedWeek` reaching the
+    championship week (`ui/league.js` seasonOver); then, after the league renews, the old season's
+    Moves say it's over and link to the new site
   - once a season: the devices form's rows read for errors, fallbacks and the oldest browsers
   - before a version becomes the header's, and after any header change: the oldest Safari (Devices)
   - once a season, and after a change to v2's colours: `skins.py --refresh`, so a skin MFL changed
