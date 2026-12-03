@@ -39,7 +39,7 @@ async function hubFile(url, fetchImpl, now) {
 export async function build({hub, sources = SOURCES, fetchImpl = fetch, now = new Date(), log = console.log}) {
     const indexText = await hubFile(`${hub}${INDEX}`, fetchImpl, now);
     const index = indexText === null ? {files: {}} : JSON.parse(indexText);
-    if (!index || typeof index.files !== "object") {
+    if (!index || !index.files || typeof index.files !== "object" || Array.isArray(index.files)) {
         throw new Error(`The hub's ${INDEX} isn't as this job writes it`);
     }
     const written = new Set(sources.flatMap((source) => source.FILES));

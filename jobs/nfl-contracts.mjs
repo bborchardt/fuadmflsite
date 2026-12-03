@@ -15,6 +15,8 @@ export const CONTRACTS_FILE = "contracts/v1.json";
 export const FILES = [CONTRACTS_FILE];
 // the positions a fantasy roster holds, as OverTheCap names them
 const POSITIONS = new Set(["QB", "RB", "WR", "TE", "K"]);
+// as nflverse's file has them (its Parquet schema, read in December 2026: season_history, not the
+// data dictionary's cols; year_signed a 32-bit integer, so a Number, not a BigInt)
 const COLUMNS = ["position", "team", "is_active", "year_signed", "years", "value", "apy", "guaranteed", "player_page", "gsis_id", "season_history"];
 // a week's contracts match about 765 players; far fewer is a file or id list that has changed, not a
 // league of free agents
@@ -45,7 +47,8 @@ export function nflContracts(rows, ids, from) {
     for (const row of rows) {
         const id = row.is_active && POSITIONS.has(row.position) && mflOf.get(row.gsis_id);
         // a row without a year or an amount is left out, as v2 would leave it out of the popup
-        const amounts = [row.value, row.apy, row.guaranteed || 0];
+        const guaranteed = row.guaranteed === null || row.guaranteed === undefined ? 0 : row.guaranteed;
+        const amounts = [row.value, row.apy, guaranteed];
         if (!id || !(Number(row.years) > 0) || !Number.isInteger(row.year_signed) || !amounts.every((amount) => Number.isFinite(amount) && amount >= 0)) {
             continue;
         }
@@ -53,7 +56,9 @@ export function nflContracts(rows, ids, from) {
         // team's release not yet recorded) read as both, as OverTheCap writes a move in the season
         const had = players.get(id);
         if (had && (had.signed > Number(row.year_signed) || (had.signed === Number(row.year_signed) && had.value >= money(row.value)))) {
-            if (had.signed === Number(row.year_signed) && had.value === money(row.value) && had.team !== row.team) {
+            const alike = had.signed === Number(row.year_signed) && had.value === money(row.value) && had.years === Number(row.years)
+                && had.apy === money(row.apy) && had.guaranteed === money(guaranteed);
+            if (alike && had.team !== row.team) {
                 had.team = [...had.team.split("/"), String(row.team || "")].filter((team, i, all) => team && all.indexOf(team) === i).sort().join("/");
             }
             continue;
@@ -64,7 +69,7 @@ export function nflContracts(rows, ids, from) {
         const page = String(row.player_page || "").match(/^https:\/\/overthecap\.com\/player\/([\w-]+\/\d+)\/?$/);
         players.set(id, {
             team: String(row.team || ""), signed: Number(row.year_signed), years: Number(row.years),
-            value: money(row.value), apy: money(row.apy), guaranteed: money(row.guaranteed || 0),
+            value: money(row.value), apy: money(row.apy), guaranteed: money(guaranteed),
             capHits, page: page ? page[1] : null
         });
     }

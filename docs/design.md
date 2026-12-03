@@ -546,15 +546,16 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   isn't in My alerts' saved copy; a fresh one that changes the alert draws My alerts again from what
   it shows, with nothing more asked of MFL. GitHub answers a browser without a login 60 times an hour. No other member's
   page asks. A file the job published on Pages would have every member download v2 again each day,
-  as each deploy gives every file a new ETag.
+  as each deploy gives every file a new ETag, whatever its content (the times the build gives its
+  files aren't kept).
 
 ## NFL data
 
 - **NFL data is published once, for every league, by the NFL data hub**: data the site reads that
   no league owns. It's served from its own repository's GitHub Pages
   (`bborchardt/fuad-nfl-data`, `https://bborchardt.github.io/fuad-nfl-data/`), so publishing it never
-  redeploys this site: a Pages deploy gives every file a new ETag, whatever its content, so data
-  published with the site would have every member download v2 again. A fork reads the same hub.
+  redeploys this site, which would have every member download v2 again (GitHub's API, above). A
+  fork reads the same hub.
 - **The hub holds data; the code that makes it is here** (`jobs/nfl-data.mjs`, a source a file
   `jobs/nfl-<source>.mjs`, `.github/workflows/nfl-data.yml`): the hub's own workflow holds only its
   schedule (every morning at 08:10 UTC, after nflverse's update) and calls this repository's, which

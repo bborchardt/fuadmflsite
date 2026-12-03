@@ -36,13 +36,16 @@ test("two active contracts signed the same year for the same money read as both 
     const both = [row(1000, {team: "Browns", year_signed: 2026, years: 1}), row(1000, {team: "Patriots", year_signed: 2026, years: 1})];
     assert.equal(nflContracts([...both, ...rows.slice(1)], ids(rows), 2026).get("91000").team, "Browns/Patriots");
     assert.equal(nflContracts([...both.reverse(), ...rows.slice(1)], ids(rows), 2026).get("91000").team, "Browns/Patriots");
+    // alike but for the years too: two deals, not one move; the first kept
+    const unlike = [row(1000, {team: "Browns", year_signed: 2026, years: 1}), row(1000, {team: "Patriots", year_signed: 2026, years: 2})];
+    assert.equal(nflContracts([...unlike, ...rows.slice(1)], ids(rows), 2026).get("91000").team, "Browns");
 });
 
 test("a row without an amount or a year signed is left out, as v2 would leave it out", () => {
     const rows = many();
-    const players = nflContracts([...rows, row(1, {value: NaN}), row(2, {guaranteed: -1}), row(3, {year_signed: null}), row(4, {guaranteed: null})],
-        ids([...rows, row(1), row(2), row(3), row(4)]), 2026);
-    assert.deepEqual(["91", "92", "93", "94"].filter((id) => players.has(id)), ["94"]);
+    const players = nflContracts([...rows, row(1, {value: NaN}), row(2, {guaranteed: -1}), row(3, {year_signed: null}), row(4, {guaranteed: null}), row(5, {guaranteed: NaN})],
+        ids([...rows, row(1), row(2), row(3), row(4), row(5)]), 2026);
+    assert.deepEqual(["91", "92", "93", "94", "95"].filter((id) => players.has(id)), ["94"]);
     assert.equal(players.get("94").guaranteed, 0);
     assert.equal(readContracts(JSON.parse(contractsText(2026, players))).size, players.size);
 });
@@ -209,6 +212,7 @@ test("a source that fails keeps its files as the hub has them, and the run says 
 
 test("a hub that can't be read publishes nothing, rather than lose what's on it; a file no source writes is retired", async () => {
     await assert.rejects(runWith({hub: {"index.json": null}}).done, /Couldn't read the hub's .*index\.json: HTTP 503/);
+    await assert.rejects(runWith({hub: {"index.json": JSON.stringify({files: null})}}).done, /index\.json isn't as this job writes it/);
     await assert.rejects(runWith({hub: {"index.json": "unreachable"}}).done, /Couldn't read the hub's .*index\.json: network error \(fetch failed\)/);
     // no index (a first run, or Pages answering 404 for a moment) with a source failing: nothing published
     const bare = await runWith({files: {...FIXTURES, [PLAYER_IDS]: undefined}}).done;

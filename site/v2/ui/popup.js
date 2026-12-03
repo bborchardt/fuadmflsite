@@ -142,7 +142,7 @@ function actionButtons(player, {mine, ownerId, actions, franchiseId}) {
     return shown.length ? `<div class="fuad-popup-actions">${shown.map(([label, href]) => `<a class="fuad-button fuad-button-outline" href="${esc(href)}">${esc(label)}</a>`).join("")}</div>` : "";
 }
 
-function drawPlayer(body, player, {context, franchiseId, teamNames, teamHref, currentWeek, actions = null}) {
+function drawPlayer(body, player, {context, franchiseId, teamNames, teamHref, currentWeek, contracts, actions = null}) {
     const ownerId = holderOf(player, player.holders, teamNames);
     const ownerName = ownerId ? teamNames.get(ownerId) || "" : "";
     const mine = Boolean(franchiseId && ownerId === franchiseId);
@@ -165,9 +165,9 @@ function drawPlayer(body, player, {context, franchiseId, teamNames, teamHref, cu
     </div>`;
 
     // the NFL contract once the hub's file is in, at once when it came with MFL's page; without it, nothing
-    loadContracts().then((contracts) => {
+    contracts.then((read) => {
         const spot = body.querySelector("[data-nfl]");
-        const contract = contracts && contracts.get(player.id);
+        const contract = read && read.get(player.id);
         if (spot && contract) {
             spot.outerHTML = contractSection(contract, Number(context.season));
         } else if (spot) {
@@ -291,13 +291,15 @@ export function installPopup({context, franchiseId, teamHref}) {
             });
         }
         const dialog = layer.querySelector(".fuad-popup");
+        // asked once an open, so a failure isn't asked again as the player draws
+        let contracts = null;
         drawPanel(layer.querySelector(".fuad-popup-body"), {
             what: "this player",
             rows: 6,
             load: async () => {
                 const held = holders(context);
                 // asked beside MFL's page rather than after it, so it's usually in when the player draws
-                loadContracts();
+                contracts = loadContracts();
                 if (!players.has(playerId)) {
                     const player = readPlayerPage(await page(`${window.location.origin}/${context.season}/player?L=${context.leagueId}&P=${encodeURIComponent(playerId)}`));
                     if (!player) {
@@ -319,7 +321,7 @@ export function installPopup({context, franchiseId, teamHref}) {
                 }
                 dialog.querySelector("h2").textContent = player.name;
                 dialog.querySelector(".fuad-popup-meta").textContent = [player.position, NFL_TEAMS[player.team] || player.team, player.jersey && `#${player.jersey}`].filter(Boolean).join(" · ");
-                drawPlayer(body, player, {context, franchiseId, teamNames, teamHref, currentWeek: Number(window.liveScoringWeek) || 0, actions});
+                drawPlayer(body, player, {context, franchiseId, teamNames, teamHref, currentWeek: Number(window.liveScoringWeek) || 0, contracts: contracts || loadContracts(), actions});
             }
         });
     }

@@ -144,8 +144,8 @@ from AGENTS.md.
 - The NFL data hub (`https://bborchardt.github.io/fuad-nfl-data/`, its own repository's Pages): the
   player popup asks for the NFL contracts once a page, as it first opens, as Pages' cache allows (10
   minutes). While it's down, or the file isn't as the source writes it (logged), the popup leaves the
-  section out and is otherwise unaffected. Not this site's Pages, whose every deploy would have
-  every member download v2 again. (ui/nfl-contracts.js: `loadContracts`)
+  section out and is otherwise unaffected. Not this site's Pages (docs/design.md: NFL data).
+  (ui/nfl-contracts.js: `loadContracts`)
 - nflverse contracts and DynastyProcess player IDs: the NFL data hub's run reads both each morning,
   once for every league, as nothing in them is any league's. While either is down, or they match
   under 300 players, the run fails (emailing the hub's owner) and the hub keeps the last file, which

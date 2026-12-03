@@ -17,7 +17,7 @@ import globals from "globals";
 // entry lists all its selectors: a selector for all of site/ goes in SITE_SYNTAX
 const SITE_SYNTAX = [{selector: "CallExpression[callee.property.name='at']", message: "ES2022 .at() is forbidden: older iPhones lack it."}];
 const FETCH_MESSAGE = "Ask MFL through ui/page-fetch.js: mflFetch for a read, mflConfirm for one confirming a move or finishing one under way, mflSend (or moves.js send) for a move. "
-    + "A file of the site's own on Pages: fetch, with a disable comment saying so.";
+    + "A file of the site's own on Pages, or the NFL data hub's: fetch, with a disable comment saying so.";
 // called, or passed on (`{fetchImpl: fetch}`), which would skip page-fetch.js just as well
 const NO_FETCH = [
     {selector: "CallExpression[callee.name='fetch']", message: FETCH_MESSAGE},
@@ -59,7 +59,8 @@ export default [
     },
     {
         // every request to MFL goes through page-fetch.js, so a 429 holds reads on every page; a direct
-        // fetch is only for the site's own files on Pages, each with a disable comment saying so
+        // fetch is only for the site's own files on Pages and the NFL data hub's, each with a disable
+        // comment saying so
         files: ["site/v2/ui/**/*.js"],
         ignores: ["site/v2/ui/page-fetch.js"],
         rules: {"no-restricted-syntax": ["error", ...SITE_SYNTAX, ...NO_FETCH]}
