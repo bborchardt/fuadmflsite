@@ -29,9 +29,10 @@ season's rules until next season's site exists, whose pages go by its own file.
 
 The values below are FUAD's (`settings/48571/2026.v2.json`, v2's copy of 2026's file, which names v1): v2's defaults, with the wordmark, data
 address, backup starters and renumbered franchises its own. Its 2025 site runs v2 (`2025.json`) with
-the same values but 2025's rookie scale, which priced the 2026 draft: bylaw 8.3.1 then took each first
-pick from a salary rank, but the 2025 snapshot keeps only each position's top five, so the file
-gives the first picks that ranking came to (QB $20, RB $8, the rest $1) as `firstPick`.
+the same values, kept the same as 2026's by hand, and 2025's rookie scale, which prices the 2026
+draft. 2025's bylaw 8.3.1 takes each first pick from a salary rank, which the 2025 snapshot is too
+shallow to give (it keeps each position's top five), so the file holds the first picks it comes to
+as `firstPick`: QB $20, RB $8, the rest $1. A test holds 2025's values too.
 
 ## Test leagues
 

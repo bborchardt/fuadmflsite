@@ -118,7 +118,8 @@ Why the league site and the daily job work the way they do. MFL's own behavior i
 - **One folder per version, pinned per season.** MFL keeps each season's site and copies the
   messages forward at renewal, so a past season keeps the version, and the rules, it was played
   under. Rule changes and visible redesigns get a new version; small fixes go in place. A version
-  offered only as the beta changes in place, redesigns included: only its testers run it.
+  offered only as the beta changes in place, redesigns included: only its testers run it. So does one
+  only a past season names: FUAD's 2025 site, finished, runs v2 as it stands.
 - **The commissioner's results screen** (Home › Load auction or rookie draft, `ui/load-form.js`,
   `lib/load.js`) reads the league's sheet as pasted from the spreadsheet and sends only what differs
   from MFL, so a run that stops partway is finished by reading the sheet again. Rosters go through
