@@ -4,8 +4,9 @@ docs/design.md and docs/mfl.md explain why things are as they are; MFL behaves i
 
 ## Easy to trip over
 - `site/vN/` runs live in members' browsers as soon as master deploys. Visible or rule changes go in
-  a new version; ask the maintainer before changing a live one in place. A version offered only as
-  the beta (named by no season's settings file, `rules`) changes in place.
+  a new version; ask the maintainer before changing a live one in place. A version no current or
+  future season's settings file names (`rules`) changes in place: the beta, even where a finished
+  season runs it (FUAD's 2025 runs v2).
 - The daily job loads `lib/` from the version its league's settings file names (`rules` in
   `settings/<league>/<season>.json`), or the `JOB_BETA` variable's, which the season's file names or
   has a copy in its format for (docs/settings.md): A change there reaches the job's writes to MFL on its next run, and a new

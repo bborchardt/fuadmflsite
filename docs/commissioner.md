@@ -14,8 +14,9 @@ The site reaches members through MFL home page messages. Their text lives in `mf
 | `message-commish.html` | The Commish tab's message | v1 only |
 | `message-links.html` | The Links tab's message | v1 only |
 
-v2 draws everything from the header and ignores the three tabs. They stay while v1 is in use: anyone
-outside the beta, or falling back from it, gets v1. Once v1 is retired, the three tab messages can be
+v2 draws everything from the header and ignores the three tabs. They stay while v1 is in use: on 2026's
+site, anyone outside the beta, or falling back from it, gets v1. The 2025 site runs v2, so it needs only
+the header. Once v1 is retired, the three tab messages can be
 deleted from MFL.
 
 MFL copies the messages forward when the league renews, so a message needs pasting only when a pull

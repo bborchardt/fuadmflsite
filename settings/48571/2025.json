@@ -1,0 +1,10 @@
+{
+    "rules": "v2",
+    "wordmark": "FUAD",
+    "data": "https://bborchardt.github.io/fuad-league/data/",
+    "backupStarters": true,
+    "rookieScale": {
+        "firstPick": { "QB": 20, "RB": 8, "WR": 1, "TE": 1, "PK": 1 }
+    },
+    "renumberedFranchises": [{ "was": "0009", "now": "0005", "through": 2020 }]
+}

@@ -222,6 +222,12 @@ test("the time zone is one MFL shows, labelled as MFL labels it", async () => {
     assert.equal(zoneOffset(Date.UTC(2026, 11, 6, 18) / 1000), -6 * 3600);
 });
 
+test("FUAD's 2025 site has its rules: today's, with the rookie scale that priced the 2026 draft", () => {
+    const listed = {defaults: data.defaults, leagues: seasonEntries(data.leagues, "2025")};
+    const {settings: values} = resolveSettings(listed, "48571", null);
+    assert.deepEqual(values, {...FUAD, rookieScale: {firstPick: {QB: 20, RB: 8, WR: 1, TE: 1, PK: 1}, dropPerPick: 0.20}});
+});
+
 test("a listed league's settings ignore a header's", () => {
     const {settings: values, league: status} = resolveSettings(file, "48571", {wordmark: "X", salaryCap: 1});
     assert.deepEqual(values, FUAD);
