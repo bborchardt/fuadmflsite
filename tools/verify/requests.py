@@ -56,7 +56,8 @@ VISITS = ["first visit", "returning visit"]
 # what MFL's own page polls, with XMLHttpRequest, every few seconds; v2 reads these with fetch
 MFL_POLLS = ("_chat.xml", "_visitors.xml")
 PAGES_HOST = "bborchardt.github.io"
-# the one outside read v2 makes, only on the commissioner's pages (REVIEW.md: Accepted decisions)
+# the outside read v2 makes only on the commissioner's pages (REVIEW.md: Accepted decisions); the
+# player popup's NFL contracts, the other, aren't read here, as no screen opens the popup
 COMMISH_ONLY = "api.github.com/repos/bborchardt/fuad-league/actions/workflows/daily.yml/runs"
 # a member's pages: MFL's Become Commissioner link taken out as MFL's page draws it
 MEMBER = """new MutationObserver(() => document.querySelectorAll('a[href*="BECOME=0000"]').forEach((a) => a.remove()))

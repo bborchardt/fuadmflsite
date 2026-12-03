@@ -45,9 +45,13 @@ export function nflContracts(rows, ids, season) {
         if (!id || !(Number(row.years) > 0)) {
             continue;
         }
-        // a player with two active rows: his latest
+        // a player with two active rows: his latest, or the larger; two alike but for the team (one
+        // team's release not yet recorded) read as both, as OverTheCap writes a move in the season
         const had = players.get(id);
-        if (had && had.signed >= Number(row.year_signed)) {
+        if (had && (had.signed > Number(row.year_signed) || (had.signed === Number(row.year_signed) && had.value >= money(row.value)))) {
+            if (had.signed === Number(row.year_signed) && had.value === money(row.value) && had.team !== row.team) {
+                had.team = [...had.team.split("/"), row.team].filter((team, i, all) => all.indexOf(team) === i).sort().join("/");
+            }
             continue;
         }
         const capHits = (row.season_history || [])

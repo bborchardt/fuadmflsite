@@ -11,6 +11,11 @@ export function money(amount) {
     return `$${Number.isInteger(value) ? value : value.toFixed(2)}`;
 }
 
+// an amount in millions, as NFL contracts are: "$55.0M", or "$915K" under a million
+export function millions(amount) {
+    return amount >= 1 ? `$${amount.toFixed(1)}M` : `$${Math.round(amount * 1000)}K`;
+}
+
 // "12.5" to `digits` places; "—" for a number not known (NaN: lib/mfl.js numberOf)
 export const figure = (value, digits = 0) => (typeof value === "number" && Number.isFinite(value) ? value.toFixed(digits) : "—");
 

@@ -1427,8 +1427,9 @@ test("backup starters: a week without backups is settled without waiting for nfl
     scenario.files = {};
     const result = run({scenario, files: BACKUP_FILES, env: {...LOGIN, BACKUP_STARTERS: "apply"}});
     assert.equal(result.status, 0, result.stdout);
-    // DynastyProcess's ids are read for the NFL contracts all the same
+    // DynastyProcess's ids once, for the NFL contracts alone
     assert.ok(!result.requests.some((request) => /roster_weekly/.test(request.url)));
+    assert.equal(result.requests.filter((request) => request.url === PLAYER_IDS).length, 1);
     assert.deepEqual(JSON.parse(readFileSync(join(result.dataDir, "backup-starters.json"), "utf8")), {2026: [1, 2, 3, 4, 5, 6]});
 });
 
@@ -1519,10 +1520,17 @@ test("NFL contracts: nflverse's, matched to MFL's ids, written to league-data an
     assert.match(dry.stdout, /Dry run: would write NFL contracts for 320 players \(320 new or changed\)\./);
 });
 
-test("NFL contracts: nflverse unreachable is flagged, and league-data's file left as it was", () => {
+test("NFL contracts: nflverse or DynastyProcess unreachable, or too few matched, is flagged, and league-data's file left as it was", () => {
     const kept = "{\"players\":{}}\n";
-    const result = run({scenario: {files: {[NFLVERSE_CONTRACTS]: null}}, files: {"data/franchise-2025.json": SNAPSHOT_2025, "nfl-contracts.json": kept}});
-    assert.equal(result.status, 1);
-    assert.ok(result.entries.includes(`NFL contracts: Couldn't load ${NFLVERSE_CONTRACTS}: HTTP 404`), result.entries.join("\n"));
-    assert.equal(readFileSync(join(result.dataDir, "nfl-contracts.json"), "utf8"), kept);
+    const tooFew = CONTRACT_FILES[PLAYER_IDS].split("\r\n").slice(0, 100).join("\r\n") + "\r\n";
+    for (const [files, flag] of [
+        [{[NFLVERSE_CONTRACTS]: null}, `NFL contracts: Couldn't load ${NFLVERSE_CONTRACTS}: HTTP 404`],
+        [{[PLAYER_IDS]: null}, `NFL contracts: Couldn't load ${PLAYER_IDS}: HTTP 404`],
+        [{[PLAYER_IDS]: tooFew}, "NFL contracts: only 85 players' contracts matched MFL's ids, under the 300 expected: nflverse's contracts or DynastyProcess's ids may have changed"]
+    ]) {
+        const result = run({scenario: {files}, files: {"data/franchise-2025.json": SNAPSHOT_2025, "nfl-contracts.json": kept}});
+        assert.equal(result.status, 1);
+        assert.ok(result.entries.includes(flag), result.entries.join("\n"));
+        assert.equal(readFileSync(join(result.dataDir, "nfl-contracts.json"), "utf8"), kept);
+    }
 });

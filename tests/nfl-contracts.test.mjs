@@ -1,7 +1,9 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {MIN_PLAYERS, contractsText, nflContracts} from "../jobs/nfl-contracts.mjs";
-import {contractSection, contractsUrl, loadContracts, millions, readContracts} from "../site/v2/ui/nfl-contracts.js";
+import {contractSection, loadContracts} from "../site/v2/ui/nfl-contracts.js";
+import {contractsUrl, readContracts} from "../site/v2/ui/nfl-contracts-model.js";
+import {millions} from "../site/v2/ui/format.js";
 
 const year = (y, cap) => ({year: String(y), team: "Bills", cap_number: cap});
 const row = (n, more = {}) => ({
@@ -21,6 +23,13 @@ test("the job keeps each fantasy player's active contract, its cap hits from the
     assert.deepEqual(players.get("91000"), {team: "Bills", signed: 2025, years: 3, value: 30, apy: 10, guaranteed: 12, capHits: [[2026, 10], [2027, 12]], page: "player-1000/1000"});
     // a CB, an inactive contract, a player without MFL's id: none
     assert.ok(!players.has("91") && !players.has("92") && !players.has("93"));
+});
+
+test("two active contracts signed the same year for the same money read as both teams, whichever comes first", () => {
+    const rows = many();
+    const both = [row(1000, {team: "Browns", year_signed: 2026, years: 1}), row(1000, {team: "Patriots", year_signed: 2026, years: 1})];
+    assert.equal(nflContracts([...both, ...rows.slice(1)], ids(rows), 2026).get("91000").team, "Browns/Patriots");
+    assert.equal(nflContracts([...both.reverse(), ...rows.slice(1)], ids(rows), 2026).get("91000").team, "Browns/Patriots");
 });
 
 test("a player with two active contracts has his latest; an id list's NA isn't an id", () => {
