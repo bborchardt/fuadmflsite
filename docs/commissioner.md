@@ -129,7 +129,9 @@ gets it recorded twice.
   - **The "Needs the commissioner, <season>" issue** in fuad-league, assigned to you, one a season:
     its list is what needs you as of the last run (rules a team is breaking, what's to do in MFL),
     and its comments, each emailed, log what came up new (docs/design.md: The daily job). The run
-    itself stays green.
+    itself stays green. A failed run leaves the issue as it was, since it may not have checked
+    everything: what it found for you is on its page, and the first green run after the fix comments
+    with whatever is new.
   - **A failed run** (GitHub emails you): something broke, such as a chore's error, a login MFL
     refused, MFL changing what v2 reads, or a setup mistake in the variables. It needs a fix, a code
     change, or only the next run (When something breaks).
