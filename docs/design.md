@@ -477,16 +477,19 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
     (`jobs/commissioner-issue.mjs`), which the league's `daily.yml` grants `issues: write` for:
     - it opens, assigned to the repository's owner, with the first item, and a run comments only
       with one that's new, so GitHub emails then and not each morning an item stands. An item is
-      known by its key, not its words: a team over the cap or the roster limit is one item, whatever
-      its recent moves;
+      known by its key, not its words: a team over the cap or the roster limit, a team's missing
+      lengths, a week's lineup, a drop it can't price is one item, whatever its count, names or
+      recent moves;
     - a rule stands while runs raise it, and goes when a run that made its check in full doesn't. A
-      check that didn't finish (its chore failed, an export it needs skipped) leaves its items;
+      check that didn't finish (its chore failed, an export it needs skipped, no login for the
+      calendar) leaves its items;
     - a to-do is a box to tick, and stands until the commissioner ticks it, as many are raised once
       (a week settled, a window closing); raised again after, it's new;
     - edits to the list email nobody, and the issue closes when nothing is left.
   - **A warning** (`warning`): on the run's page, no email; today only an MFL page not given once.
     The reads not given are kept in `league-data`'s `mfl-check-missed.json`, so the next real run
-    flags one missed again; a dry run neither reads nor writes it.
+    flags one missed again. Each real run rewrites it, with none when the check didn't run in full
+    (no login, a failure), so it's always the run before's; a dry run neither reads nor writes it.
 - **Nothing is reversed automatically.** A team over the cap or 30 players has its drop penalties
   and contract years held, so the commissioner can reverse the move cleanly.
 - **Franchise salaries are snapshotted at the trade deadline,** because MFL reports today's salary

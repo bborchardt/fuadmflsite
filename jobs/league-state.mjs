@@ -29,6 +29,10 @@ export async function leagueState(ctx) {
             return null;
         }) : null
     ]);
+    // without the login there's no calendar, so the roster limits before week 1 aren't checked in full
+    if (!loggedIn) {
+        notChecked(RULES);
+    }
     const cutDown = cutDownAt(calendar, season);
     // today's NFL injury report, for injured reserve eligibility; without it that check is skipped
     const currentInjuries = await fetchFrom(API_BASE, "injuries").catch((error) => {

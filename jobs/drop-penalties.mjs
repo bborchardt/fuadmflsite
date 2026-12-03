@@ -88,11 +88,13 @@ export async function run(ctx, {penalties, lengthDueUnknown}, over) {
         });
         why = why || "each ended last season at 1 year on the same salary: an RFA whose contract ran out owes nothing, one won back at the auction a year's";
     }
-    if (unpriced.length) {
-        forCommissioner(`Cap chores: left as they are, since it can't be told whether they owe a penalty (${why}): `
-            + `${unpriced.map((penalty) => penalty.explanation).join(", ")}. Charge any owed by hand with his full name, as here, and the next run `
-            + "clears his contract; clear the salary and years of one who owes nothing on MFL's Edit Player Salaries and Contracts page.");
+    // one to-do a drop, so a new one is news and each is ticked on its own
+    for (const penalty of unpriced) {
+        forCommissioner(`Cap chores: left as it is, since it can't be told whether it owes a penalty (${why}): `
+            + `${penalty.explanation}. Charge any owed by hand with his full name, as here, and the next run clears his contract; `
+            + "clear the salary and years of one who owes nothing on MFL's Edit Player Salaries and Contracts page.", "todo", `Cap chores: unpriced ${penalty.explanation}`);
     }
+
     const toApply = penalties.filter((penalty) => !over.has(penalty.franchiseId) && !unpriced.includes(penalty));
     // held penalties don't count: they can wait for weeks on a team over the cap
     if ((applyDropPenalties || dryRun) && toApply.length > MAX_PENALTIES_PER_RUN) {

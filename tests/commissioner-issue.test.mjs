@@ -21,7 +21,7 @@ function github(issues = [], {refuse = null} = {}) {
         calls.push({method, path, body: sent});
         const status = refuse && refuse(method, path, sent);
         if (status) {
-            return new Response("", {status});
+            return Response.json({message: "Validation Failed", errors: [{field: status === 422 ? "assignees" : "body", code: "invalid"}]}, {status});
         }
         if (method === "GET") {
             return Response.json(issues);
@@ -58,6 +58,10 @@ test("the first item opens the issue, assigned to the owner, so GitHub emails th
     const org = github([], {refuse: (method, path, body) => (method === "POST" && body.assignees ? 422 : null)});
     await sync(org, {items: [PURDY]});
     assert.deepEqual(org.calls.slice(1).map((call) => Boolean(call.body.assignees)), [true, false]);
+    // any other 422 isn't retried
+    const long = github([], {refuse: () => null});
+    long.fetchImpl = async (url, {method}) => (method === "GET" ? Response.json([]) : Response.json({message: "body is too long"}, {status: 422}));
+    await assert.rejects(sync(long, {items: [PURDY]}), /HTTP 422/);
 });
 
 test("an item standing all week emails once: by its key, so new words aren't news; a new one is commented", async () => {
@@ -74,6 +78,10 @@ test("an item standing all week emails once: by its key, so new words aren't new
     await sync(added, {items: [PURDY, TUTEN, YEARS]});
     assert.deepEqual(asked(added), [LIST, "PATCH /issues/7", "POST /issues/7/comments"]);
     assert.equal(added.calls[2].body.body, `New since the last run:\n\n- ${YEARS.text}`);
+});
+
+test("an item raised twice in a run is one", () => {
+    assert.deepEqual(plan({open: null, items: [LINEUP, LINEUP, PURDY]}).items, [LINEUP, PURDY]);
 });
 
 test("a rule goes when a run that checked in full doesn't raise it; one whose check didn't finish stands", async () => {

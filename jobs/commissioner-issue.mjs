@@ -61,7 +61,9 @@ const checkOf = (item) => item.key.split(":")[0];
 
 // What the run does to the issue: {action: "none" | "open" | "update" | "close", items, added}.
 // `unchecked`: the rule checks that didn't run in full, whose items stand though not raised.
-export function plan({open, items, unchecked = []}) {
+export function plan({open, items: raisedItems, unchecked = []}) {
+    // one item a key: the first raised
+    const items = raisedItems.filter((item, i) => raisedItems.findIndex((each) => each.key === item.key) === i);
     const before = open ? itemsOf(open.body) : [];
     const ticked = open ? tickedOf(open.body) : new Set();
     const raised = new Set(items.map((item) => item.key));
@@ -94,6 +96,7 @@ export async function syncIssue({repo, token, assignee, items, unchecked = [], n
             const hint = response.status === 403 ? " (the league's daily.yml must grant issues: write)" : "";
             const error = new Error(`GitHub answered ${method} ${path} with HTTP ${response.status}${hint}`);
             error.status = response.status;
+            error.detail = await response.text().catch(() => "");
             throw error;
         }
         return response.status === 204 ? null : response.json();
@@ -111,8 +114,9 @@ export async function syncIssue({repo, token, assignee, items, unchecked = [], n
     if (step.action === "open") {
         const body = {title: TITLE, body: issueBody(step.items, now)};
         const made = await api("POST", "/issues", assignee ? {...body, assignees: [assignee]} : body).catch((error) => {
-            // an organization owns the repository, and can't be assigned
-            if (error.status === 422 && assignee) {
+            // an organization owns the repository, and can't be assigned: opened for whoever watches it
+            if (error.status === 422 && assignee && /assignee/i.test(error.detail)) {
+                console.log(`::warning title=Commissioner's issue::${assignee} can't be assigned, so the issue is assigned to no one: watch the repository to be emailed.`);
                 return api("POST", "/issues", body);
             }
             throw error;

@@ -125,6 +125,8 @@ test("an ordinary day without the login: penalties only logged, nothing posted, 
     ]);
     assert.ok(!result.requests.some((request) => request.method === "POST"));
     assert.deepEqual(result.output, {changed: "true", publish: "false"});
+    // without the login, no calendar: the roster limits' rules aren't checked in full, so stand
+    assert.deepEqual(result.commissioner, {items: [], unchecked: ["League rules"]});
     // what each switch does, as the lines don't say a dry run's "Dry run:" on a real one
     assert.match(result.summary, /^## Daily chores: OK\n\nChore switches: DROP_PENALTIES log only \(unset\), CONTRACT_YEARS log only \(unset\), PAYOUTS log only \(unset\), RFA_SALARIES log only \(unset\), BACKUP_STARTERS off \(unset\)\.\n\n- DROP_PENALTIES isn't "apply": would charge \$1 to Alpha/);
     assert.doesNotMatch(result.summary + result.choreLog, /Dry run/);
@@ -183,8 +185,8 @@ test("a player cut while his length is due costs the 1-year penalty; this season
     // contract ran out, or won back at the auction on the same salary: left for the commissioner
     const rfa = run({scenario: {exports: {...exports, "rosters@2025": lastSeason, calendar: cutDown("2026-09-08T23:00:00Z")}}, env: {...LOGIN, DROP_PENALTIES: "apply"}});
     assert.equal(rfa.status, 0, rfa.stdout);
-    assert.deepEqual(rfa.commissioner.items.map((item) => [item.kind, item.text.slice(0, 30)]), [["todo", "Cap chores: left as they are, "]]);
-    assert.ok(rfa.entries.includes("Cap chores: left as they are, since it can't be told whether they owe a penalty (each ended last season "
+    assert.deepEqual(rfa.commissioner.items.map((item) => [item.kind, item.key]), [["todo", "Cap chores: unpriced Alvin Kamara (0yrs@20, length due, 10/23)"]]);
+    assert.ok(rfa.entries.includes("Cap chores: left as it is, since it can't be told whether it owes a penalty (each ended last season "
         + "at 1 year on the same salary: an RFA whose contract ran out owes nothing, one won back at the auction a year's): "
         + "Alvin Kamara (0yrs@20, length due, 10/23). Charge any owed by hand with his full name, as here, and the next run clears his contract; "
         + "clear the salary and years of one who owes nothing on MFL's Edit Player Salaries and Contracts page."), rfa.entries.join("\n"));
@@ -201,7 +203,11 @@ test("a player cut while his length is due costs the 1-year penalty; this season
     // without the draft's results, length-due drops are left for the commissioner; the rest go on
     const unknown = run({scenario: {exports: {...exports, draftResults: 500, calendar: cutDown("2026-09-08T23:00:00Z")}}, env: {...LOGIN, DROP_PENALTIES: "apply"}});
     assert.equal(unknown.status, 0, unknown.stdout);
-    assert.ok(unknown.entries.some((entry) => /^Cap chores: left as they are, since it can't be told whether they owe a penalty \(this season's draft couldn't be read: .*\): Ray Rookie \(0yrs@6, length due, 10\/23\), Alvin Kamara \(0yrs@20, length due, 10\/23\)\. Charge any owed by hand .*$/.test(entry)), unknown.entries.join("\n"));
+    // one to-do a drop
+    for (const drop of ["Ray Rookie \\(0yrs@6, length due, 10\\/23\\)", "Alvin Kamara \\(0yrs@20, length due, 10\\/23\\)"]) {
+        const line = new RegExp(`^Cap chores: left as it is, since it can't be told whether it owes a penalty \\(this season's draft couldn't be read: .*\\): ${drop}\\. Charge any owed by hand .*$`);
+        assert.ok(unknown.entries.some((entry) => line.test(entry)), unknown.entries.join("\n"));
+    }
     assert.ok(!imports(unknown).some((data) => /id="[67]"/.test(data.DATA || "")));
     assert.ok(unknown.entries.includes("Charged $8 to Beta for Ollie Gordon (2yrs@10, 10/23), and cleared the player's contract."), unknown.entries.join("\n"));
 });
@@ -1450,6 +1456,13 @@ test("the check of what v2 reads: a page MFL no longer has, or didn't give, fail
     assert.ok(again.entries.includes("MFL check: Couldn't load Career Records: MFL turned it away with its home page 3 times, as on the last run, so MFL may have changed it."), again.entries.join("\n"));
     // read this time: no longer kept
     assert.ok(!readFileSync(join(again.dataDir, "mfl-check-missed.json"), "utf8").includes("O=194"));
+    // a run whose check didn't run in full keeps no misses, so the next compares with it
+    const off = run({env: {...LOGIN, MFL_CHECK: "off"}, files: {"data/franchise-2025.json": SNAPSHOT_2025, "mfl-check-missed.json": JSON.stringify([`page ${careerRecords}`])}});
+    assert.equal(readFileSync(join(off.dataDir, "mfl-check-missed.json"), "utf8"), "[]\n");
+    // a file it can't read counts as none
+    const torn = run({scenario: {myFranchise: "0001", turnedAway: {[careerRecords]: 3}, pages: {[careerRecords]: "<p>Career records</p>"}},
+        env: {...LOGIN, MFL_CHECK: "on"}, files: {"data/franchise-2025.json": SNAPSHOT_2025, "mfl-check-missed.json": "[\"page"}});
+    assert.ok(!torn.entries.some((entry) => entry.includes("as on the last run")), torn.entries.join("\n"));
     // a dry run of another league neither reads nor writes the real league's misses
     const other = run({scenario: {myFranchise: "0001", turnedAway: {[careerRecords]: 3}, pages: {[careerRecords]: "<p>Career records</p>"}},
         env: {...LOGIN, MFL_CHECK: "on", DRY_RUN: "true", MFL_LEAGUE_ID: "99999", DATA_LEAGUE_ID: "48571"}, files: {"data/franchise-2025.json": SNAPSHOT_2025, "mfl-check-missed.json": JSON.stringify([`page ${careerRecords}`])}});
