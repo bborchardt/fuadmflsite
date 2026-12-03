@@ -77,6 +77,12 @@ export async function build({hub, sources = SOURCES, fetchImpl = fetch, now = ne
             log(`${source.NAME} failed, so its files stay as they are: ${error.message}`);
         }
     }
+    // a hub with no index is published afresh only whole: one that only seemed empty (Pages answering
+    // 404 for a moment) would otherwise lose a failed source's files
+    if (indexText === null && failed.length) {
+        changed = false;
+        log("The hub has no index and a source failed, so nothing is published.");
+    }
     const sorted = Object.fromEntries(Object.keys(entries).sort().map((path) => [path, entries[path]]));
     files.set(INDEX, `${JSON.stringify({files: sorted}, null, 2)}\n`);
     return {files, changed, failed};

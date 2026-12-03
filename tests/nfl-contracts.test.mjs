@@ -150,6 +150,9 @@ function runWith({files = FIXTURES, hub = {}} = {}) {
     const fetchImpl = async (url) => {
         const hubPath = url.startsWith(HUB) ? url.slice(HUB.length).replace(/\?t=\d+$/, "") : null;
         const body = hubPath === null ? files[url] : hub[hubPath];
+        if (body === "unreachable") {
+            throw new TypeError("fetch failed");
+        }
         if (hubPath !== null && body === null) {
             return new Response("", {status: 503});
         }
@@ -192,6 +195,8 @@ test("a source that fails keeps its files as the hub has them, and the run says 
     for (const [files, message] of [
         [{...FIXTURES, [NFLVERSE_CONTRACTS]: undefined}, `Couldn't load ${NFLVERSE_CONTRACTS}: HTTP 404`],
         [{...FIXTURES, [PLAYER_IDS]: undefined}, `Couldn't load ${PLAYER_IDS}: HTTP 404`],
+        [{...FIXTURES, [NFLVERSE_CONTRACTS]: "unreachable"}, `Couldn't load ${NFLVERSE_CONTRACTS}: network error (fetch failed)`],
+        [{...FIXTURES, [PLAYER_IDS]: "unreachable"}, `Couldn't load ${PLAYER_IDS}: network error (fetch failed)`],
         [{...FIXTURES, [PLAYER_IDS]: tooFew}, "only 99 players' contracts matched MFL's ids, under the 300 expected: nflverse's contracts or DynastyProcess's ids may have changed"]
     ]) {
         const result = await runWith({files, hub}).done;
@@ -204,6 +209,11 @@ test("a source that fails keeps its files as the hub has them, and the run says 
 
 test("a hub that can't be read publishes nothing, rather than lose what's on it; a file no source writes is retired", async () => {
     await assert.rejects(runWith({hub: {"index.json": null}}).done, /Couldn't read the hub's .*index\.json: HTTP 503/);
+    await assert.rejects(runWith({hub: {"index.json": "unreachable"}}).done, /Couldn't read the hub's .*index\.json: network error \(fetch failed\)/);
+    // no index (a first run, or Pages answering 404 for a moment) with a source failing: nothing published
+    const bare = await runWith({files: {...FIXTURES, [PLAYER_IDS]: undefined}}).done;
+    assert.equal(bare.changed, false);
+    assert.equal(bare.failed.length, 1);
     const listed = JSON.stringify({files: {"contracts/v1.json": {source: "NFL contracts", updated: "2026-11-01T08:10:00.000Z"}}});
     await assert.rejects(runWith({hub: {"index.json": listed}}).done, /lists contracts\/v1\.json, which isn't there/);
     await assert.rejects(runWith({hub: {"index.json": listed, "contracts/v1.json": null}}).done, /HTTP 503/);

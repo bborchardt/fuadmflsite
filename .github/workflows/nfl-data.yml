@@ -42,11 +42,11 @@ jobs:
       - name: Read NFL data
         id: run
         env:
-          OWNER: ${{ github.repository_owner }}
-          REPO: ${{ github.event.repository.name }}
           OUT_DIR: ${{ runner.temp }}/hub
+        # from github.repository, which every event has (a schedule's payload has no repository)
         run: |
-          export NFL_DATA_HUB="https://${OWNER,,}.github.io/${REPO}/"
+          owner="${GITHUB_REPOSITORY%%/*}"
+          export NFL_DATA_HUB="https://${owner,,}.github.io/${GITHUB_REPOSITORY#*/}/"
           node jobs/nfl-data.mjs
 
       - if: steps.run.outputs.changed == 'true' && !inputs.dry_run
@@ -81,7 +81,11 @@ jobs:
         if: github.event_name == 'schedule'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api --method PUT "repos/${{ github.repository }}/actions/workflows/nfl-data.yml/enable"
+          CALLER: ${{ github.workflow_ref }}
+        run: |
+          # owner/repo/.github/workflows/<file>@<ref>
+          file="${CALLER%%@*}"; file="${file##*/}"
+          gh api --method PUT "repos/${{ github.repository }}/actions/workflows/${file}/enable"
 
       - name: Fail on a failed source or step
         if: needs.build.result != 'success' || (needs.deploy.result != 'success' && needs.deploy.result != 'skipped') || needs.build.outputs.failed == 'true'

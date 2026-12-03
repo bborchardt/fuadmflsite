@@ -143,7 +143,7 @@ gets it recorded twice.
 ## NFL data
 
 The "NFL data" workflow, under the Actions tab of the hub repository (bborchardt/fuad-nfl-data),
-runs every morning at about 08:10 UTC for every league at once: it publishes the NFL contracts the
+runs every morning (docs/design.md: NFL data) for every league at once: it publishes the NFL contracts the
 player popup shows (OverTheCap's, from nflverse) to the hub's Pages. Run it by hand to have a change
 show at once; ticking Dry run reads and checks everything and publishes nothing.
 
