@@ -479,11 +479,11 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
     the issue when nothing is left, so GitHub emails when something is new and not each morning an
     item stands. It opens assigned to the repository's owner. An item is known by its key, not its
     words, where they change from run to run: a team over the cap or the roster limit, a week's
-    lineup, a drop it can't price. Something raised once (a week settled) is emailed then and is off
+    lineup, a team's missing lengths, a drop it can't price. Something raised once (a week settled) is emailed then and is off
     the list the next run, as the comment holds it. The list keeps its keys as hashes, so nothing a
     member wrote is read back; an item's words are cut at 1,000 characters, and a list past GitHub's
-    limit on an issue's length ends with how many more the run's page has. A run that broke still
-    sets the list to what it found, which may be less: its failure says so.
+    limit on an issue's length ends with how many more the run's page has. A run that broke leaves
+    the issue as it was, as what it found may be short of what stands, and its failure emails anyway.
   - **A warning** (`warning`): on the run's page, no email; today only an MFL page not given once.
     The reads not given are kept in `league-data`'s `mfl-check-missed.json`, so the next real run
     flags one missed again. Each real run rewrites it, with none when the check didn't run in full

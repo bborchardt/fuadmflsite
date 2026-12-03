@@ -42,6 +42,8 @@ test("a member's words can't notify anyone, open a comment, or touch the kept ke
     const body = issueBody([sneaky, PURDY]);
     assert.doesNotMatch(body.slice(body.indexOf("\n"), body.lastIndexOf("<!-- keys:")), /@someone|<!--/);
     assert.equal(keysOf(body).size, 2);
+    // nor draw an image, a link or a reference to an issue
+    assert.match(issueBody([item("lengths: ![x](https://example.com/p.png) [y](z) #1")]), /- lengths: \\!\\\[x\\\]\(https:\/\/example\.com\/p\.png\) \\\[y\\\]\(z\) \\#1\n/);
 });
 
 test("a long item is cut short, and a list past GitHub's limit is cut with a count of the rest", () => {

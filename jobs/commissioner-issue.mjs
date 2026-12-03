@@ -35,10 +35,10 @@ export function keysOf(body) {
 
 // an item's line: one line, as a list item's text can't break. Members' own words (a bid comment, a
 // board post) are in some, on the league's public repository: none can open an HTML comment, or
-// mention and so notify a GitHub user.
+// mention and so notify a GitHub user, nor draw a link, an image or a reference to an issue.
 export const shown = (text) => {
     const line = text.replace(/\s+/g, " ").trim();
-    return (line.length > LONGEST ? `${line.slice(0, LONGEST)}…` : line).replace(/</g, "&lt;").replace(/@/g, "@\u200b");
+    return (line.length > LONGEST ? `${line.slice(0, LONGEST)}…` : line).replace(/</g, "&lt;").replace(/@/g, "@\u200b").replace(/[[\]!#*_`\\]/g, "\\$&");
 };
 
 export function issueBody(items) {

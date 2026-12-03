@@ -305,21 +305,26 @@ try {
 } catch (error) {
     needsAttention(`Failed: ${error.message}`);
 } finally {
+    if (ctx && !mflChecked) {
+        missedChanged = mflCheck.forgetMisses(ctx);
+    }
     try {
         if (ctx) {
             saveExports(ctx);
         }
-        if (ctx && !mflChecked) {
-            missedChanged = mflCheck.forgetMisses(ctx);
-        }
     } catch (error) {
         needsAttention(`Save pages: the exports couldn't be saved: ${error.message}`);
     }
-    run.explainFailure();
-    // for the league's issue (jobs/commissioner-issue.mjs), which a dry run leaves alone
-    if (process.env.COMMISSIONER_ITEMS && !dryRun) {
-        writeFileSync(process.env.COMMISSIONER_ITEMS, JSON.stringify(run.commissionerItems()));
+    // for the league's issue (jobs/commissioner-issue.mjs), which a dry run leaves alone. A run that
+    // broke leaves it too: what it found may be short of what stands, and its failure emails anyway.
+    if (process.env.COMMISSIONER_ITEMS && !dryRun && !run.attention.length) {
+        try {
+            writeFileSync(process.env.COMMISSIONER_ITEMS, JSON.stringify(run.commissionerItems()));
+        } catch (error) {
+            needsAttention(`The commissioner's items couldn't be written: ${error.message}`);
+        }
     }
+    run.explainFailure();
     const logChanged = !dryRun && run.updateChoreLog(dataDir, now);
     setOutput("changed", snapshotWritten || iconsChanged || backupsChanged || missedChanged || logChanged ? "true" : "false");
     setOutput("publish", publish ? "true" : "false");

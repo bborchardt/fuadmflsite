@@ -279,6 +279,8 @@ test("when the league's exports can't be read, the run fails but the snapshots a
     assert.equal(result.status, 1);
     assert.deepEqual(result.entries, ['League chores: Couldn\'t load rosters: HTTP 500']);
     assert.ok(result.requests.some((request) => request.url.startsWith("https://bborchardt.github.io/")));
+    // a run that broke leaves the commissioner's issue as it was
+    assert.equal(result.commissioner, null);
     // the MFL check didn't run, so it forgets what the last run missed
     assert.equal(readFileSync(join(result.dataDir, "mfl-check-missed.json"), "utf8"), "[]\n");
 });

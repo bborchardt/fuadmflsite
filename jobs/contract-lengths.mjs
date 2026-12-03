@@ -58,7 +58,7 @@ export async function run(ctx, {built, rosters, playerNames, cutDown}, over, rfa
         if (built.started) {
             chosen.push(...missing.map((id) => ({playerId: id, years: DEFAULT_YEARS, source: "none by week 1: the default"})));
         } else if (pastCut && missing.length) {
-            forCommissioner(`Contract lengths: ${teamName(team.id)} has ${missing.length} player(s) without a length since the cut-down date: ${missing.map(name).join(", ")}. Charge the late penalty on MFL's Edit Salary Adjustments page (bylaw 12.6).`);
+            forCommissioner(`Contract lengths: ${teamName(team.id)} has ${missing.length} player(s) without a length since the cut-down date: ${missing.map(name).join(", ")}. Charge the late penalty on MFL's Edit Salary Adjustments page (bylaw 12.6).`, `Contract lengths: missing ${team.id}`);
         }
         if (chosen.length && over.has(team.id)) {
             choreLog(`Contract lengths: ${teamName(team.id)} held, since the team is over the cap or the roster limit. Left for the commissioner.`);

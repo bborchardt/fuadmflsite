@@ -109,7 +109,7 @@ export function runLog({onAttention = () => {}, print = (line) => console.log(li
         return true;
     }
 
-    // what the league's issue is synced to: the items, and the rule checks that didn't run in full
+    // what the league's issue is set to
     function commissionerItems() {
         return commissioner;
     }
