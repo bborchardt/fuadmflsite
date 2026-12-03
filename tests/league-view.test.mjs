@@ -102,6 +102,15 @@ test("Winners: so far in season, payouts once final; the viewer's row and titles
         rows: [{...result.rows[0], prize: {place: "1st", amount: null}}]}, {viewer: "0001", final: "2025", teamHref: (id) => `#rosters-teams/${id}`});
     assert.match(past, /<td class="fuad-num">1st<\/td>/);
     assert.match(past, /<dd class="fuad-muted">Not in MFL’s accounting<\/dd>/);
+    // the site's own season, over: no hedging and no year, the header saying "Season over"
+    const ended = winnersMarkup({...result, pot: null, forPlayoffs: null, prizes: [{place: "1st", share: 0.6, amount: null, team: "0001"}],
+        rows: [{...result.rows[0], prize: {place: "1st", amount: null}}]}, {viewer: "0001", final: "", over: true, teamHref: (id) => `#rosters-teams/${id}`});
+    assert.match(ended, /id="fuad-won">Payouts<\/h2>/);
+    assert.match(ended, /id="fuad-prizes">Playoff prizes<\/h2>/);
+    assert.doesNotMatch(ended, /If the season ended today|so far|accounting yet/);
+    // a prize with its team and no amount isn't the one with no team, whose place is drawn alone
+    assert.match(ended, /<div class="fuad-prize">\s*<span class="fuad-prize-place fuad-mine">1st/);
+    assert.match(unknown, /<div class="fuad-prize fuad-prize-open">/);
     // a result saved before the weekly prize was in it
     assert.match(winnersMarkup({...result, weeklyPrize: undefined}, {viewer: "0001", final: "", teamHref: (id) => `#rosters-teams/${id}`}), /Weekly points · 2 × \$15/);
     const final = winnersMarkup({...result, prizes: [{place: "1st", share: 0.6, amount: 300, team: "0001"}], rows: [{...result.rows[0], prize: {place: "1st", amount: 300}}]}, {viewer: "0001", final: "2025", teamHref: (id) => `#rosters-teams/${id}`});
