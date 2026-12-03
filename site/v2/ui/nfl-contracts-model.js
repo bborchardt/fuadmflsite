@@ -17,12 +17,13 @@ const whole = (contract) => Boolean(contract) && typeof contract.team === "strin
     && Number.isInteger(contract.signed) && isMoney(contract.value) && isMoney(contract.apy) && isMoney(contract.guaranteed)
     && Array.isArray(contract.capHits) && contract.capHits.every((hit) => Array.isArray(hit) && Number.isInteger(hit[0]) && isMoney(hit[1]));
 
-// Map(mflId → contract), or null for a file not as the job writes it
+// Map(mflId → contract), or null for a file not as the job writes it: one with no player whole. A
+// player not whole is left out, so one odd row costs his section, not everyone's
 export function readContracts(json) {
     const players = json && typeof json === "object" ? json.players : null;
     if (!players || typeof players !== "object" || Array.isArray(players)) {
         return null;
     }
-    const entries = Object.entries(players);
-    return entries.length && entries.every(([, contract]) => whole(contract)) ? new Map(entries) : null;
+    const entries = Object.entries(players).filter(([, contract]) => whole(contract));
+    return entries.length ? new Map(entries) : null;
 }

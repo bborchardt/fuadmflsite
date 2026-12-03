@@ -32,6 +32,15 @@ test("two active contracts signed the same year for the same money read as both 
     assert.equal(nflContracts([...both.reverse(), ...rows.slice(1)], ids(rows), 2026).get("91000").team, "Browns/Patriots");
 });
 
+test("a row without an amount or a year signed is left out, as v2 would leave it out", () => {
+    const rows = many();
+    const players = nflContracts([...rows, row(1, {value: NaN}), row(2, {guaranteed: -1}), row(3, {year_signed: null}), row(4, {guaranteed: null})],
+        ids([...rows, row(1), row(2), row(3), row(4)]), 2026);
+    assert.deepEqual(["91", "92", "93", "94"].filter((id) => players.has(id)), ["94"]);
+    assert.equal(players.get("94").guaranteed, 0);
+    assert.equal(readContracts(JSON.parse(contractsText(2026, players))).size, players.size);
+});
+
 test("a player with two active contracts has his latest; an id list's NA isn't an id", () => {
     const rows = many();
     const players = nflContracts([row(1000, {year_signed: 2027, value: 99}), ...rows, row(1000, {year_signed: 2020})], [{mfl_id: "NA", gsis_id: "00-1001"}, ...ids(rows)], 2026);
@@ -63,6 +72,8 @@ test("v2 reads the file only as the job writes it", () => {
     for (const bad of [null, [], {}, {players: {}}, {players: []}, {players: {"1": {...good, capHits: [["2026", 10]]}}}, {players: {"1": {...good, value: "30"}}}, {players: {"1": {...good, years: undefined}}}]) {
         assert.equal(readContracts(bad), null, JSON.stringify(bad));
     }
+    // one player not whole is left out, the others kept
+    assert.deepEqual([...readContracts({players: {"1": good, "2": {...good, value: null}}}).keys()], ["1"]);
 });
 
 test("the file's address is the league repository's league-data branch, from where its job publishes", () => {

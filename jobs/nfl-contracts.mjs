@@ -42,7 +42,9 @@ export function nflContracts(rows, ids, season) {
     const players = new Map();
     for (const row of rows) {
         const id = row.is_active && POSITIONS.has(row.position) && mflOf.get(row.gsis_id);
-        if (!id || !(Number(row.years) > 0)) {
+        // a row without a year or an amount is left out, as v2 would leave it out of the popup
+        const amounts = [row.value, row.apy, row.guaranteed || 0];
+        if (!id || !(Number(row.years) > 0) || !Number.isInteger(row.year_signed) || !amounts.every((amount) => Number.isFinite(amount) && amount >= 0)) {
             continue;
         }
         // a player with two active rows: his latest, or the larger; two alike but for the team (one
@@ -55,7 +57,7 @@ export function nflContracts(rows, ids, season) {
             continue;
         }
         const capHits = (row.season_history || [])
-            .filter((year) => year && /^\d{4}$/.test(year.year) && Number(year.year) >= season && year.cap_number > 0)
+            .filter((year) => year && /^\d{4}$/.test(year.year) && Number(year.year) >= season && Number.isFinite(year.cap_number) && year.cap_number > 0)
             .map((year) => [Number(year.year), money(year.cap_number)]);
         const page = String(row.player_page || "").match(/^https:\/\/overthecap\.com\/player\/([\w-]+\/\d+)\/?$/);
         players.set(id, {
