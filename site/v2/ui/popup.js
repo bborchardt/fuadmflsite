@@ -160,8 +160,8 @@ function drawPlayer(body, player, {context, franchiseId, teamNames, teamHref, cu
     ${mine && player.salary !== null && player.years ? `<p class="fuad-cut" aria-live="polite">Cut now: <strong>${money(capPenalty(player.years, player.salary))} penalty</strong><span class="fuad-cut-cap"></span></p>` : ""}
     ${actionButtons(player, {mine, ownerId, actions, franchiseId})}
     <div class="fuad-popup-cols">
-        <div class="fuad-popup-col">${newsSection(player)}<div data-nfl hidden></div>${bioSection(player)}</div>
-        <div class="fuad-popup-col">${weeksSection(player, context.season, currentWeek)}</div>
+        <div class="fuad-popup-col">${bioSection(player)}${newsSection(player)}</div>
+        <div class="fuad-popup-col"><div data-nfl hidden></div>${weeksSection(player, context.season, currentWeek)}</div>
     </div>`;
 
     // the NFL contract once the daily job's file is in; without it, nothing
