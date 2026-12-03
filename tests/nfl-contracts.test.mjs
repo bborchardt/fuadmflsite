@@ -101,7 +101,7 @@ test("the popup asks for the file once a page, again after a failure, and goes w
     const warn = console.warn;
     console.warn = () => {};
     try {
-        assert.equal(await loadContracts(base, async () => ({ok: false, status: 404})), null);
+        assert.equal(await loadContracts(base, async () => ({ok: false, status: 503})), null);
     } finally {
         console.warn = warn;
     }
@@ -112,5 +112,24 @@ test("the popup asks for the file once a page, again after a failure, and goes w
     };
     assert.equal((await loadContracts(base, answer)).get("1").team, "Bills");
     assert.equal((await loadContracts(base, answer)).get("1").team, "Bills");
+    assert.equal(asked, 1);
+});
+
+test("a file not there yet is none for the page, not asked for again with each popup", async () => {
+    const {loadContracts: fresh} = await import(`../site/v2/ui/nfl-contracts.js?missing`);
+    const base = new URL("https://example.github.io/league/data/");
+    let asked = 0;
+    const missing = async () => {
+        asked++;
+        return {ok: false, status: 404};
+    };
+    const warn = console.warn;
+    console.warn = () => {};
+    try {
+        assert.equal(await fresh(base, missing), null);
+        assert.equal(await fresh(base, missing), null);
+    } finally {
+        console.warn = warn;
+    }
     assert.equal(asked, 1);
 });

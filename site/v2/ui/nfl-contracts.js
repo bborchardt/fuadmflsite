@@ -19,11 +19,19 @@ export function loadContracts(dataBase, fetchImpl = (url) => {
         return Promise.resolve(null);
     }
     loading = loading || fetchImpl(url).then((response) => {
+        // not there (no run has written it): none for the page, as asking again won't change that
+        if (response.status === 404) {
+            console.warn(`[fuad] there's no ${CONTRACTS_FILE} yet`);
+            return null;
+        }
         if (!response.ok) {
             throw new Error(`${CONTRACTS_FILE} returned HTTP ${response.status}`);
         }
         return response.json();
     }).then((json) => {
+        if (json === null) {
+            return null;
+        }
         const read = readContracts(json);
         if (!read) {
             console.error(`[fuad] the daily job's ${CONTRACTS_FILE} has changed`);

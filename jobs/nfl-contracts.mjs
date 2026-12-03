@@ -52,7 +52,7 @@ export function nflContracts(rows, ids, season) {
         const had = players.get(id);
         if (had && (had.signed > Number(row.year_signed) || (had.signed === Number(row.year_signed) && had.value >= money(row.value)))) {
             if (had.signed === Number(row.year_signed) && had.value === money(row.value) && had.team !== row.team) {
-                had.team = [...had.team.split("/"), row.team].filter((team, i, all) => all.indexOf(team) === i).sort().join("/");
+                had.team = [...had.team.split("/"), String(row.team || "")].filter((team, i, all) => team && all.indexOf(team) === i).sort().join("/");
             }
             continue;
         }

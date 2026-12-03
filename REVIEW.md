@@ -72,7 +72,7 @@ from AGENTS.md.
   what lib/ fixes on import). It stays in lib/ where
   it can, so ui/ reads computed results rather than branching on the mode.
 - The old-device minimum (ES2020, one bundled file) is a fixed constraint.
-- New runtime dependencies are rare (today jsdom and sharp).
+- New runtime dependencies are rare (today jsdom, sharp and hyparquet, the job's reader of nflverse's contracts).
 - One DOM parser outside a real browser: jsdom, the one the job reads MFL's pages with, while the
   job needs it. Tests use it too, through `tests/fixtures/dom.mjs`.
 - Cost is measured in one maintainer's reading time.
