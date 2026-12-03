@@ -25,7 +25,8 @@ const MARK = "<!-- fuad:commissioner -->";
 
 // the items an issue's body lists, as it wrote them: [{kind, key, text}]
 export function itemsOf(body) {
-    const found = String(body || "").match(/<!-- items: (.*) -->/);
+    // the body's last such comment, the job's own: a member's text shown above can't stand in for it
+    const found = String(body || "").match(/<!-- items: (.*) -->\n?$/);
     try {
         return found ? JSON.parse(found[1]) : [];
     } catch (error) {
@@ -33,8 +34,10 @@ export function itemsOf(body) {
     }
 }
 
-// an item's line: one line, as a list item's text can't break
-const shown = (text) => text.replace(/\s*\n\s*/g, " ");
+// an item's line: one line, as a list item's text can't break. Members' own words (a bid comment, a
+// board post) are in some, on the league's public repository: none can open an HTML comment, or
+// mention and so notify a GitHub user.
+export const shown = (text) => text.replace(/\s*\n\s*/g, " ").replace(/</g, "&lt;").replace(/@/g, "@\u200b");
 
 // the to-dos the commissioner has ticked, by key
 export function tickedOf(body) {
@@ -49,8 +52,8 @@ export function issueBody(items, now) {
         rules.length ? `**League rules** (each goes once a run finds it settled)\n${rules.join("\n")}` : "",
         todos.length ? `**To do in MFL** (tick each once it's done)\n${todos.join("\n")}` : ""
     ].filter(Boolean);
-    // a comment can't hold "-->", which would end it early
-    const kept = JSON.stringify(items).replace(/-->/g, "--\\u003e");
+    // a comment can't hold "-->", which would end it early, nor a member's "<!--" that would pose as it
+    const kept = JSON.stringify(items).replace(/</g, "\\u003c").replace(/-->/g, "--\\u003e");
     return `${MARK}\nWhat the daily job found for the commissioner, as of its run at ${now.toISOString().slice(0, 16).replace("T", " ")} UTC. `
         + "Each run keeps this up to date and comments when something is new; it closes when nothing is left.\n\n"
         + `${sections.join("\n\n") || "Nothing left."}\n\n<!-- items: ${kept} -->\n`;
@@ -110,7 +113,12 @@ export async function syncIssue({repo, token, assignee, items, unchecked = [], n
             break;
         }
     }
-    const step = plan({open, items, unchecked});
+    let step = plan({open, items, unchecked});
+    // a box ticked since the list was read is kept: read the issue again just before writing it
+    if (open && step.action !== "none") {
+        open = await api("GET", `/issues/${open.number}`);
+        step = plan({open, items, unchecked});
+    }
     if (step.action === "open") {
         const body = {title: TITLE, body: issueBody(step.items, now)};
         const made = await api("POST", "/issues", assignee ? {...body, assignees: [assignee]} : body).catch((error) => {

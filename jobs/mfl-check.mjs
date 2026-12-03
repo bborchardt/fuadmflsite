@@ -149,7 +149,7 @@ export async function checkMfl(context, {exportRead, pageRead, version, keep = (
         try {
             week = Number((await exportRead({type: "liveScoring", params: {DETAILS: 1}})).week);
         } catch (error) {
-            failed(error, "export liveScoring {\"DETAILS\":1}");
+            failed(error, "export liveScoring DETAILS");
         }
     }
     const weekly = {...context, week};
@@ -158,7 +158,8 @@ export async function checkMfl(context, {exportRead, pageRead, version, keep = (
         try {
             await exportRead(each);
         } catch (error) {
-            failed(error, `export ${each.type} ${JSON.stringify(each.params || {})}${each.base ? ` ${each.base}` : ""}`);
+            // by what it reads, not its values (a week's), which change from one run to the next
+            failed(error, `export ${each.type} ${Object.keys(each.params || {}).sort().join(",")}${each.base ? ` ${each.base}` : ""}`);
         }
     }
     const found = {};
@@ -172,15 +173,15 @@ export async function checkMfl(context, {exportRead, pageRead, version, keep = (
         try {
             answer = await pageRead(path, each.feed ? {referer: `/${context.season}/home/${encodeURIComponent(context.leagueId)}`} : {});
         } catch (error) {
-            unchecked.push({read: `page ${path}`, text: `Couldn't load ${each.what}: ${error.message}`});
+            unchecked.push({read: `page ${each.name || each.what}`, text: `Couldn't load ${each.what}: ${error.message}`});
             continue;
         }
         if (answer.status === 404) {
             changed.push(`${each.what} (${path}): MFL answered HTTP 404`);
         } else if (answer.status !== 200) {
-            unchecked.push({read: `page ${path}`, text: `Couldn't load ${each.what}: HTTP ${answer.status}`});
+            unchecked.push({read: `page ${each.name || each.what}`, text: `Couldn't load ${each.what}: HTTP ${answer.status}`});
         } else if (mflHomePage(answer.body)) {
-            unchecked.push({read: `page ${path}`, text: `Couldn't load ${each.what}: ${mflHomePage(answer.body)}`});
+            unchecked.push({read: `page ${each.name || each.what}`, text: `Couldn't load ${each.what}: ${mflHomePage(answer.body)}`});
         } else {
             const read = Boolean(each.read(answer.body, found));
             const kept = keep({...each, path}, answer, !read);
@@ -194,6 +195,17 @@ export async function checkMfl(context, {exportRead, pageRead, version, keep = (
 
 // What v2 reads from MFL that the chores don't, as the commissioner's own team sees it: a change MFL
 // made fails the run before a member meets it. Only the exports without a team of the login's.
+// the misses emptied, when the check doesn't run at all (the league's own chores failed first), so
+// the next run's "the last run" is still the one before
+export function forgetMisses({dryRun, dataDir, dataIsThisLeagues}) {
+    const file = join(dataDir, MISSED_FILE);
+    if (dataIsThisLeagues && !dryRun && existsSync(file) && readFileSync(file, "utf8") !== "[]\n") {
+        writeFileSync(file, "[]\n");
+        return true;
+    }
+    return false;
+}
+
 export async function run(ctx, {built, rosters, league}) {
     const {dryRun, dataDir, dataIsThisLeagues, log} = ctx;
     // the reads MFL didn't give the last real run; only the league's own runs keep them, as

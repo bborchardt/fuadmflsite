@@ -246,6 +246,9 @@ try {
     }});
     // the snapshot doesn't depend on any of the league chores
     const state = await chore("League chores", () => leagueState(ctx));
+    if (!state) {
+        missedChanged = mflCheck.forgetMisses(ctx);
+    }
     if (state) {
         // their moves may be reversed, so their chores are held; if the league rules can't run, any
         // team over 30 is still held

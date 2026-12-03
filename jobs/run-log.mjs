@@ -11,11 +11,11 @@
 import {appendFileSync, existsSync, readFileSync, writeFileSync} from "node:fs";
 import {join} from "node:path";
 
-// `onAttention` runs at each flag: the job fails the run there. `print` is the run's output.
 // the rule checks, as their items' text begins
 export const RULES = "League rules";
 export const OVER_CAP = "Over the cap";
 
+// `onAttention` runs at each flag: the job fails the run there. `print` is the run's output.
 export function runLog({onAttention = () => {}, print = (line) => console.log(line)} = {}) {
     const entries = [];
     const attention = [];

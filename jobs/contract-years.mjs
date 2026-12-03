@@ -65,7 +65,8 @@ export async function run(ctx, {built, rosters, transactions, playerNames, cutDo
         adds, pending, posts, bidRequests, teams: teamPlayers({rosters, players: playerNames}), contractDeadline
     });
     for (const flag of flags) {
-        forCommissioner(`Contract years: ${flag}. Set the years on MFL's Edit Player Salaries and Contracts page.`);
+        // one item an add, whatever its problem says from one run to the next
+        forCommissioner(`Contract years: ${flag}. Set the years on MFL's Edit Player Salaries and Contracts page.`, "todo", `Contract years: ${flag.split(": ")[0]}`);
     }
     const describe = (contract) => {
         const name = displayName(contract.name);

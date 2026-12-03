@@ -136,8 +136,8 @@ export function leagueRules(ctx, {players, built, cutDown, penalties, transactio
             const held = penalties.filter((penalty) => penalty.franchiseId === violation.franchiseId).map((penalty) => penalty.explanation);
             text = overRosterMessage({text, max: ROSTER_MAX, graceHours: OVER_AFTER_TRADE_HOURS, moves, held, trade: tradeOverRoster(transactions, violation.franchiseId, since, transactionSides), timeZone: TIME_ZONE});
         }
-        // a team's place over or under the roster limit is one item, whatever its recent moves
-        forCommissioner(`${RULES}: ${text}`, "rules", violation.kind.startsWith("roster") ? `${RULES}: ${violation.kind} ${violation.franchiseId}` : undefined);
+        // a team over or under the roster limit is one item, whatever its count or recent moves
+        forCommissioner(`${RULES}: ${text}`, "rules", ["roster-over", "roster-under", "ir-roster"].includes(violation.kind) ? `${RULES}: ${violation.kind} ${violation.franchiseId}` : undefined);
     }
     if (!violations.length) {
         log("No roster, injured reserve or anti-tanking violations.");

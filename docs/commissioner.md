@@ -127,17 +127,14 @@ gets it recorded twice.
 
 - **What it tells you** comes in three kinds, so a failed run always means something broke:
   - **The "Needs the commissioner" issue** in fuad-league, assigned to you: rules a team is breaking
-    (the cap, the roster limit, IR, anti-tanking, as League Alerts shows them) and what it left for
-    you to do in MFL (contract years or lengths it couldn't settle, a penalty it can't price, payouts
-    it can't record, a backups request it couldn't follow). GitHub emails you when it opens and when
-    a run adds something new, not each morning an item stands. A rule goes on its own once a run
-    finds it settled; tick a to-do's box once you've done it in MFL. It closes when nothing is left
-    (docs/design.md: The daily job). The run itself stays green.
+    and what it left for you to do in MFL, emailed only when something is new. Tick a to-do's box
+    once it's done in MFL; rules go on their own (docs/design.md: The daily job, how it's kept). The
+    run itself stays green.
   - **A failed run** (GitHub emails you): something broke, such as a chore's error, a login MFL
     refused, MFL changing what v2 reads, or a setup mistake in the variables. It needs a fix, a code
     change, or only the next run (When something breaks).
-  - **A warning** on the run's page, with no email: MFL didn't give a page this morning. A page it
-    misses two runs running fails the run instead.
+  - **A warning** on the run's page, with no email: MFL didn't give a page this morning (An "MFL
+    check" item, under When something breaks).
 
   The run's summary lists all of it. Its last line is how many requests the run sent MFL: a count
   that grows from one day to the next means a chore reads more than it did.
