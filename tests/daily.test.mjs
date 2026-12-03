@@ -360,7 +360,7 @@ test("a session cookie MFL takes only escaped is escaped", () => {
 
 test("before the league renews, the job works on last season's site", () => {
     const result = run({scenario: {seasons: [2025]}, now: "2026-03-01T12:00:00Z"});
-    assert.match(result.stdout, /Working on the 2025 league site, with v2's rules \(JOB_BETA\)\./);
+    assert.match(result.stdout, /Working on the 2025 league site, with v2's rules\./);
 });
 
 test("after the trade deadline the snapshot is taken, and the site is to be published", () => {
