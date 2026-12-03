@@ -1158,7 +1158,10 @@ def check(found):
             continue
         export, says, has = CUTS[swaps["cut"][0]]
         for width in WIDTHS:
-            html = (found.get(f"{name} {width} ") or {}).get("html") or ""
+            # not recorded this time (compare --only): nothing to tell by, as with the moves
+            if f"{name} {width} " not in found:
+                continue
+            html = found[f"{name} {width} "].get("html") or ""
             failed, drawn = says in html, has in html
             problem = ("says it couldn't load" if failed else f"has no {has}" if not drawn else None) if swaps["cut"][1] == "once" \
                 else None if failed else "doesn't say it couldn't load"
