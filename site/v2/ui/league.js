@@ -145,9 +145,16 @@ export function drawLeague({context, franchiseId, teamHref}) {
     const namesFor = (year = season) => leagueOf(year).catch(() => null).then(namesOf);
     // the season shown in Standings, Power and Winners: this one, or last one's final before week 1
     const shownSeason = () => beforeSeason().then((before) => (before ? season - 1 : season));
-    // whether the season shown is over: last season's, or this one's once its championship week has
-    // ended (as the header's "Season over"). A season whose end can't be read counts as going on.
-    const seasonOver = once(() => seasonFacts(context).then((facts) => Boolean(facts.seasonEnd && Date.now() >= facts.seasonEnd), () => false), {lasting: true});
+    // whether this season is over: its championship week ended (as the header's "Season over") and
+    // MFL's scores final through it, so its places stand. One whose end can't be read is going on.
+    const seasonOver = once(async () => {
+        const facts = await seasonFacts(context).catch(() => null);
+        if (!(facts && facts.seasonEnd && Date.now() >= facts.seasonEnd)) {
+            return false;
+        }
+        const weeks = seasonWeeks(await leagueOf(season).catch(() => null));
+        return Boolean(weeks) && Number(window.completedWeek) >= weeks.championship;
+    }, {lasting: true});
     // the year a view names: only last season's, before week 1, as the site is the season's own
     const shown = async () => {
         const year = await shownSeason();
@@ -234,7 +241,8 @@ export function drawLeague({context, franchiseId, teamHref}) {
             });
         },
         power: async (mount, refreshes) => {
-            const {year, final} = await shown();
+            const year = await shownSeason();
+            const final = year !== season ? String(year) : "";
             mount.innerHTML = '<div class="fuad-power-panel"></div><div class="fuad-positions-panel"></div>';
             drawPanel(mount.firstElementChild, {
                 what: "power rankings", key: `fuad.league.power.${year}`, maxAge: 10 * MINUTE, rows: 10, basic: basic("Power", year), refreshes,

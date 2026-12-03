@@ -82,9 +82,10 @@ SCREENS = {
     "add": (f"/2026/add_drop?L={LEAGUE}", {}),
     "add-claims": (f"/2026/add_drop?L={LEAGUE}", {"pendingWaivers": "pendingWaivers-claims.json", "page:add_drop": "add_drop-claims.html"}),
     "drop": (f"/2026/options?L={LEAGUE}&O=257", {}),
-    # the league renewed: the clone's season over, its moves made on the next season's site
-    "drop-later": (f"/2026/options?L={LEAGUE}&O=257", {"later": True}),
-    "add-later": (f"/2026/add_drop?L={LEAGUE}", {"later": True}),
+    # the league renewed: the clone's season over (week 6's schedule standing in for the
+    # championship week's), its moves made on the next season's site
+    "drop-later": (f"/2026/options?L={LEAGUE}&O=257", {"later": True, "now": "2026-10-27T18:00:00Z"}),
+    "add-later": (f"/2026/add_drop?L={LEAGUE}", {"later": True, "now": "2026-10-27T18:00:00Z"}),
     "ir": (f"/2026/options?L={LEAGUE}&O=18", {}),
     "trades": (f"/2026/options?L={LEAGUE}&O=05", {"now": BEFORE_DEADLINE}),
     "trades-closed": (f"/2026/options?L={LEAGUE}&O=05", {}),
