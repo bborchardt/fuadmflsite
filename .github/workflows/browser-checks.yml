@@ -85,7 +85,11 @@ jobs:
           for try in 1 2 3; do
             timeout -k 10 180 uv run --no-project --with playwright==1.64.1 playwright install --with-deps ${{ matrix.browsers }} && exit 0
             echo "Install try $try didn't finish; trying again."
-            # what a killed try left half installed
+            # timeout stops playwright, not the apt-get it started as root, which goes on holding the
+            # package lock, so the next try couldn't install: stop it and wait for it and its dpkg to end
+            sudo pkill -x apt-get || true
+            timeout 60 bash -c 'while pgrep -x "apt-get|dpkg" > /dev/null; do sleep 2; done' || true
+            # what a stopped try left half installed
             sudo dpkg --configure -a || true
           done
           exit 1
