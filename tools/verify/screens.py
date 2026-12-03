@@ -82,6 +82,9 @@ SCREENS = {
     "add": (f"/2026/add_drop?L={LEAGUE}", {}),
     "add-claims": (f"/2026/add_drop?L={LEAGUE}", {"pendingWaivers": "pendingWaivers-claims.json", "page:add_drop": "add_drop-claims.html"}),
     "drop": (f"/2026/options?L={LEAGUE}&O=257", {}),
+    # the league renewed: the clone's season over, its moves made on the next season's site
+    "drop-later": (f"/2026/options?L={LEAGUE}&O=257", {"later": True}),
+    "add-later": (f"/2026/add_drop?L={LEAGUE}", {"later": True}),
     "ir": (f"/2026/options?L={LEAGUE}&O=18", {}),
     "trades": (f"/2026/options?L={LEAGUE}&O=05", {"now": BEFORE_DEADLINE}),
     "trades-closed": (f"/2026/options?L={LEAGUE}&O=05", {}),
@@ -859,6 +862,10 @@ class Mfl:
         if self.swaps.get("skin") and "/skins17/" in url.path and url.path.endswith(".css"):
             return route.fulfill(content_type="text/css", body=skin_css(url.path.split("/skins17/", 1)[1], self.swaps["skin"]))
         if url.path.endswith("/export"):
+            # the next season's site, which MFL answers 404 for until the league renews; with
+            # swaps["later"] it's made, and Moves' screens say the clone's season is over
+            if url.path.startswith(f"/{int(NOW[:4]) + 1}/") and not self.swaps.get("later"):
+                return route.fulfill(status=404, body="")
             # MFL asking v2 to wait on every export: Moves' screens fall back to MFL's own page
             if self.swaps.get("waits"):
                 return route.fulfill(status=429, body="")

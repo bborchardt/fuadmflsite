@@ -17,6 +17,7 @@ import {contractYears, money} from "./format.js";
 import {replaceEntry} from "./dialog.js";
 import {drawHere, markSaving} from "./here.js";
 import {askedPlayer} from "./nav.js";
+import {seasonClosed} from "./season-closed.js";
 
 const FLASH_KEY = "fuad.dropFlash";
 
@@ -65,6 +66,10 @@ export async function drawDrop({context, franchiseId, source = document, mount: 
     // commissioner's view stays MFL's
     if (!franchiseId || franchiseId === "0000") {
         standAside();
+        return;
+    }
+    // a past season's site, whose moves MFL has locked
+    if (await seasonClosed(context, {mount, show, page: (year) => `${window.location.origin}/${year}/options?L=${encodeURIComponent(context.leagueId)}&O=257`})) {
         return;
     }
     const form = dropForm(source);

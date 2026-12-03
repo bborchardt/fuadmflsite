@@ -319,6 +319,13 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   the devices form counts: a fallback that happens is a design issue to fix, not a member's to work
   around. A move made there that breaks the league's rules is the daily job's to flag, its
   penalties and contract years held.
+- **A past season's moves are closed:** once the league has the next season's site, MFL locks this
+  one's moves: Add's, IR's and Trades' pages refuse, and Drop's takes a move and refuses it then. Add,
+  Drop, IR and Trades ask MFL once a day whether the next season's `league` export is there
+  (`ui/season-closed.js`) and, if it is, say "The 2025 season is over. Moves are made on the 2026
+  site.", linking to the same screen there. MFL answers 404 for a season with no site, as the daily
+  job finds each morning (`jobs/daily.mjs` leagueSeason); any other failure counts as no site, so the
+  screens draw as ever and MFL's page has the last word.
 - **Views v2 rebuilds offer MFL's page when they fail:** Scores, Standings, Power, Teams, a team and
   Draft replace MFL's page (MFL's links to it open v2's, `ui/frame.js`), so one that can't load
   would leave no way to it. Its "Couldn't load standings." has Basic view beside Retry, a link to
