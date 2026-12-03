@@ -13,7 +13,8 @@ export function money(amount) {
 
 // an amount in millions, as NFL contracts are: "$55.0M", or "$915K" under a million
 export function millions(amount) {
-    return amount >= 1 ? `$${amount.toFixed(1)}M` : `$${Math.round(amount * 1000)}K`;
+    const thousands = Math.round(amount * 1000);
+    return thousands >= 1000 ? `$${(thousands / 1000).toFixed(1)}M` : `$${thousands}K`;
 }
 
 // "12.5" to `digits` places; "—" for a number not known (NaN: lib/mfl.js numberOf)

@@ -1,8 +1,14 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {MIN_PLAYERS, contractsText, nflContracts} from "../jobs/nfl-contracts.mjs";
+import {mkdtempSync, readFileSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import * as source from "../jobs/nfl-contracts.mjs";
+import {MIN_PLAYERS, NFLVERSE_CONTRACTS, contractsText, nflContracts} from "../jobs/nfl-contracts.mjs";
+import {build, write} from "../jobs/nfl-data.mjs";
+import {PLAYER_IDS} from "../jobs/backup-starters.mjs";
 import {contractSection, loadContracts} from "../site/v2/ui/nfl-contracts.js";
-import {contractsUrl, readContracts} from "../site/v2/ui/nfl-contracts-model.js";
+import {CONTRACTS_FILE, CONTRACTS_URL, readContracts} from "../site/v2/ui/nfl-contracts-model.js";
 import {millions} from "../site/v2/ui/format.js";
 
 const year = (y, cap) => ({year: String(y), team: "Bills", cap_number: cap});
@@ -30,13 +36,16 @@ test("two active contracts signed the same year for the same money read as both 
     const both = [row(1000, {team: "Browns", year_signed: 2026, years: 1}), row(1000, {team: "Patriots", year_signed: 2026, years: 1})];
     assert.equal(nflContracts([...both, ...rows.slice(1)], ids(rows), 2026).get("91000").team, "Browns/Patriots");
     assert.equal(nflContracts([...both.reverse(), ...rows.slice(1)], ids(rows), 2026).get("91000").team, "Browns/Patriots");
+    // alike but for the years too: two deals, not one move; the first kept
+    const unlike = [row(1000, {team: "Browns", year_signed: 2026, years: 1}), row(1000, {team: "Patriots", year_signed: 2026, years: 2})];
+    assert.equal(nflContracts([...unlike, ...rows.slice(1)], ids(rows), 2026).get("91000").team, "Browns");
 });
 
 test("a row without an amount or a year signed is left out, as v2 would leave it out", () => {
     const rows = many();
-    const players = nflContracts([...rows, row(1, {value: NaN}), row(2, {guaranteed: -1}), row(3, {year_signed: null}), row(4, {guaranteed: null})],
-        ids([...rows, row(1), row(2), row(3), row(4)]), 2026);
-    assert.deepEqual(["91", "92", "93", "94"].filter((id) => players.has(id)), ["94"]);
+    const players = nflContracts([...rows, row(1, {value: NaN}), row(2, {guaranteed: -1}), row(3, {year_signed: null}), row(4, {guaranteed: null}), row(5, {guaranteed: NaN})],
+        ids([...rows, row(1), row(2), row(3), row(4), row(5)]), 2026);
+    assert.deepEqual(["91", "92", "93", "94", "95"].filter((id) => players.has(id)), ["94"]);
     assert.equal(players.get("94").guaranteed, 0);
     assert.equal(readContracts(JSON.parse(contractsText(2026, players))).size, players.size);
 });
@@ -76,10 +85,9 @@ test("v2 reads the file only as the job writes it", () => {
     assert.deepEqual([...readContracts({players: {"1": good, "2": {...good, value: null}}}).keys()], ["1"]);
 });
 
-test("the file's address is the league repository's league-data branch, from where its job publishes", () => {
-    assert.equal(contractsUrl(new URL("https://bborchardt.github.io/fuad-league/data/")), "https://raw.githubusercontent.com/bborchardt/fuad-league/league-data/nfl-contracts.json");
-    assert.equal(contractsUrl(null), null);
-    assert.equal(contractsUrl(new URL("http://localhost:8000/data/")), null);
+test("v2 reads the hub's versioned file, the one the job writes", () => {
+    assert.equal(CONTRACTS_URL, "https://bborchardt.github.io/fuad-nfl-data/contracts/v1.json");
+    assert.equal(CONTRACTS_FILE, source.CONTRACTS_FILE);
 });
 
 test("the popup's section: the deal, cap hits from the season on, OverTheCap's page", () => {
@@ -93,15 +101,14 @@ test("the popup's section: the deal, cap hits from the season on, OverTheCap's p
     assert.match(bare, />No guarantees · signed 2026</);
     assert.doesNotMatch(bare, /fuad-nfl-caps|OverTheCap/);
     assert.equal(millions(0.75), "$750K");
+    assert.equal(millions(0.9996), "$1.0M");
 });
 
 test("the popup asks for the file once a page, again after a failure, and goes without it rather than fail", async () => {
-    const base = new URL("https://bborchardt.github.io/fuad-league/data/");
-    assert.equal(await loadContracts(null, () => assert.fail("no address, nothing asked")), null);
     const warn = console.warn;
     console.warn = () => {};
     try {
-        assert.equal(await loadContracts(base, async () => ({ok: false, status: 503})), null);
+        assert.equal(await loadContracts(async () => ({ok: false, status: 503})), null);
     } finally {
         console.warn = warn;
     }
@@ -110,14 +117,13 @@ test("the popup asks for the file once a page, again after a failure, and goes w
         asked++;
         return {ok: true, json: async () => ({players: {"1": {team: "Bills", signed: 2025, years: 3, value: 30, apy: 10, guaranteed: 12, capHits: [], page: null}}})};
     };
-    assert.equal((await loadContracts(base, answer)).get("1").team, "Bills");
-    assert.equal((await loadContracts(base, answer)).get("1").team, "Bills");
+    assert.equal((await loadContracts(answer)).get("1").team, "Bills");
+    assert.equal((await loadContracts(answer)).get("1").team, "Bills");
     assert.equal(asked, 1);
 });
 
 test("a file not there yet is none for the page, not asked for again with each popup", async () => {
     const {loadContracts: fresh} = await import(`../site/v2/ui/nfl-contracts.js?missing`);
-    const base = new URL("https://example.github.io/league/data/");
     let asked = 0;
     const missing = async () => {
         asked++;
@@ -126,10 +132,99 @@ test("a file not there yet is none for the page, not asked for again with each p
     const warn = console.warn;
     console.warn = () => {};
     try {
-        assert.equal(await fresh(base, missing), null);
-        assert.equal(await fresh(base, missing), null);
+        assert.equal(await fresh(missing), null);
+        assert.equal(await fresh(missing), null);
     } finally {
         console.warn = warn;
     }
     assert.equal(asked, 1);
+});
+
+// the hub's run, against fixtures/contracts (make.py): 320 players
+const FIXTURES = {
+    [NFLVERSE_CONTRACTS]: readFileSync(new URL("./fixtures/contracts/historical_contracts.parquet", import.meta.url)),
+    [PLAYER_IDS]: readFileSync(new URL("./fixtures/contracts/db_playerids.csv", import.meta.url), "utf8")
+};
+const HUB = "https://example.github.io/hub/";
+const NOW = new Date("2026-12-02T08:10:00Z");
+// `hub`: {path: text} as the hub serves it; a path missing is a 404, null a server error
+function runWith({files = FIXTURES, hub = {}} = {}) {
+    const logged = [];
+    const fetchImpl = async (url) => {
+        const hubPath = url.startsWith(HUB) ? url.slice(HUB.length).replace(/\?t=\d+$/, "") : null;
+        const body = hubPath === null ? files[url] : hub[hubPath];
+        if (body === "unreachable") {
+            throw new TypeError("fetch failed");
+        }
+        if (hubPath !== null && body === null) {
+            return new Response("", {status: 503});
+        }
+        return body === undefined ? new Response("", {status: 404}) : new Response(body);
+    };
+    return {done: build({hub: HUB, now: NOW, log: (line) => logged.push(line), fetchImpl}), logged};
+}
+const asHub = (files) => Object.fromEntries(files);
+
+test("the hub's first run publishes the contracts and an index; cap hits from last year on", async () => {
+    const run = runWith();
+    const {files, changed, failed} = await run.done;
+    assert.equal(changed, true);
+    assert.deepEqual(failed, []);
+    assert.deepEqual(run.logged, ["NFL contracts: 320 players, contracts/v1.json changed."]);
+    assert.deepEqual([...files.keys()].sort(), ["contracts/v1.json", "index.json"]);
+    const text = files.get("contracts/v1.json");
+    assert.match(text, /^\{"source":"OverTheCap, via nflverse","capHitsFrom":2025,"players":\{\n"90000":/);
+    assert.deepEqual(JSON.parse(text).players["90000"].capHits, [[2025, 4], [2026, 4], [2027, 4]]);
+    assert.deepEqual(JSON.parse(files.get("index.json")), {files: {"contracts/v1.json": {source: "NFL contracts", updated: "2026-12-02T08:10:00.000Z"}}});
+    // as the workflow publishes them
+    const out = mkdtempSync(join(tmpdir(), "nfl-hub-"));
+    write(out, files);
+    assert.equal(readFileSync(join(out, "contracts", "v1.json"), "utf8"), text);
+});
+
+test("a run with nothing new publishes nothing, the index's dates kept", async () => {
+    const {files} = await runWith().done;
+    const index = JSON.stringify({files: {"contracts/v1.json": {source: "NFL contracts", updated: "2026-11-01T08:10:00.000Z"}}}, null, 2) + "\n";
+    const run = runWith({hub: {...asHub(files), "index.json": index}});
+    const again = await run.done;
+    assert.equal(again.changed, false);
+    assert.equal(again.files.get("index.json"), index);
+    assert.deepEqual(run.logged, ["NFL contracts: 320 players, unchanged."]);
+});
+
+test("a source that fails keeps its files as the hub has them, and the run says so", async () => {
+    const tooFew = FIXTURES[PLAYER_IDS].split("\r\n").slice(0, 100).join("\r\n") + "\r\n";
+    const hub = {"index.json": JSON.stringify({files: {"contracts/v1.json": {source: "NFL contracts", updated: "2026-11-01T08:10:00.000Z"}}}), "contracts/v1.json": "kept"};
+    for (const [files, message] of [
+        [{...FIXTURES, [NFLVERSE_CONTRACTS]: undefined}, `Couldn't load ${NFLVERSE_CONTRACTS}: HTTP 404`],
+        [{...FIXTURES, [PLAYER_IDS]: undefined}, `Couldn't load ${PLAYER_IDS}: HTTP 404`],
+        [{...FIXTURES, [NFLVERSE_CONTRACTS]: "unreachable"}, `Couldn't load ${NFLVERSE_CONTRACTS}: network error (fetch failed)`],
+        [{...FIXTURES, [PLAYER_IDS]: "unreachable"}, `Couldn't load ${PLAYER_IDS}: network error (fetch failed)`],
+        [{...FIXTURES, [PLAYER_IDS]: tooFew}, "only 99 players' contracts matched MFL's ids, under the 300 expected: nflverse's contracts or DynastyProcess's ids may have changed"]
+    ]) {
+        const result = await runWith({files, hub}).done;
+        assert.deepEqual(result.failed, [`NFL contracts: ${message}`]);
+        assert.equal(result.changed, false);
+        assert.equal(result.files.get("contracts/v1.json"), "kept");
+        assert.match(result.files.get("index.json"), /"updated": "2026-11-01T08:10:00.000Z"/);
+    }
+});
+
+test("a hub that can't be read publishes nothing, rather than lose what's on it; a file no source writes is retired", async () => {
+    await assert.rejects(runWith({hub: {"index.json": null}}).done, /Couldn't read the hub's .*index\.json: HTTP 503/);
+    await assert.rejects(runWith({hub: {"index.json": JSON.stringify({files: null})}}).done, /index\.json isn't as this job writes it/);
+    await assert.rejects(runWith({hub: {"index.json": "unreachable"}}).done, /Couldn't read the hub's .*index\.json: network error \(fetch failed\)/);
+    // no index (a first run, or Pages answering 404 for a moment) with a source failing: nothing published
+    const bare = await runWith({files: {...FIXTURES, [PLAYER_IDS]: undefined}}).done;
+    assert.equal(bare.changed, false);
+    assert.equal(bare.failed.length, 1);
+    const listed = JSON.stringify({files: {"contracts/v1.json": {source: "NFL contracts", updated: "2026-11-01T08:10:00.000Z"}}});
+    await assert.rejects(runWith({hub: {"index.json": listed}}).done, /lists contracts\/v1\.json, which isn't there/);
+    await assert.rejects(runWith({hub: {"index.json": listed, "contracts/v1.json": null}}).done, /HTTP 503/);
+    const old = JSON.stringify({files: {"contracts/v0.json": {source: "NFL contracts", updated: "2026-01-01T00:00:00.000Z"}}});
+    const run = runWith({hub: {"index.json": old, "contracts/v0.json": "old"}});
+    const {files, changed} = await run.done;
+    assert.equal(changed, true);
+    assert.equal(files.has("contracts/v0.json"), false);
+    assert.equal(run.logged[0], "Retiring contracts/v0.json.");
 });

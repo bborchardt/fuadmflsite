@@ -145,9 +145,8 @@ function loginPage(view, loginHref) {
     document.documentElement.classList.toggle("fuad-login-page-on", Boolean(view));
 }
 
-// `watchBack`: when to show Back beside Menu, in the iPhone's app (ui/web-app.js); `dataBase`: where
-// the league's daily job publishes (fuad.js), which the popup's NFL contracts go by
-export function drawFrame({context, dataBase = null, watchBack = () => {}}) {
+// `watchBack`: when to show Back beside Menu, in the iPhone's app (ui/web-app.js)
+export function drawFrame({context, watchBack = () => {}}) {
     const {season, leagueId} = context;
     const base = `${window.location.origin}/${season}`;
     const franchiseId = window.franchise_id || null;
@@ -368,7 +367,7 @@ export function drawFrame({context, dataBase = null, watchBack = () => {}}) {
 
     const rosters = all.find((section) => section.name === "Rosters");
     const teamHref = teamLinks(rosters.views.find((view) => view.name === "Teams").href);
-    installPopup({context, franchiseId, teamHref, dataBase});
+    installPopup({context, franchiseId, teamHref});
     toOwnPages(all, {origin: window.location.origin, season, leagueId, franchiseId, teamHref});
 }
 

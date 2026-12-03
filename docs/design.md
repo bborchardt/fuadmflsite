@@ -127,6 +127,8 @@ Why the league site and the daily job work the way they do. MFL's own behavior i
   its own header, so trying a value takes no code change and no version, and can't reach a listed
   league. It works with defaults rather than stopping, and says so; the job refuses it, as assumed
   rules are too little to write to MFL by.
+- **NFL data, which is no league's, is published once for all of them** (NFL data): by the NFL data
+  hub, its own repository's Pages, apart from the leagues' daily jobs.
 - **The job writes only to its league's `league-data` branch,** in the league's own repository
   (FUAD's: bborchardt/fuad-league), which calls this one's `chores.yml` with master's code: the code
   is reviewed here, and each league's data, schedule and secrets are its commissioner's.
@@ -422,7 +424,7 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   | `pages.py` | pull requests that touch the site, header or harness | Which screen takes each saved page, each season stage's and a member's own home page layout included | Pages not saved; what changed since they were saved |
   | The daily job's check (`jobs/mfl-check.mjs`) | every morning | An export, page or feed v2 reads that MFL changed or removed, as the commissioner's team sees it; MFL's picker script's pick or bid rule changed from the saved copy Add follows | How a page draws; MFL's other scripts; the message board's pages; what only a member's own settings change; the commissioner's own pages |
   | `lib/rounds.js` (`roundPlaces`), in a league with `playoffs.rounds` | each time League › Winners or Rosters › Draft loads in the playoffs | The commissioner's playoff-week matchups not fitting the rounds: a round's weeks not MFL's, a week with none, a team back after going out, a head-to-head round's winners not going on, or a ranked round's top scores, or its `advance`, not going on; all but the last two show a note in place of the places | Matchups that fit the rounds but aren't what the league decided; on League › Scores, a ranked round's card is left out when a round's team has no matchup that week, with nothing said |
-  | The daily job's NFL contracts (`jobs/nfl-contracts.mjs`) | every morning | nflverse's contracts file without a column the job reads, DynastyProcess's ids without MFL's or the NFL's, or the two matching under 300 players: the run fails, and `league-data` keeps the last file | A contract OverTheCap has wrong or late; a player the id list gives the wrong MFL id |
+  | The NFL data hub's contracts (`jobs/nfl-contracts.mjs`) | every morning | nflverse's contracts file without a column the job reads, DynastyProcess's ids without MFL's or the NFL's, or the two matching under 300 players: the run fails, emailing the hub's owner, and the hub keeps the last file | A contract OverTheCap has wrong or late; a player the id list gives the wrong MFL id |
   | The devices form's rows (Devices) | each page with errors | A fallback, a "Couldn't load" or an "MFL's … has changed" a member met | What no member opened |
 
 - **Checked by hand,** each when it's due:
@@ -476,14 +478,6 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   picture's validators and remakes it only on a change; one it can't read is logged and the team's
   still left as it was, as a picture is its owner's to fix. Nothing of the job's goes with those
   requests, since a picture can be anywhere on the web.
-- **NFL contracts are OverTheCap's** (`jobs/nfl-contracts.mjs`, `ui/nfl-contracts.js`): nflverse
-  republishes them each day, as Parquet, which the job reads with hyparquet; DynastyProcess's id list
-  matches them to MFL's players, as it does for backup starters. The job keeps each fantasy
-  position's active contract, with its cap hits from the season on, in `league-data`'s
-  `nfl-contracts.json`, a player a line, written only when one changes. The player popup reads it
-  from the branch on GitHub, not from Pages, whose every deploy would have each member download v2
-  again; once a page, then as GitHub's cache says (5 minutes). A file that can't be had leaves the
-  section out; one not as the job writes it is logged too.
 - **Contract lengths:**
   - before the season (bylaws 4.4, 12.4–12.6), every player at 0 years with a salary owes one by the
     cut-down date, whatever brought him; an unsettled RFA's $0.01 marks him out. Members send them
@@ -552,7 +546,39 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   isn't in My alerts' saved copy; a fresh one that changes the alert draws My alerts again from what
   it shows, with nothing more asked of MFL. GitHub answers a browser without a login 60 times an hour. No other member's
   page asks. A file the job published on Pages would have every member download v2 again each day,
-  as each deploy gives every file a new ETag.
+  as each deploy gives every file a new ETag, whatever its content (the times the build gives its
+  files aren't kept).
+
+## NFL data
+
+- **NFL data is published once, for every league, by the NFL data hub**: data the site reads that
+  no league owns. It's served from its own repository's GitHub Pages
+  (`bborchardt/fuad-nfl-data`, `https://bborchardt.github.io/fuad-nfl-data/`), so publishing it never
+  redeploys this site, which would have every member download v2 again (GitHub's API, above). A
+  fork reads the same hub.
+- **The hub holds data; the code that makes it is here** (`jobs/nfl-data.mjs`, a source a file
+  `jobs/nfl-<source>.mjs`, `.github/workflows/nfl-data.yml`): the hub's own workflow holds only its
+  schedule (every morning at 08:10 UTC, after nflverse's update) and calls this repository's, which
+  runs master's code and publishes to the hub's Pages with the hub's own permissions. So a change to
+  a file's format and the site's reader of it go in one pull request.
+- **Each file is versioned** (`contracts/v1.json`): a change its readers can't take writes the next
+  version beside it, and a source stops writing the old once nothing reads it. After merging such a
+  change, run the hub's workflow by hand, as the site deploys at once and the hub not until morning.
+- **A run republishes the whole hub**, as a deploy replaces it: it reads the hub's `index.json` and
+  files, has each source make its files, and publishes only when one changed. A source that fails
+  keeps its files as the hub has them, the others still publish, and the run fails, emailing the
+  hub's owner; a hub that can't be read publishes nothing, rather than lose what's on it. A file no
+  source writes any more is dropped. `index.json` lists each file with its source and when it last
+  changed.
+- **NFL contracts are OverTheCap's** (`jobs/nfl-contracts.mjs`, `ui/nfl-contracts.js`): nflverse
+  republishes them each day, as Parquet, which the source reads with hyparquet; DynastyProcess's id
+  list matches them to MFL's players, as it does for backup starters. It keeps each fantasy
+  position's active contract, with its cap hits from last year on (a league's season may still be
+  last year's until it renews; the popup shows its season's on), a player a line. The player popup
+  asks for the file when it first opens on a page, beside MFL's player page, so it's usually in when
+  the player draws; then as Pages' cache says (10 minutes). A file that isn't there is none for the
+  page; one that can't be had leaves the section out; a player not as the source writes him is left
+  out, and a file with none whole is logged.
 
 ## Previews and the beta
 

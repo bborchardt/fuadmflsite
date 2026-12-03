@@ -167,7 +167,7 @@ function boot(beta) {
         drawn = resolve;
     });
     // loaded on its own, so a failure here leaves MFL's menus and the rest of the page working
-    (context ? import("./ui/frame.js").then(({drawFrame}) => drawFrame({context, dataBase: DATA_BASE, watchBack: (onChange) => watchBack({launched, onChange})})) : Promise.resolve())
+    (context ? import("./ui/frame.js").then(({drawFrame}) => drawFrame({context, watchBack: (onChange) => watchBack({launched, onChange})})) : Promise.resolve())
         .catch((error) => {
             console.error("[fuad] couldn't draw the frame:", error);
             onTrouble();

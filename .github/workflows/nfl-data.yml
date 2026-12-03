@@ -1,0 +1,94 @@
+# The NFL data hub (docs/design.md: NFL data), called by the hub repository's own workflow
+# (bborchardt/fuad-nfl-data), which holds only its schedule: this runs this repository's code and
+# publishes to the caller's GitHub Pages, with the caller's permissions, so no secret is needed. A
+# source that fails keeps its files as they were, the rest still publish, and the run fails, emailing
+# the hub's owner. A dry run reads and checks everything and publishes nothing.
+
+name: NFL data
+
+on:
+  workflow_call:
+    inputs:
+      dry_run:
+        type: boolean
+        default: false
+      # the code that runs: the caller names the same branch it calls this workflow from
+      code_ref:
+        type: string
+        default: master
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.run.outputs.changed }}
+      failed: ${{ steps.run.outputs.failed }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: bborchardt/fuadmflsite
+          ref: ${{ inputs.code_ref }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      # nflverse's contracts are read with hyparquet
+      - run: npm ci --omit=dev
+
+      - name: Read NFL data
+        id: run
+        env:
+          OUT_DIR: ${{ runner.temp }}/hub
+        # from github.repository, which every event has (a schedule's payload has no repository)
+        run: |
+          owner="${GITHUB_REPOSITORY%%/*}"
+          export NFL_DATA_HUB="https://${owner,,}.github.io/${GITHUB_REPOSITORY#*/}/"
+          node jobs/nfl-data.mjs
+
+      - if: steps.run.outputs.changed == 'true' && !inputs.dry_run
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: ${{ runner.temp }}/hub
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.changed == 'true' && !inputs.dry_run
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
+
+  # after the deploy, so a source's failure doesn't hold back the others' files
+  report:
+    needs: [build, deploy]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      # GitHub turns a schedule off after 60 days without activity in its repository
+      - name: Keep the hub's schedule alive
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CALLER: ${{ github.workflow_ref }}
+        run: |
+          # owner/repo/.github/workflows/<file>@<ref>
+          file="${CALLER%%@*}"; file="${file##*/}"
+          gh api --method PUT "repos/${{ github.repository }}/actions/workflows/${file}/enable"
+
+      - name: Fail on a failed source or step
+        if: needs.build.result != 'success' || (needs.deploy.result != 'success' && needs.deploy.result != 'skipped') || needs.build.outputs.failed == 'true'
+        run: |
+          echo "::error title=NFL data::A source or step failed; its files stay as they were. See the build job's errors."
+          exit 1
