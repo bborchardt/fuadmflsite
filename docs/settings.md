@@ -76,7 +76,7 @@ league's header.
 | Setting | Value | Meaning |
 |---|---|---|
 | `wordmark` | "FUAD" | The league's short name, at the top of every page; the default is "MFL". |
-| `data` | "https://bborchardt.github.io/fuad-league/data/" | Where the league's daily job publishes its franchise snapshots and team icons: its repository's Pages address with `data/`, an https address ending in `/`, kept the same by hand. It also names the repository whose `league-data` branch the player popup reads the NFL contracts from (raw.githubusercontent.com), so a league whose Pages has a custom domain or is an account's own site (`<owner>.github.io/data/`), or whose repository is private, shows none. Every listed league names one. The default, `""`, is a test league's: Rosters and Load results show franchise salaries projected from the rosters as they stand, and lists show no team icons. A test league reads the snapshots of the league it `extends`, and no others: its header line can't set `data`. |
+| `data` | "https://bborchardt.github.io/fuad-league/data/" | Where the league's daily job publishes its franchise snapshots and team icons: its repository's Pages address with `data/`, an https address ending in `/`, kept the same by hand. Every listed league names one. The default, `""`, is a test league's: Rosters and Load results show franchise salaries projected from the rosters as they stand, and lists show no team icons. A test league reads the snapshots of the league it `extends`, and no others: its header line can't set `data`. |
 | `timeZone` | "CT" | MFL's Time Zone setting for the league: `"ET"`, `"CT"`, `"MT"`, `"PT"`, `"AKT"`, `"HT"` or `"GMT"`. Times show in it, labelled with it. |
 
 ## Money and roster

@@ -1,6 +1,10 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {MIN_PLAYERS, contractsText, nflContracts} from "../jobs/nfl-contracts.mjs";
+import {mkdtempSync, readFileSync, writeFileSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {MIN_PLAYERS, NFLVERSE_CONTRACTS, contractsText, nflContracts, run} from "../jobs/nfl-contracts.mjs";
+import {PLAYER_IDS} from "../jobs/backup-starters.mjs";
 import {contractSection, loadContracts} from "../site/v2/ui/nfl-contracts.js";
 import {contractsUrl, readContracts} from "../site/v2/ui/nfl-contracts-model.js";
 import {millions} from "../site/v2/ui/format.js";
@@ -76,10 +80,11 @@ test("v2 reads the file only as the job writes it", () => {
     assert.deepEqual([...readContracts({players: {"1": good, "2": {...good, value: null}}}).keys()], ["1"]);
 });
 
-test("the file's address is the league repository's league-data branch, from where its job publishes", () => {
-    assert.equal(contractsUrl(new URL("https://bborchardt.github.io/fuad-league/data/")), "https://raw.githubusercontent.com/bborchardt/fuad-league/league-data/nfl-contracts.json");
+test("the file's address is the nfl-data branch of the repository the site is served from", () => {
+    assert.equal(contractsUrl("https://bborchardt.github.io/fuadmflsite/v2/"), "https://raw.githubusercontent.com/bborchardt/fuadmflsite/nfl-data/nfl-contracts.json");
+    assert.equal(contractsUrl("https://someone.github.io/their-fork/v2/"), "https://raw.githubusercontent.com/someone/their-fork/nfl-data/nfl-contracts.json");
     assert.equal(contractsUrl(null), null);
-    assert.equal(contractsUrl(new URL("http://localhost:8000/data/")), null);
+    assert.equal(contractsUrl("http://localhost:8000/v2/"), null);
 });
 
 test("the popup's section: the deal, cap hits from the season on, OverTheCap's page", () => {
@@ -96,7 +101,7 @@ test("the popup's section: the deal, cap hits from the season on, OverTheCap's p
 });
 
 test("the popup asks for the file once a page, again after a failure, and goes without it rather than fail", async () => {
-    const base = new URL("https://bborchardt.github.io/fuad-league/data/");
+    const base = "https://bborchardt.github.io/fuadmflsite/v2/";
     assert.equal(await loadContracts(null, () => assert.fail("no address, nothing asked")), null);
     const warn = console.warn;
     console.warn = () => {};
@@ -117,7 +122,7 @@ test("the popup asks for the file once a page, again after a failure, and goes w
 
 test("a file not there yet is none for the page, not asked for again with each popup", async () => {
     const {loadContracts: fresh} = await import(`../site/v2/ui/nfl-contracts.js?missing`);
-    const base = new URL("https://example.github.io/league/data/");
+    const base = "https://example.github.io/site/v2/";
     let asked = 0;
     const missing = async () => {
         asked++;
@@ -132,4 +137,51 @@ test("a file not there yet is none for the page, not asked for again with each p
         console.warn = warn;
     }
     assert.equal(asked, 1);
+});
+
+// the workflow's run, against fixtures/contracts (make.py): 320 players
+const FIXTURES = {
+    [NFLVERSE_CONTRACTS]: readFileSync(new URL("./fixtures/contracts/historical_contracts.parquet", import.meta.url)),
+    [PLAYER_IDS]: readFileSync(new URL("./fixtures/contracts/db_playerids.csv", import.meta.url), "utf8")
+};
+const NOW = new Date("2026-12-02T08:10:00Z");
+function runWith({files = FIXTURES, dryRun = false, kept = null} = {}) {
+    const dataDir = mkdtempSync(join(tmpdir(), "nfl-data-"));
+    if (kept !== null) {
+        writeFileSync(join(dataDir, "nfl-contracts.json"), kept);
+    }
+    const logged = [];
+    const fetchImpl = async (url) => (files[url] === undefined ? new Response("", {status: 404}) : new Response(files[url]));
+    const done = run({dryRun, dataDir, now: NOW, log: (line) => logged.push(line), fetchImpl});
+    const file = () => readFileSync(join(dataDir, "nfl-contracts.json"), "utf8");
+    return {done, logged, file};
+}
+
+test("the workflow writes the contracts to nfl-data when they change, cap hits from last year on; a dry run writes nothing", async () => {
+    const first = runWith();
+    assert.deepEqual(await first.done, {changed: true});
+    assert.deepEqual(first.logged, ["NFL contracts: 320 players, 320 new or changed."]);
+    const text = first.file();
+    assert.match(text, /^\{"source":"OverTheCap, via nflverse","capHitsFrom":2025,"players":\{\n"90000":/);
+    assert.deepEqual(JSON.parse(text).players["90000"].capHits, [[2025, 4], [2026, 4], [2027, 4]]);
+    const again = runWith({kept: text});
+    assert.deepEqual(await again.done, {changed: false});
+    assert.deepEqual(again.logged, ["NFL contracts: 320 players, unchanged."]);
+    const dry = runWith({dryRun: true, kept: "{}"});
+    assert.deepEqual(await dry.done, {changed: false});
+    assert.deepEqual(dry.logged, ["Dry run: would write NFL contracts for 320 players (320 new or changed)."]);
+    assert.equal(dry.file(), "{}");
+});
+
+test("nflverse or DynastyProcess unreachable, or too few matched, fails the run and leaves nfl-data's file", async () => {
+    const tooFew = FIXTURES[PLAYER_IDS].split("\r\n").slice(0, 100).join("\r\n") + "\r\n";
+    for (const [files, message] of [
+        [{...FIXTURES, [NFLVERSE_CONTRACTS]: undefined}, `Couldn't load ${NFLVERSE_CONTRACTS}: HTTP 404`],
+        [{...FIXTURES, [PLAYER_IDS]: undefined}, `Couldn't load ${PLAYER_IDS}: HTTP 404`],
+        [{...FIXTURES, [PLAYER_IDS]: tooFew}, "only 99 players' contracts matched MFL's ids, under the 300 expected: nflverse's contracts or DynastyProcess's ids may have changed"]
+    ]) {
+        const result = runWith({files, kept: "{}"});
+        await assert.rejects(result.done, {message});
+        assert.equal(result.file(), "{}");
+    }
 });

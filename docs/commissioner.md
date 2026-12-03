@@ -72,7 +72,6 @@ tab of FUAD's own repository, [bborchardt/fuad-league](https://github.com/bborch
 which holds its schedule, secrets, variables and data. It:
 - snapshots each franchise's salaries at the trade deadline;
 - makes small stills of the team icons for v2's lists, published with the site;
-- keeps the NFL contracts the player popup shows (OverTheCap's, from nflverse) in `league-data`;
 - charges cap penalties for dropped players;
 - sets contract years for players added after the cut-down date, from the bid comment or a message
   board post within the hour;
@@ -141,6 +140,13 @@ gets it recorded twice.
   whose rookie scale is set by rank (`rookieScale.firstPickFromRank`, docs/settings.md) needs them
   down to the deepest rank, added below in the same form, or a rank past the list pays $1.
 
+## NFL data
+
+The "NFL data" workflow, under the Actions tab of this repository, runs every morning at about 08:10
+UTC for every league at once: it keeps the NFL contracts the player popup shows (OverTheCap's, from
+nflverse) on this repository's `nfl-data` branch. Run it by hand to have a change show at once;
+ticking Dry run reads and checks everything and writes nothing.
+
 ## The devices form
 
 The header sends a Google Form of yours rows saying which browsers members use and what errors they
@@ -206,9 +212,10 @@ week 12's kickoff.
   then reload a league page and check that it loads: a slip in that block (a lost quote or comma)
   stops every version, not only the beta. Then make the same change in `mfl/message-header.html`
   through a pull request, so the next paste doesn't bring it back (Betas and versions).
-- **An "NFL contracts" flag:** nflverse's contracts file or DynastyProcess's id list couldn't be
-  had, or has changed. The popup keeps showing the contracts from the last run that read them, so
-  one that clears on the next run needs nothing; one that keeps coming back is a code change.
+- **A failed "NFL data" run** (Actions in this repository, bborchardt/fuadmflsite; GitHub emails
+  you): nflverse's contracts file or DynastyProcess's id list couldn't be had, or has changed. The
+  popup keeps showing the contracts from the last run that read them, so one that clears on the next
+  run needs nothing; one that keeps coming back is a code change.
 - **An "MFL check" flag** is one of two kinds:
   - **One ending "Nothing to do if the next run reads it":** MFL didn't give that page, feed or
     export this morning (an error, a refusal, its home page, the network). It needs nothing if the

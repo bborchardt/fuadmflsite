@@ -29,7 +29,7 @@
 //                 Details page not listed has no lineups
 //   forms         {"/2026/lineup": html}: what a form posted there answers (default: Submit
 //                 Lineup's "SUBMITTED", and Recalculate Standings' "Calculating Week N Results")
-//   files         {address: text, {base64}, or null for none}: anywhere else, as nflverse's files on GitHub
+//   files         {address: text}: anywhere else, as nflverse's files on GitHub
 //   networkErrors ["/2026/path?query"]: every request there fails, as a network error does
 //   turnedAway    {"/2026/path?query": n}: the first n requests there (a page, a form's post, the
 //                 commissioner switch) answered with MFL's redirect to its home page
@@ -120,10 +120,7 @@ globalThis.fetch = async (input, init = {}) => {
     }
     if (![LEAGUE_HOST, "api.myfantasyleague.com"].includes(url.hostname)) {
         const file = (scenario.files || {})[url.href];
-        if (file && file.base64) {
-            return new Response(Buffer.from(file.base64, "base64"));
-        }
-        return file === undefined || file === null ? text("", 404) : text(file);
+        return file === undefined ? text("", 404) : text(file);
     }
     const [, year, page] = url.pathname.split("/");
     const address = url.pathname + url.search;

@@ -9,9 +9,6 @@ import {tmpdir} from "node:os";
 import {dirname, join} from "node:path";
 import {fileURLToPath} from "node:url";
 import sharp from "sharp";
-import {parquetReadObjects} from "hyparquet";
-import {NFLVERSE_CONTRACTS, contractsText, nflContracts} from "../jobs/nfl-contracts.mjs";
-import {PLAYER_IDS, readCsv} from "../jobs/backup-starters.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const at = (iso) => Date.parse(iso) / 1000;
@@ -76,19 +73,6 @@ const waiversPage = (comment) => `<a href="#">Logout</a><table class="report"><t
 const dirs = [];
 after(() => dirs.forEach((dir) => rmSync(dir, {recursive: true, force: true})));
 
-// nflverse's contracts and DynastyProcess's ids, as the NFL contracts chore reads them each run
-// (fixtures/contracts/make.py); the ids are the backups' too
-const CONTRACT_FILES = {
-    [NFLVERSE_CONTRACTS]:
-        {base64: readFileSync(join(root, "tests", "fixtures", "contracts", "historical_contracts.parquet")).toString("base64")},
-    [PLAYER_IDS]: readFileSync(join(root, "tests", "fixtures", "backups", "db_playerids.csv"), "utf8")
-};
-// league-data's nfl-contracts.json as the job writes it from CONTRACT_FILES, so a run starting
-// with it changes nothing
-const CONTRACTS_TEXT = contractsText(2026, nflContracts(
-    await parquetReadObjects({file: new Uint8Array(Buffer.from(CONTRACT_FILES[NFLVERSE_CONTRACTS].base64, "base64")).buffer}),
-    readCsv(CONTRACT_FILES[PLAYER_IDS]), 2026));
-
 // runs the job in a fresh league-data checkout; `files` are put in it first
 function run({scenario = {}, env = {}, files = {"data/franchise-2025.json": SNAPSHOT_2025}, now = MID_SEASON, repo = root} = {}) {
     const dir = mkdtempSync(join(tmpdir(), "fuad-daily-"));
@@ -100,8 +84,7 @@ function run({scenario = {}, env = {}, files = {"data/franchise-2025.json": SNAP
     }
     mkdirSync(dataDir, {recursive: true});
     const paths = {fake: join(dir, "scenario.json"), log: join(dir, "requests.jsonl"), output: join(dir, "output"), summary: join(dir, "summary.md")};
-    writeFileSync(paths.fake, JSON.stringify({seasons: [2025, 2026], week1: WEEK1, exports: league(), published: {"franchise-2025.json": SNAPSHOT_2025}, ...scenario,
-        files: {...CONTRACT_FILES, ...scenario.files}}));
+    writeFileSync(paths.fake, JSON.stringify({seasons: [2025, 2026], week1: WEEK1, exports: league(), published: {"franchise-2025.json": SNAPSHOT_2025}, ...scenario}));
     writeFileSync(paths.log, "");
     const result = spawnSync(process.execPath, ["--import", join(root, "tests", "fixtures", "fake-mfl.mjs"), join(repo, "jobs", "daily.mjs")], {
         encoding: "utf8",
@@ -393,12 +376,12 @@ test("GitHub Pages unreachable: what's published isn't known, so nothing is publ
 test("with nothing to do the chore log is left alone, but gets a heartbeat once a month", () => {
     const quiet = {...league(), transactions: {transaction: []}};
     const recent = "# Chore log\n\n- 2026-10-10 06:00 UTC: Set Joe Mixon to 2 years (bid comment).\n";
-    const fresh = run({scenario: {exports: quiet}, files: {"data/franchise-2025.json": SNAPSHOT_2025, "chore-log.md": recent, "nfl-contracts.json": CONTRACTS_TEXT}});
+    const fresh = run({scenario: {exports: quiet}, files: {"data/franchise-2025.json": SNAPSHOT_2025, "chore-log.md": recent}});
     assert.equal(fresh.status, 0, fresh.stderr);
     assert.equal(fresh.choreLog, recent);
     assert.deepEqual(fresh.output, {changed: "false", publish: "false"});
     assert.match(fresh.summary, /Nothing to do\./);
-    const old = run({scenario: {exports: quiet}, files: {"data/franchise-2025.json": SNAPSHOT_2025, "chore-log.md": recent.replace("2026-10-10", "2026-09-01"), "nfl-contracts.json": CONTRACTS_TEXT}});
+    const old = run({scenario: {exports: quiet}, files: {"data/franchise-2025.json": SNAPSHOT_2025, "chore-log.md": recent.replace("2026-10-10", "2026-09-01")}});
     assert.match(old.choreLog, /- 2026-10-24 12:00 UTC: Heartbeat\. Nothing to do; the daily job is running\.\n$/);
     assert.equal(old.output.changed, "true");
 });
@@ -1260,7 +1243,7 @@ test("backup starters: nflverse or DynastyProcess unreachable is flagged, the we
     assert.ok([rosters, ids].every((address) => address in backups().files));
     for (const gone of [rosters, ids]) {
         const scenario = backups();
-        scenario.files[gone] = null;
+        delete scenario.files[gone];
         Object.assign(scenario.exports, {"weeklyResults:YTD": scoredWeeks(7), accounting: handWeek1});
         const result = run({scenario, files: BACKUP_FILES, env: apply});
         assert.equal(result.status, 1);
@@ -1427,9 +1410,7 @@ test("backup starters: a week without backups is settled without waiting for nfl
     scenario.files = {};
     const result = run({scenario, files: BACKUP_FILES, env: {...LOGIN, BACKUP_STARTERS: "apply"}});
     assert.equal(result.status, 0, result.stdout);
-    // DynastyProcess's ids once, for the NFL contracts alone
-    assert.ok(!result.requests.some((request) => /roster_weekly/.test(request.url)));
-    assert.equal(result.requests.filter((request) => request.url === PLAYER_IDS).length, 1);
+    assert.ok(!result.requests.some((request) => /nflverse|dynastyprocess/.test(request.url)));
     assert.deepEqual(JSON.parse(readFileSync(join(result.dataDir, "backup-starters.json"), "utf8")), {2026: [1, 2, 3, 4, 5, 6]});
 });
 
@@ -1508,29 +1489,4 @@ test("the check saves MFL's pages cleaned: with Save pages, every one of another
     assert.ok(real.entries.includes("MFL check: Power Rankings (/2026/options?L=48571&O=101): v2 can't read it; MFL's page is saved on the run"), real.entries.join("\n"));
     assert.ok(real.entries.includes("MFL check: Add/Drop (/2026/add_drop?L=48571): v2 can't read it"));
     assert.match(real.stdout, /not saved, as they show what only members see or the commissioner's own team: Add\/Drop, Processed Waivers\./);
-});
-
-test("NFL contracts: nflverse's, matched to MFL's ids, written to league-data and committed; a dry run writes nothing", () => {
-    const result = run();
-    assert.equal(readFileSync(join(result.dataDir, "nfl-contracts.json"), "utf8"), CONTRACTS_TEXT);
-    assert.equal(result.output.changed, "true");
-    assert.match(result.stdout, /NFL contracts: 320 players, 320 new or changed\./);
-    const dry = run({env: DRY});
-    assert.ok(!existsSync(join(dry.dataDir, "nfl-contracts.json")));
-    assert.match(dry.stdout, /Dry run: would write NFL contracts for 320 players \(320 new or changed\)\./);
-});
-
-test("NFL contracts: nflverse or DynastyProcess unreachable, or too few matched, is flagged, and league-data's file left as it was", () => {
-    const kept = "{\"players\":{}}\n";
-    const tooFew = CONTRACT_FILES[PLAYER_IDS].split("\r\n").slice(0, 100).join("\r\n") + "\r\n";
-    for (const [files, flag] of [
-        [{[NFLVERSE_CONTRACTS]: null}, `NFL contracts: Couldn't load ${NFLVERSE_CONTRACTS}: HTTP 404`],
-        [{[PLAYER_IDS]: null}, `NFL contracts: Couldn't load ${PLAYER_IDS}: HTTP 404`],
-        [{[PLAYER_IDS]: tooFew}, "NFL contracts: only 85 players' contracts matched MFL's ids, under the 300 expected: nflverse's contracts or DynastyProcess's ids may have changed"]
-    ]) {
-        const result = run({scenario: {files}, files: {"data/franchise-2025.json": SNAPSHOT_2025, "nfl-contracts.json": kept}});
-        assert.equal(result.status, 1);
-        assert.ok(result.entries.includes(flag), result.entries.join("\n"));
-        assert.equal(readFileSync(join(result.dataDir, "nfl-contracts.json"), "utf8"), kept);
-    }
 });

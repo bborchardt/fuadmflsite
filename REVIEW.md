@@ -43,7 +43,7 @@ from AGENTS.md.
 - `ui/page-fetch.js`: every request to MFL goes through it, `mflFetch` for reads, `mflConfirm` for
   the reads that confirm a move or finish one under way, and `mflSend` for moves, so a 429 holds reads on every page. A direct
   `fetch` is only for the site's own files on Pages, GitHub's list of the daily job's runs, and
-  the job's NFL contracts on its league-data branch (below). `ui/store.js`: localStorage.
+  the NFL contracts on this repository's nfl-data branch (below). `ui/store.js`: localStorage.
 - `jobs/daily.mjs` only sequences: it reads the environment, runs the chores in order, collects
   flags and writes the summary and outputs. The MFL transport and session (login, request spacing,
   timeouts, waiting out refusals) are `jobs/mfl-session.mjs`, the run's log and flags
@@ -58,10 +58,11 @@ from AGENTS.md.
   requests.py, a member's Home among them). The exceptions are the
   devices form (Google Forms), which only receives error reports after the page has run, and
   GitHub's API, which only the commissioner's Home asks, after My alerts first draws, and the
-  league-data branch on GitHub (raw.githubusercontent.com), which only the player popup asks, after
-  it draws. The daily job depends on MFL, GitHub, nflverse (weekly rosters for backup starters,
-  contracts for the NFL contracts) and DynastyProcess's player IDs (both). Any new outside service is a decision recorded under Accepted
-  decisions, saying what happens while it's down.
+  nfl-data branch on GitHub (raw.githubusercontent.com), which only the player popup asks, after
+  it draws. The daily job depends on MFL, GitHub, and, for backup starters, nflverse's weekly rosters
+  and DynastyProcess's player IDs; the NFL data workflow on nflverse's contracts and DynastyProcess's
+  player IDs. Any new outside service is a decision recorded under Accepted decisions, saying what
+  happens while it's down.
 - Design docs: docs/design.md, docs/mfl.md.
 
 ## Complexity budget
@@ -141,14 +142,17 @@ from AGENTS.md.
   shows; an hour after a failure), for the alert that the job hasn't run on schedule in 36 hours.
   While it's down, the alert isn't shown and the failure is logged; the page is unaffected.
   (ui/home.js: `lastRunOf`, `checkRun`)
-- The NFL contracts (league-data's `nfl-contracts.json`, from raw.githubusercontent.com): the player
+- The NFL contracts (this repository's nfl-data branch's `nfl-contracts.json`, from
+  raw.githubusercontent.com, so a fork reads its own): the player
   popup asks once a page, after it draws, as GitHub's cache allows (5 minutes). While it's down, or
   the file isn't as the job writes it (logged), the popup leaves the section out and is otherwise
   unaffected. Not on Pages, as a file changing most days would have every member download v2 again.
   (ui/nfl-contracts.js: `loadContracts`)
-- nflverse contracts and DynastyProcess player IDs: the NFL contracts chore reads both each run.
-  While either is down, or they match under 300 players, the run flags and league-data keeps the last
-  file, which the popup goes on showing; the next run tries again. (jobs/nfl-contracts.mjs)
+- nflverse contracts and DynastyProcess player IDs: the NFL data workflow reads both each morning,
+  once for every league, as nothing in them is any league's. While either is down, or they match
+  under 300 players, the run fails (emailing the repository's owner) and nfl-data keeps the last
+  file, which the popup goes on showing; the next run tries again. (jobs/nfl-data.mjs,
+  jobs/nfl-contracts.mjs)
 - nflverse weekly rosters and DynastyProcess player IDs: backup starters reads them, and only when a
   week has backups waiting. While either is down, the run flags, nothing is written for unsettled
   weeks, payouts wait, and the next run tries again. (jobs/backup-starters.mjs: `loadNflverse`, and

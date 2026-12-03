@@ -1,6 +1,6 @@
 """Makes historical_contracts.parquet, a small stand-in for nflverse's contracts file (its columns the
-job reads, compressed as nflverse's is), and the rows it adds to backups/db_playerids.csv, which both
-chores read in the daily job's tests. Made-up players only:
+job reads, compressed as nflverse's is), and db_playerids.csv, DynastyProcess's id list for them, in
+its columns and CRLF lines. Made-up players only:
 
     uv run --no-project --with pyarrow python tests/fixtures/contracts/make.py
 
@@ -39,19 +39,20 @@ schema = pa.schema([("player", pa.string()), ("position", pa.string()), ("team",
                     ("season_history", pa.list_(YEAR))])
 pq.write_table(pa.Table.from_pylist(rows, schema=schema), HERE / "historical_contracts.parquet", compression="snappy")
 
-ids = HERE.parent / "backups" / "db_playerids.csv"
-# CRLF, as DynastyProcess writes it
-lines = ids.read_bytes().decode().rstrip("\r\n").split("\r\n")
-columns = lines[0].split(",")
-kept = [line for line in lines if not line.startswith("9")]
-added = []
-for i in range(COUNT):
+# DynastyProcess's columns, as its file has them
+columns = ("mfl_id,sportradar_id,fantasypros_id,gsis_id,pff_id,sleeper_id,nfl_id,espn_id,yahoo_id,fleaflicker_id,cbs_id,"
+           "pfr_id,cfbref_id,rotowire_id,rotoworld_id,ktc_id,stats_id,stats_global_id,fantasy_data_id,swish_id,name,merge_name,"
+           "position,team,birthdate,age,draft_year,draft_round,draft_pick,draft_ovr,twitter_username,height,weight,college,db_season").split(",")
+
+
+def id_row(mfl, gsis, name):
     cells = ["NA"] * len(columns)
-    cells[columns.index("mfl_id")] = str(90000 + i)
-    cells[columns.index("gsis_id")] = f"00-00{90000 + i}"
-    cells[columns.index("name")] = f"Player {i}"
-    added.append(",".join(cells))
-cb = ["NA"] * len(columns)
-cb[columns.index("mfl_id")] = "99000"
-cb[columns.index("gsis_id")] = "00-0099000"
-ids.write_bytes(("\r\n".join(kept + added + [",".join(cb)]) + "\r\n").encode())
+    cells[columns.index("mfl_id")] = mfl
+    cells[columns.index("gsis_id")] = gsis
+    cells[columns.index("name")] = name
+    return ",".join(cells)
+
+
+lines = [",".join(columns)] + [id_row(str(90000 + i), f"00-00{90000 + i}", f"Player {i}") for i in range(COUNT)]
+lines.append(id_row("99000", "00-0099000", "Player 9000"))
+(HERE / "db_playerids.csv").write_bytes(("\r\n".join(lines) + "\r\n").encode())

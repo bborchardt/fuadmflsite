@@ -1,14 +1,15 @@
-// The NFL contracts file the daily job keeps in league-data (jobs/nfl-contracts.mjs): where it is and
-// how it reads. No DOM or fetching.
+// The NFL contracts file this repository's NFL data workflow keeps on its nfl-data branch
+// (jobs/nfl-contracts.mjs): where it is and how it reads. No DOM or fetching.
 
 import {repoOf} from "./data-repo.js";
 
 export const CONTRACTS_FILE = "nfl-contracts.json";
 
-// the file's address in the league's repository, from where its daily job publishes; null without one
-export function contractsUrl(dataBase) {
-    const repo = dataBase ? repoOf(dataBase) : null;
-    return repo ? `https://raw.githubusercontent.com/${repo.owner}/${repo.repo}/league-data/${CONTRACTS_FILE}` : null;
+// the file's address in the repository the site is served from (its Pages address, `siteBase`), so a
+// fork reads its own; null for a site served from anywhere else, as a local preview is
+export function contractsUrl(siteBase) {
+    const repo = siteBase ? repoOf(siteBase) : null;
+    return repo ? `https://raw.githubusercontent.com/${repo.owner}/${repo.repo}/nfl-data/${CONTRACTS_FILE}` : null;
 }
 
 const isMoney = (value) => typeof value === "number" && Number.isFinite(value) && value >= 0;
