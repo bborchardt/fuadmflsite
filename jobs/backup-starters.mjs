@@ -163,13 +163,12 @@ export const startersIn = (results, team) => String((results.find((each) => each
 export async function teamChange({team, week, pairs, submissions, statuses, positionOf, rules, kickoffOf, nameOf}, {lineupAt, weekLineup}, results) {
     const flags = [];
     const flag = (why) => flags.push(why);
+    // MFL's page not read as expected: something broken, not the team's to settle (`misread`)
     if (submissions.some((submission) => submission.unread || submission.at === null)) {
-        flag("a lineup on MFL's Lineup Details couldn't be read");
-        return {flags, change: null, notes: []};
+        return {flags, misread: "a lineup on MFL's Lineup Details couldn't be read", change: null, notes: []};
     }
     if (submissions.some((submission) => submission.starters.includes(undefined))) {
-        flag("a lineup on MFL's Lineup Details names a player not on the team's roster that week");
-        return {flags, change: null, notes: []};
+        return {flags, misread: "a lineup on MFL's Lineup Details names a player not on the team's roster that week", change: null, notes: []};
     }
     const saved = startersIn(await results.saved(), team);
     // without a lineup of the week's, MFL keeps last week's: what it scored, when nothing
@@ -317,7 +316,7 @@ async function loadNflverse(season) {
 // recalculated. Resolves to {changed, openFrom}: whether league-data changed, and the first week
 // whose backups are still to go in, which payouts wait for. docs/design.md has the rules.
 export async function run(ctx, {league, playerNames, built}) {
-    const {lib, session, loggedIn, dryRun, now, season, host, leagueId, dataIsThisLeagues, backupsOff, log, choreLog, needsAttention, fetchFrom, weekResults} = ctx;
+    const {lib, session, loggedIn, dryRun, now, season, host, leagueId, dataIsThisLeagues, backupsOff, log, choreLog, needsAttention, forCommissioner, fetchFrom, weekResults} = ctx;
     const {API_BASE, GAME_HOURS, asArray, displayName} = lib.mfl;
     const {THREAD_TITLE, backupMessages, lineupAt, lineupRules, matchPlayer, namedWeek, pairDeadline, postAsks, postWeek, readLineupDetails, readTopicPage,
         sourceRequests, standingPairs, weekLineup} = lib.backups;
@@ -408,7 +407,7 @@ export async function run(ctx, {league, playerNames, built}) {
     const settledUntil = open > 1 ? Math.max(...await kickoffs(open - 1)) : -Infinity;
     const teamNames = new Map(asArray(league.franchises && league.franchises.franchise).map((team) => [team.id, String(team.name || team.id).trim()]));
     for (const post of posts.filter((each) => each.franchiseId && (!each.at || !each.postedAt))) {
-        needsAttention(`Backup starters: the time of ${teamNames.get(post.franchiseId) || post.franchiseId}'s post of ${post.posted} couldn't be read, so it wasn't.`);
+        forCommissioner(`Backup starters: the time of ${teamNames.get(post.franchiseId) || post.franchiseId}'s post of ${post.posted} couldn't be read, so it wasn't.`);
     }
     for (const post of posts.filter((each) => each.franchiseId && each.at && each.postedAt)) {
         const asks = postAsks(post);
@@ -545,7 +544,7 @@ export async function run(ctx, {league, playerNames, built}) {
                     || roster.find((player) => player.name === entry.name) || {}).id || anyPlayer().get(`${entry.name}|${entry.pos}`);
                 const submissions = (details.get(team) || [])
                     .map((submission) => ({...submission, at: mflTime(submission.at), starters: submission.starters.map(byName)}));
-                const {flags, change, notes} = await teamChange({team, week, pairs, submissions, statuses, positionOf, rules, kickoffOf, nameOf}, {lineupAt, weekLineup}, {
+                const {flags, misread, change, notes} = await teamChange({team, week, pairs, submissions, statuses, positionOf, rules, kickoffOf, nameOf}, {lineupAt, weekLineup}, {
                     saved: async () => {
                         if (savedResults === null) {
                             savedResults = await weekResults(week);
@@ -561,13 +560,16 @@ export async function run(ctx, {league, playerNames, built}) {
                     scores: async (ids) => asArray((await fetchFrom(host, "playerScores", {L: leagueId, W: week, PLAYERS: ids.join(",")})).playerScore)
                 });
                 flags.forEach(flag);
+                if (misread) {
+                    needsAttention(`Backup starters: ${name}, week ${week}: ${misread}.`);
+                }
                 notes.forEach((note) => choreLog(`Backup starters: ${name}, week ${week}: ${note}.`));
                 if (change) {
                     changed.push({team, name, ...change});
                 }
             }
             for (const problem of problems) {
-                needsAttention(`Backup starters: ${problem}.`);
+                forCommissioner(`Backup starters: ${problem}.`);
             }
             if (!applyBackups) {
                 for (const {name, lineup, submit, what} of changed) {
@@ -583,7 +585,7 @@ export async function run(ctx, {league, playerNames, built}) {
                     // a player on a bye, or gone from the team since, has no box: the commissioner's to finish
                     const missing = each.lineup.filter((id) => !form.boxes.has(id));
                     if (missing.length) {
-                        needsAttention(`Backup starters: ${each.name}'s week ${week} lineup wasn't set, as MFL's form has no box for ${missing.map(nameOf).join(", ")} (on a bye, or no longer on the team); it should be ${each.lineup.map(nameOf).join(", ")}.`);
+                        forCommissioner(`Backup starters: ${each.name}'s week ${week} lineup wasn't set, as MFL's form has no box for ${missing.map(nameOf).join(", ")} (on a bye, or no longer on the team); it should be ${each.lineup.map(nameOf).join(", ")}.`);
                         skipped.add(each.team);
                         continue;
                     }

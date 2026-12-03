@@ -83,14 +83,14 @@ function run({scenario = {}, env = {}, files = {"data/franchise-2025.json": SNAP
         writeFileSync(join(dataDir, path), text);
     }
     mkdirSync(dataDir, {recursive: true});
-    const paths = {fake: join(dir, "scenario.json"), log: join(dir, "requests.jsonl"), output: join(dir, "output"), summary: join(dir, "summary.md")};
+    const paths = {fake: join(dir, "scenario.json"), log: join(dir, "requests.jsonl"), output: join(dir, "output"), summary: join(dir, "summary.md"), items: join(dir, "commissioner.json")};
     writeFileSync(paths.fake, JSON.stringify({seasons: [2025, 2026], week1: WEEK1, exports: league(), published: {"franchise-2025.json": SNAPSHOT_2025}, ...scenario}));
     writeFileSync(paths.log, "");
     const result = spawnSync(process.execPath, ["--import", join(root, "tests", "fixtures", "fake-mfl.mjs"), join(repo, "jobs", "daily.mjs")], {
         encoding: "utf8",
         timeout: 60000,
         // nothing from the real environment: no login, no live league
-        env: {PATH: process.env.PATH, DATA_DIR: dataDir, MFL_LEAGUE_ID: "48571", MFL_HOST: "https://www44.myfantasyleague.com", GITHUB_REPOSITORY: "bborchardt/fuadmflsite", NOW: now, FAKE_MFL: paths.fake, FAKE_MFL_LOG: paths.log, GITHUB_OUTPUT: paths.output, GITHUB_STEP_SUMMARY: paths.summary, MFL_CHECK: "off",
+        env: {PATH: process.env.PATH, DATA_DIR: dataDir, MFL_LEAGUE_ID: "48571", MFL_HOST: "https://www44.myfantasyleague.com", GITHUB_REPOSITORY: "bborchardt/fuadmflsite", NOW: now, FAKE_MFL: paths.fake, FAKE_MFL_LOG: paths.log, GITHUB_OUTPUT: paths.output, GITHUB_STEP_SUMMARY: paths.summary, COMMISSIONER_ITEMS: paths.items, MFL_CHECK: "off",
             // as the repository sets it, while 2026's file names v1 and v2 is the beta
             JOB_BETA: "v2", ...env}
     });
@@ -105,6 +105,8 @@ function run({scenario = {}, env = {}, files = {"data/franchise-2025.json": SNAP
         requests: read(paths.log).split("\n").filter(Boolean).map((line) => JSON.parse(line)),
         output: Object.fromEntries(read(paths.output).split("\n").filter(Boolean).map((line) => line.split("="))),
         summary: read(paths.summary),
+        // what's for the commissioner (jobs/commissioner-issue.mjs): {complete, items: [{kind, text}]}, or null
+        commissioner: read(paths.items) ? JSON.parse(read(paths.items)) : null,
         dataDir
     };
 }
@@ -180,7 +182,8 @@ test("a player cut while his length is due costs the 1-year penalty; this season
     const lastSeason = {franchise: [{id: "0002", player: [{id: "6", status: "ROSTER", salary: "20", contractYear: "1"}]}]};
     // contract ran out, or won back at the auction on the same salary: left for the commissioner
     const rfa = run({scenario: {exports: {...exports, "rosters@2025": lastSeason, calendar: cutDown("2026-09-08T23:00:00Z")}}, env: {...LOGIN, DROP_PENALTIES: "apply"}});
-    assert.equal(rfa.status, 1);
+    assert.equal(rfa.status, 0, rfa.stdout);
+    assert.deepEqual(rfa.commissioner.items.map((item) => [item.kind, item.text.slice(0, 30)]), [["todo", "Cap chores: left as they are, "]]);
     assert.ok(rfa.entries.includes("Cap chores: left as they are, since it can't be told whether they owe a penalty (each ended last season "
         + "at 1 year on the same salary: an RFA whose contract ran out owes nothing, one won back at the auction a year's): "
         + "Alvin Kamara (0yrs@20, length due, 10/23). Charge any owed by hand with his full name, as here, and the next run clears his contract; "
@@ -197,7 +200,7 @@ test("a player cut while his length is due costs the 1-year penalty; this season
     assert.ok(settled.entries.includes("DROP_PENALTIES isn't \"apply\": would charge $8 to Beta for Alvin Kamara (0yrs@20, length due, 10/23), then clear the player's contract."), settled.entries.join("\n"));
     // without the draft's results, length-due drops are left for the commissioner; the rest go on
     const unknown = run({scenario: {exports: {...exports, draftResults: 500, calendar: cutDown("2026-09-08T23:00:00Z")}}, env: {...LOGIN, DROP_PENALTIES: "apply"}});
-    assert.equal(unknown.status, 1);
+    assert.equal(unknown.status, 0, unknown.stdout);
     assert.ok(unknown.entries.some((entry) => /^Cap chores: left as they are, since it can't be told whether they owe a penalty \(this season's draft couldn't be read: .*\): Ray Rookie \(0yrs@6, length due, 10\/23\), Alvin Kamara \(0yrs@20, length due, 10\/23\)\. Charge any owed by hand .*$/.test(entry)), unknown.entries.join("\n"));
     assert.ok(!imports(unknown).some((data) => /id="[67]"/.test(data.DATA || "")));
     assert.ok(unknown.entries.includes("Charged $8 to Beta for Ollie Gordon (2yrs@10, 10/23), and cleared the player's contract."), unknown.entries.join("\n"));
@@ -225,9 +228,12 @@ test("a team over the cap only by its unsigned rookies (4.6) isn't flagged or he
     assert.match(unknown.entries[0], /^Over the cap: Alpha/);
 });
 
-test("a team over the cap fails the run and holds its penalty; the other team's is charged", () => {
+test("a team over the cap is for the commissioner, not a failed run, and holds its penalty; the other team's is charged", () => {
     const result = run({scenario: {exports: league({alphaSalary: 290})}, env: {...LOGIN, DROP_PENALTIES: "apply"}});
-    assert.equal(result.status, 1);
+    assert.equal(result.status, 0, result.stdout);
+    assert.equal(result.commissioner.complete, true);
+    assert.deepEqual(result.commissioner.items.map((item) => item.kind), ["rules"]);
+    assert.match(result.commissioner.items[0].text, /^Over the cap: Alpha/);
     assert.match(result.entries[0], /^Over the cap: Alpha/);
     assert.match(result.entries[0], /Joe Mixon/);
     assert.deepEqual(result.entries.slice(1), ["Charged $8 to Beta for Ollie Gordon (2yrs@10, 10/23), and cleared the player's contract."]);
@@ -239,9 +245,10 @@ test("a team over the cap fails the run and holds its penalty; the other team's 
     assert.equal(posted[1].APPEND, "1");
     assert.ok(result.requests.filter((request) => request.url.includes("/import"))
         .every((request) => request.url.startsWith("https://www44.myfantasyleague.com/2026/import") && request.cookie === "MFL_USER_ID=abc+def="));
-    // GitHub's annotation, one line, says why the run failed
-    assert.match(result.stdout, /::error title=Daily chores need attention::Failing the run so it gets noticed: 1 item needs the commissioner\.%0A- Over the cap: Alpha/);
-    assert.match(result.summary, /^## Daily chores: Needs attention/);
+    // GitHub's annotation, one line, a warning: the run hasn't failed
+    assert.match(result.stdout, /::warning title=For the commissioner::- Over the cap: Alpha/);
+    assert.doesNotMatch(result.stdout, /::error/);
+    assert.match(result.summary, /^## Daily chores: OK, with items for the commissioner/);
 });
 
 test("an import MFL refuses fails the cap chores, and the rest still run", () => {
@@ -397,7 +404,7 @@ test("before week 1 the roster limits start at the cut-down date on MFL's calend
     const flagged = (result) => result.entries.filter((entry) => /over the roster limit with 31 players/.test(entry));
     const after = run({scenario: {exports: {...crowded, calendar}}, env: LOGIN, now: preseason});
     assert.equal(flagged(after).length, 1, after.stdout);
-    assert.equal(after.status, 1);
+    assert.equal(after.status, 0);
     assert.deepEqual(flagged(run({scenario: {exports: {...crowded, calendar}}, env: LOGIN, now: "2026-09-07T12:00:00Z"})), []);
     // without the calendar (MFL shows it only to a member), from week 1; a renewed league's calendar
     // may still hold last season's date
@@ -455,7 +462,7 @@ test("before MFL renews, the run takes its season's settings file, not next seas
     assert.ok(!early.entries.some((entry) => /Over the cap/.test(entry)), early.entries.join("\n"));
     // the copy's files are the ones read: the same cap in the season's own file is over
     const own = run({scenario: {exports: league()}, env: LOGIN, repo: repoWith({"2026.v2.json": {...fuad, salaryCap: 1}})});
-    assert.equal(own.status, 1);
+    assert.equal(own.status, 0);
     assert.match(own.entries[0], /^Over the cap/);
 });
 
@@ -463,7 +470,7 @@ test("a season whose file names v1 runs on JOB_BETA, from its copy in that versi
     const fuad = JSON.parse(readFileSync(join(root, "settings", "48571", "2026.v2.json"), "utf8"));
     const repo = repoWith({"2026.json": {rules: "v1"}, "2026.v2.json": {...fuad, salaryCap: 1}});
     const beta = run({scenario: {exports: league()}, env: {...LOGIN, JOB_BETA: "v2"}, repo});
-    assert.equal(beta.status, 1);
+    assert.equal(beta.status, 0);
     // the copy's values: its cap is the one over
     assert.match(beta.entries[0], /^Over the cap/);
     // next season's file, written before MFL renews, with no copy: the season MFL is on decides
@@ -519,7 +526,7 @@ test("contract years: a posted length and a bid comment's, logged in a dry run a
 
 test("contract years: what can't be read is left for the commissioner, never guessed", () => {
     const result = run({scenario: {exports: withAdds(league(), {post: "Olave: 3 years\nOlave: 4 years"}), waivers: waiversPage("")}, env: {...LOGIN, CONTRACT_YEARS: "apply"}});
-    assert.equal(result.status, 1);
+    assert.equal(result.status, 0);
     const entries = contractEntries(result);
     assert.ok(entries.some((entry) => /^Contract years: Chris Olave: .*Set the years on MFL's Edit Player Salaries and Contracts page\.$/.test(entry)), entries.join("\n"));
     assert.ok(!imports(result).some((data) => /id="300"/.test(data.DATA)));
@@ -607,7 +614,7 @@ test("payouts: all-play and the places once the championship week is final, or a
         "PAYOUTS isn't \"apply\": would record \"3rd Place\" $120.00 to 0003."
     ]);
     const noPot = run({scenario: {exports: {...exports, accounting: weeklyPaid}}, env: LOGIN, now: after});
-    assert.equal(noPot.status, 1);
+    assert.equal(noPot.status, 0);
     assert.deepEqual(payoutEntries(noPot), [
         "Payouts: the places can't be recorded: the accounting has no league-wide entries, so there's no pot to split. Record them on MFL's Edit Accounting Records page.",
         "PAYOUTS isn't \"apply\": would record \"All-play (9-4-1)\" $3.75 to Alpha."
@@ -666,7 +673,7 @@ test("a dry run may name an unlisted league, and takes its settings", () => {
     const plain = run({scenario: {exports: over}, env: {...DRY, MFL_LEAGUE_ID: "99999"}});
     assert.equal(plain.status, 0, plain.stdout);
     const capped = run({scenario: {exports: over}, env: {...DRY, MFL_LEAGUE_ID: "99999", MFL_SETTINGS: '{"salaryCap": 100}'}});
-    assert.equal(capped.status, 1, capped.stderr);
+    assert.equal(capped.status, 0, capped.stderr);
     assert.match(capped.stdout, /Over the cap: Alpha/);
     assert.match(capped.summary, /with the settings \{"salaryCap": 100\}/);
 });
@@ -818,11 +825,12 @@ test("a dry run on a league new this season doesn't need a site for last season"
     assert.match(result.stdout, /Dry run: would take the 2026 franchise salary snapshot/);
 });
 
-test("a dry run fails on a flag, as the real job does", () => {
+test("a dry run passes on what's for the commissioner, as the real job does, and writes no items", () => {
     const result = run({scenario: {exports: league({alphaSalary: 290})}, env: DRY});
-    assert.equal(result.status, 1);
-    assert.match(result.stdout, /::error title=Daily chores need attention::/);
-    assert.match(result.summary, /Needs attention/);
+    assert.equal(result.status, 0, result.stdout);
+    assert.match(result.stdout, /::warning title=For the commissioner::- Over the cap: Alpha/);
+    assert.match(result.summary, /OK, with items for the commissioner/);
+    assert.equal(result.commissioner, null);
     assert.deepEqual(result.output, {changed: "false", publish: "false"});
 });
 
@@ -958,7 +966,7 @@ test("offseason lengths: read from the form's posts only, flagged past the cut-d
         "CONTRACT_YEARS isn't \"apply\": would set A0 Player (Alpha) to 3 years (the form).",
         "CONTRACT_YEARS isn't \"apply\": would set A1 Player (Alpha) to 1 year (the form)."
     ]);
-    assert.equal(dry.status, 1);
+    assert.equal(dry.status, 0);
     // only topics about contracts are read
     assert.deepEqual(dry.requests.filter((request) => /TYPE=messageBoardThread/.test(request.url)).map((request) => new URL(request.url).searchParams.get("THREAD")), ["8001"]);
 
@@ -1155,7 +1163,7 @@ test("backup starters: a player MFL's form has no box for is flagged, the rest o
     const scenario = backups();
     scenario.pages["/2026/lineup?L=48571&WEEK=6&F=0002"] = scenario.pages["/2026/lineup?L=48571&WEEK=6&F=0002"].replace(/<input type="checkbox" name="QB0002"[^>]*>/, "");
     const result = run({scenario, files: BACKUP_FILES, env: {...LOGIN, BACKUP_STARTERS: "apply"}});
-    assert.equal(result.status, 1);
+    assert.equal(result.status, 0);
     assert.ok(result.entries.includes("Backup starters: Beta's week 6 lineup wasn't set, as MFL's form has no box for Josh Allen (on a bye, or no longer on the team); it should be Josh Allen, B0 Player."), result.entries.join("\n"));
     assert.deepEqual([posted(result, "lineup"), posted(result, "csetup"), imports(result).filter((each) => each.TYPE === "messageBoard")], [[], [], []]);
     assert.deepEqual(JSON.parse(readFileSync(join(result.dataDir, "backup-starters.json"), "utf8")), {2026: [1, 2, 3, 4, 5, 6]});
@@ -1167,7 +1175,7 @@ test("backup starters: a post naming no week, after a pair's deadline, is flagge
     // Thursday 15 Oct, after Warren's game: taken as week 6's, and late
     scenario.pages[topic] = scenario.pages[topic].replace("Wed Oct 14 9:00:00 a.m.", "Thu Oct 15 11:00:00 p.m.");
     const result = run({scenario, files: BACKUP_FILES, env: {...LOGIN, BACKUP_STARTERS: "apply"}});
-    assert.equal(result.status, 1);
+    assert.equal(result.status, 0);
     assert.ok(result.entries.some((entry) => entry.startsWith("Backup starters: Beta, week 6: Josh Allen for Tyler Warren doesn't count, as it came after the pair's deadline; the post of")), result.entries.join("\n"));
     assert.deepEqual(posted(result, "lineup"), []);
 });
@@ -1175,7 +1183,7 @@ test("backup starters: a post naming no week, after a pair's deadline, is flagge
 test("backup starters: what keeps a post from counting, or part of it, is flagged", () => {
     const flags = (post) => {
         const result = run({scenario: backups({post}), files: BACKUP_FILES, env: {...LOGIN, BACKUP_STARTERS: "apply"}});
-        assert.equal(result.status, 1, result.stdout);
+        assert.equal(result.status, 0, result.stdout);
         return {flags: result.entries.filter((entry) => entry.startsWith("Backup starters: Beta, week 6: ")), lineup: posted(result, "lineup")};
     };
     const label = "the post of Wed Oct 14 9:00:00 a.m. CT 2026";
@@ -1231,7 +1239,7 @@ test("backup starters: a backup nflverse doesn't list is flagged, not started", 
     const ids = Object.keys(scenario.files)[1];
     scenario.files[ids] = scenario.files[ids].split("\n").filter((row) => !row.startsWith("13589,")).join("\n");
     const result = run({scenario, files: BACKUP_FILES, env: {...LOGIN, BACKUP_STARTERS: "apply"}});
-    assert.equal(result.status, 1);
+    assert.equal(result.status, 0);
     assert.ok(result.entries.includes("Backup starters: Beta, week 6: Josh Allen, Tyler Warren's backup, isn't in nflverse's week 6 rosters, so he wasn't started."), result.entries.join("\n"));
     assert.deepEqual(posted(result, "lineup"), []);
 });
@@ -1332,12 +1340,12 @@ test("backup starters: with BACKUP_STARTERS log only logged; a dry run writes no
 
 test("backup starters: an inactive starter who scored, a name it can't place, a team nflverse lacks", () => {
     const scored = run({scenario: backups({warrenScore: "4.5"}), files: BACKUP_FILES, env: {...LOGIN, BACKUP_STARTERS: "apply"}});
-    assert.equal(scored.status, 1);
+    assert.equal(scored.status, 0);
     assert.ok(scored.entries.includes("Backup starters: Beta, week 6: nflverse lists Tyler Warren as inactive, but he scored 4.5, so he's taken as active."), scored.entries.join("\n"));
     assert.deepEqual([posted(scored, "lineup"), posted(scored, "csetup")], [[], []]);
 
     const unknown = run({scenario: backups({post: "If Tyler Warren is out, start Lamar Jackson"}), files: BACKUP_FILES, env: {...LOGIN, BACKUP_STARTERS: "apply"}});
-    assert.equal(unknown.status, 1);
+    assert.equal(unknown.status, 0, unknown.stdout);
     assert.ok(unknown.entries.includes("Backup starters: Beta, week 6: couldn't tell who \"Lamar Jackson\" is in the post of Wed Oct 14 9:00:00 a.m. CT 2026."), unknown.entries.join("\n"));
 
     // SF played, and nflverse has nobody of theirs inactive yet: the week waits, unsettled
@@ -1421,12 +1429,20 @@ test("the check of what v2 reads: a page MFL no longer has, or didn't give, fail
     assert.ok(result.entries.includes("MFL check: Add/Drop (/2026/add_drop?L=48571): MFL answered HTTP 404"), result.entries.join("\n"));
     // what MFL didn't give this time is flagged too, not taken for a change: an export the fake has
     // none of (an error), a page turned away each time, and one the network failed
-    const notGiven = (item) => `MFL check: ${item}. Nothing to do if the next run reads it; if it keeps failing, MFL may have changed it.`;
-    for (const item of ["Couldn't load rules: MFL said \"no rules in the scenario\"", "Couldn't load Career Records: MFL turned it away with its home page 3 times",
-        "Couldn't load League Champions: network error (fetch failed: UND_ERR_CONNECT_TIMEOUT)"]) {
+    // a warning, not a failure: nothing to do if the next run reads it
+    const notGiven = (item) => `MFL check: ${item}. Nothing to do if the next run reads it.`;
+    const missed = ["Couldn't load rules: MFL said \"no rules in the scenario\"", "Couldn't load Career Records: MFL turned it away with its home page 3 times",
+        "Couldn't load League Champions: network error (fetch failed: UND_ERR_CONNECT_TIMEOUT)"];
+    for (const item of missed) {
         assert.ok(result.entries.includes(notGiven(item)), result.entries.join("\n"));
-        assert.ok(result.stdout.includes(`- ${notGiven(item)}`), "in the run's failure annotation");
+        assert.ok(result.stdout.includes(`::warning title=Daily chores::${notGiven(item)}`), result.stdout);
+        assert.ok(!result.stdout.includes(`- ${notGiven(item)}`), "not in the run's failure annotation");
     }
+    // the same read missed on the last run too: flagged, whatever this run's reason
+    const again = run({scenario: {myFranchise: "0001", turnedAway: {[careerRecords]: 3}, networkErrors: ["/2026/options?L=48571&O=194"], pages: {[careerRecords]: "<p>Career records</p>"}},
+        env: {...LOGIN, MFL_CHECK: "on"}, files: {"data/franchise-2025.json": SNAPSHOT_2025, "chore-log.md": `# Chore log\n\n- 2026-10-20 07:37 UTC: ${notGiven("Couldn't load Career Records: HTTP 503")}\n`}});
+    assert.ok(again.entries.includes("MFL check: Couldn't load Career Records: MFL turned it away with its home page 3 times, as on the last run, so MFL may have changed it."), again.entries.join("\n"));
+    assert.ok(again.entries.includes(notGiven(missed[2])), again.entries.join("\n"));
     // only read, as a member: the login's own cookie, never the commissioner's
     const checked = result.requests.filter((request) => /\/2026\/(add_drop|csetup|player)\b|O=(257|18|05|171)\b|fflnetdynamic/.test(request.url));
     assert.ok(checked.length >= 8, checked.map((request) => request.url).join("\n"));

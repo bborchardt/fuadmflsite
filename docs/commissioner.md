@@ -104,8 +104,9 @@ A payout you enter by hand isn't recorded again if it's worded as the job words 
 counts as those weeks paid; "All-play (…)" under that team; "2nd Place…". Other wording ("weeks 2-4", "All Play")
 gets it recorded twice.
 
-- **The workflows:** fuad-league's `daily.yml` holds the schedule and passes the league's variables
-  and secrets below to this repository's `chores.yml@master`, which does the chores with master's
+- **The workflows:** fuad-league's `daily.yml` holds the schedule, grants the run `contents`,
+  `actions` and `issues` (for the "Needs the commissioner" issue) to write, and passes the league's
+  variables and secrets below to this repository's `chores.yml@master`, which does the chores with master's
   code on fuad-league's `league-data` branch; its `pages.yml` publishes the data. Another league
   starts from a copy of fuad-league (its README), once its settings file is here (docs/settings.md:
   Forking): without one, its runs stop. A run that writes starts from the default branch.
@@ -124,10 +125,22 @@ gets it recorded twice.
   | `JOB_BETA` | variable | a version to run in place of the one the season's settings file names, as `v2`: the job's beta, so new code writes to MFL before members move to it. The season MFL is on must have a file that names it or a copy of its file for it (docs/settings.md), or the run fails with a flag saying so. The run's log names the version it ran. A dry run of a past season needs its `version` given while it's set. Unset, the file's version runs |
   | `DROP_PENALTIES`, `CONTRACT_YEARS`, `PAYOUTS`, `RFA_SALARIES`, `BACKUP_STARTERS` | variable | `apply` to write that chore to MFL; `log` or unset only logs what it would do, each line saying which variable kept it from writing. `BACKUP_STARTERS` is the exception: unset, the chore doesn't run at all, as a league without bylaw 16.5's backups handles them itself. Any other value (`Apply`, `true`) fails the run with a flag naming it, and the chore only logs (backup starters: doesn't run). The run's summary lists what each is set to |
 
-- **A flag:** anything it can't decide, or a rule problem, fails the run on purpose, so GitHub emails
-  you. Open the run from the email: its summary lists what it did and what needs you. Then fix it in
-  MFL by hand. The summary's last line is how many requests the run sent
-  MFL: a count that grows from one day to the next means a chore reads more than it did.
+- **What it tells you** comes in three kinds, so a failed run always means something broke:
+  - **The "Needs the commissioner" issue** in fuad-league, assigned to you: rules a team is breaking
+    (the cap, the roster limit, IR, anti-tanking, as League Alerts shows them) and what it left for
+    you to do in MFL (contract years or lengths it couldn't settle, a penalty it can't price, payouts
+    it can't record, a backups request it couldn't follow). Each run keeps the list up to date:
+    GitHub emails you when it opens and when a run comments with something new, not each morning an
+    item stands. Fix what it lists in MFL by hand; the next run takes what's settled off the list,
+    and closes the issue when nothing is left. The run itself stays green.
+  - **A failed run** (GitHub emails you): something broke, such as a chore's error, a login MFL
+    refused, MFL changing what v2 reads, or a setup mistake in the variables. It needs a fix, a code
+    change, or only the next run (When something breaks).
+  - **A warning** on the run's page, with no email: MFL didn't give a page this morning. A page it
+    misses on two runs in a row fails the run instead.
+
+  The run's summary lists all of it. Its last line is how many requests the run sent MFL: a count
+  that grows from one day to the next means a chore reads more than it did.
 - **Run it now:** fuad-league's Actions › Daily chores › Run workflow, unticking **Dry run**. Left ticked, it only
   reports what it would do, on the run's summary page, and can try another league or settings: fill
   in only what to change (league, host when that league is on another server, settings as a header
@@ -217,11 +230,13 @@ week 12's kickoff.
   or the hub's Pages couldn't be read. The popup keeps showing the contracts from the last run that
   published them, so one that clears on the next run needs nothing; one that keeps coming back is a
   code change.
-- **An "MFL check" flag** is one of two kinds:
-  - **One ending "Nothing to do if the next run reads it":** MFL didn't give that page, feed or
-    export this morning (an error, a refusal, its home page, the network). It needs nothing if the
-    next run reads it; one that keeps coming back may mean MFL changed it, as below.
-  - **Anything else:** MFL changed a page, feed or export v2 reads; the flag names which, and the
+- **An "MFL check" item** is one of three kinds:
+  - **A warning ending "Nothing to do if the next run reads it":** MFL didn't give that page, feed or
+    export this morning (an error, a refusal, its home page, the network). The run stays green.
+  - **A failed run, "as on the last run, so MFL may have changed it":** the same read missed two
+    mornings running. A refusal that lasts (a feed answering 403) is a change, as below; one that
+    clears the next morning needed nothing.
+  - **A failed run for anything else:** MFL changed a page, feed or export v2 reads; the flag names which, and the
     item and field for an export. Members see "—" or MFL's own page there until v2 is changed to
     read it again, which is a code change, with nothing to do in MFL. When the flag says "MFL's page
     is saved on the run", the run's page has it under Artifacts (`mfl-pages`, kept 14 days),
@@ -235,9 +250,10 @@ week 12's kickoff.
   request, as the run has it. The test league's run also holds its exports (every one the job read,
   cleaned, the players' whole list aside for its size); only the test league's go in, as a logged-in
   export may hold what only members see.
-- **The daily job failed:** see The daily job, under "A flag". A run that fails for any other reason
-  (MFL down, a login refused) shows in the same email and summary. The next morning's run tries
-  again, or you can run it by hand.
+- **The daily job failed:** something broke (The daily job, "What it tells you"): the email and the
+  run's summary name it. One that's outside (MFL down, a login refused) clears on the next morning's
+  run, or you can run it by hand; one that comes back is a code change. A league rule or a decision
+  for you never fails the run: it's on the "Needs the commissioner" issue.
 - **"The daily chores haven't run on schedule since …" in My alerts:** the schedule hasn't started a
   run in 36 hours, which GitHub doesn't email about. On fuad-league's Actions › Daily chores:
   - a banner saying the workflow is disabled (GitHub turns off a public repository's schedule after

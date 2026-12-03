@@ -9,6 +9,7 @@ import {readFileSync} from "node:fs";
 import {mflHomePage} from "./mfl-form.mjs";
 import {pageSaver} from "./saved-pages.mjs";
 import {networkError} from "./network-error.mjs";
+import {lastRunEntries} from "./run-log.mjs";
 
 // MFL's page as a browser's parser builds it; MFL's scripts aren't run. jsdom is loaded only by a run
 // that checks pages, as it is most of the job's start-up.
@@ -133,6 +134,10 @@ export async function pageChecks({season, leagueId, franchise, partner, playerId
 // kept a copy, which a change's flag then says.
 // Resolves to {changed, unchecked, count}: what v2 can't read, and what MFL didn't give this time (a
 // refusal, an error, its home page), each flagged by the job. Without a franchise, only the exports.
+const MISSED = "MFL check: ";
+// which read an unchecked item is about, apart from why it failed ("Couldn't load schedule: HTTP 429")
+const readOf = (item) => item.split(": ")[0];
+
 export async function checkMfl(context, {exportRead, pageRead, version, keep = () => false}) {
     const changed = [];
     const unchecked = [];
@@ -191,7 +196,7 @@ export async function checkMfl(context, {exportRead, pageRead, version, keep = (
 // What v2 reads from MFL that the chores don't, as the commissioner's own team sees it: a change MFL
 // made fails the run before a member meets it. Only the exports without a team of the login's.
 export async function run(ctx, {built, rosters, league}) {
-    const {lib, session, loggedIn, checkOff, version, season, host, leagueId, log, needsAttention, fetchFrom} = ctx;
+    const {lib, session, loggedIn, checkOff, version, season, host, leagueId, dataDir, log, needsAttention, warning, fetchFrom} = ctx;
     const {API_BASE, asArray} = lib.mfl;
     if (checkOff) {
         return;
@@ -228,10 +233,17 @@ export async function run(ctx, {built, rosters, league}) {
     for (const item of changed) {
         needsAttention(`MFL check: ${item}`);
     }
-    // flagged at once, as a lasting refusal (a feed answering 403) is a change too
+    // a read MFL didn't give is a warning; the same read missed by the last run too is flagged, as a
+    // lasting refusal (a feed answering 403) is a change
+    const missedBefore = new Set(lastRunEntries(dataDir).filter((entry) => entry.startsWith(MISSED)).map((entry) => readOf(entry.slice(MISSED.length))));
     for (const item of unchecked) {
         // MFL's own text may end in a full stop already
-        needsAttention(`MFL check: ${item.replace(/[.\s]+$/, "")}. Nothing to do if the next run reads it; if it keeps failing, MFL may have changed it.`);
+        const text = item.replace(/[.\s]+$/, "");
+        if (missedBefore.has(readOf(text))) {
+            needsAttention(`MFL check: ${text}, as on the last run, so MFL may have changed it.`);
+        } else {
+            warning(`${MISSED}${text}. Nothing to do if the next run reads it.`);
+        }
     }
     log(`MFL check: ${count - changed.length - unchecked.length} of ${count} reads as v2 expects.`);
 }

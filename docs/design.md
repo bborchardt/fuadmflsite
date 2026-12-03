@@ -341,10 +341,10 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   v2 reads that the chores don't, through `lib/shapes.js`, and each of MFL's pages and feeds v2 reads,
   through v2's own reader, as the commissioner's login sees them, which is a member's view of the team
   it owns (the commissioner's own pages need MFL's switch, which the check doesn't make). One MFL has
-  changed, or no longer has (HTTP 404), fails the run like a flag, naming the page, or the item and
-  field, usually before a member opens it. One MFL didn't give this time (a refusal, an error, its
-  home page) fails the run too, at once, named apart from a change, as a lasting refusal (a feed
-  answering 403) is a change v2 would meet. It only reads, and nothing of a page goes in the run's
+  changed, or no longer has (HTTP 404), fails the run, naming the page, or the item and field,
+  usually before a member opens it. One MFL didn't give this time (a refusal, an error, its home
+  page) is a warning, as most clear by the next morning; missed by the last run too (its chore log
+  entry), it fails the run, as a lasting refusal (a feed answering 403) is a change v2 would meet. It only reads, and nothing of a page goes in the run's
   log, which is public. Out of season it leaves out what's of a week (live scoring, projections, the
   stats feed); Lineup passes as v2 takes it, MFL's refusal included (the season over). Pages are
   parsed with jsdom, not a browser, and MFL's scripts aren't run: Add/Drop's fields are found by their
@@ -461,12 +461,24 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   above, so nothing reaches MFL, `league-data` or the site. It can name another league, host, settings,
   version, season or time, and only a dry run can: unticked, a manual run given any of them stops
   before it starts, naming them, rather than run the real league with them ignored. It fails and
-  emails like the real job, flags included, and shows what it found on the run's summary page. MFL's
+  emails like the real job, and shows what it found on the run's summary page, what's for the
+  commissioner included; it leaves the commissioner's issue alone. MFL's
   writes aren't exercised. A league the login isn't in gets no session, so it reads public data and the
   summary lists what that leaves unchecked. Only the real league's run sees `league-data`'s snapshots
   and icons, as they're all that branch holds.
-- **Apply what's deterministic, flag what's risky, log everything.** A flag fails the run, so
-  GitHub emails the commissioner, with the run's summary page listing the flags.
+- **Apply what's deterministic, flag what's risky, log everything.** What a run raises is one of
+  three kinds (`jobs/run-log.mjs`), so a red run always means something broke:
+  - **Broken** (`needsAttention`): a chore's error, a login refused, MFL changing what v2 reads (or
+    not giving it two runs running), a page the job reads not as it expects, a setup mistake. It
+    fails the run, and GitHub emails the commissioner.
+  - **For the commissioner** (`forCommissioner`): a rule a team is breaking (`rules`), the same
+    rules League Alerts shows, or what the job leaves to the commissioner in MFL (`todo`). The run
+    stays green, and the league repository's "Needs the commissioner" issue lists them
+    (`jobs/commissioner-issue.mjs`): opened, assigned to the repository's owner, when the first
+    appears; commented only when one is new, so one that stands all week emails once; edited
+    silently as they're settled; closed when none is left. A run that broke only adds to it, as a
+    chore that failed may have left out its own. The league's `daily.yml` grants `issues: write`.
+  - **A warning** (`warning`): on the run's page, no email; today only an MFL page not given once.
 - **Nothing is reversed automatically.** A team over the cap or 30 players has its drop penalties
   and contract years held, so the commissioner can reverse the move cleanly.
 - **Franchise salaries are snapshotted at the trade deadline,** because MFL reports today's salary
@@ -532,7 +544,8 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
     by the next.
 - **League Alerts (in v2, the owner's My alerts) confirms a free agent add's length** with the job's
   own reader while the hour is open, so owners see what will be set.
-- **The commissioner is told when the job hasn't run:** GitHub emails a run that fails, not one that
+- **The commissioner is told when the job hasn't run:** GitHub emails a run that fails (or the
+  commissioner's issue, opened or commented), not one that
   never starts (the schedule turned off, an Actions outage). My alerts, as 0000 or as the
   commissioner's own team (whose pages have MFL's Become Commissioner link, `isTeamOfCommish` in
   `ui/looks.js`), shows "The daily chores haven't run on schedule since …", linking to the workflow,

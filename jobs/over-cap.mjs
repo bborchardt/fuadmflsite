@@ -116,7 +116,7 @@ const RULE_KINDS = new Set(["roster-over", "roster-under", "ir", "ir-roster", "i
 // The league rules' flags. The flag lists recent moves, so a move that broke the limit can be
 // reversed. Returns the teams over 30, whose chores are held.
 export function leagueRules(ctx, {players, built, cutDown, penalties, transactions}) {
-    const {lib, now, log, needsAttention} = ctx;
+    const {lib, now, log, forCommissioner} = ctx;
     const {OVER_AFTER_TRADE_HOURS, ROSTER_MAX} = lib.rules;
     const {ruleViolations} = lib.violations;
     const {TIME_ZONE} = lib.zone;
@@ -135,7 +135,7 @@ export function leagueRules(ctx, {players, built, cutDown, penalties, transactio
             const held = penalties.filter((penalty) => penalty.franchiseId === violation.franchiseId).map((penalty) => penalty.explanation);
             text = overRosterMessage({text, max: ROSTER_MAX, graceHours: OVER_AFTER_TRADE_HOURS, moves, held, trade: tradeOverRoster(transactions, violation.franchiseId, since, transactionSides), timeZone: TIME_ZONE});
         }
-        needsAttention(`League rules: ${text}`);
+        forCommissioner(`League rules: ${text}`, "rules");
     }
     if (!violations.length) {
         log("No roster, injured reserve or anti-tanking violations.");
@@ -145,7 +145,7 @@ export function leagueRules(ctx, {players, built, cutDown, penalties, transactio
 
 // The cap's flags; returns the over-cap franchise ids, whose chores are held
 export function overCap(ctx, {players, built, penalties, transactions}) {
-    const {lib, now, log, needsAttention} = ctx;
+    const {lib, now, log, forCommissioner} = ctx;
     const {SALARY_CAP} = lib.rules;
     const {overOnlyByRookies} = lib.league;
     const {TIME_ZONE} = lib.zone;
@@ -165,13 +165,13 @@ export function overCap(ctx, {players, built, penalties, transactions}) {
             continue;
         }
         over.add(franchiseId);
-        needsAttention(`Over the cap: ${overCapMessage({
+        forCommissioner(`Over the cap: ${overCapMessage({
             teamName: built.franchises.get(franchiseId).teamName,
             total,
             cap: SALARY_CAP,
             moves: recentMoves(transactions, franchiseId, {players, franchises: built.franchises, since, timeZone: TIME_ZONE, sidesOf: transactionSides}),
             held: penalties.filter((penalty) => penalty.franchiseId === franchiseId).map((penalty) => penalty.explanation)
-        })}`);
+        })}`, "rules");
     }
     if (!over.size && !excused) {
         log("No team is over the cap.");

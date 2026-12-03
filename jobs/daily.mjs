@@ -41,7 +41,7 @@
 
 // It only sequences: each chore is jobs/<chore>.mjs, given the context chore-context.mjs makes.
 
-import {appendFileSync, existsSync} from "node:fs";
+import {appendFileSync, existsSync, writeFileSync} from "node:fs";
 import {dirname, join, resolve} from "node:path";
 import {fileURLToPath} from "node:url";
 import {choreContext, loadLib} from "./chore-context.mjs";
@@ -309,6 +309,10 @@ try {
         needsAttention(`Save pages: the exports couldn't be saved: ${error.message}`);
     }
     run.explainFailure();
+    // for the league's issue (jobs/commissioner-issue.mjs), which a dry run leaves alone
+    if (process.env.COMMISSIONER_ITEMS && !dryRun) {
+        writeFileSync(process.env.COMMISSIONER_ITEMS, JSON.stringify(run.commissionerItems()));
+    }
     const logChanged = !dryRun && run.updateChoreLog(dataDir, now);
     setOutput("changed", snapshotWritten || iconsChanged || backupsChanged || logChanged ? "true" : "false");
     setOutput("publish", publish ? "true" : "false");
