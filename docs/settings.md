@@ -64,7 +64,10 @@ empty `league-data` branch, and Pages from GitHub Actions, whose address with `d
 
 To run the site itself from your own repository, change the header's `start.js` address and `BASE`
 in `site/start.js` to your Pages address, add your league's folder to `settings/` beside FUAD's, and
-point your league repository's `daily.yml` at your `chores.yml`. Keep FUAD's
+point your league repository's `daily.yml` at your `chores.yml`. Enable the "NFL data" workflow in
+your repository's Actions (a fork's schedules start off) and run it once, or the player popup shows
+no NFL contracts; a site on an account's own Pages (`<owner>.github.io`, no repository in the address)
+shows none. Keep FUAD's
 folder: the tests run as FUAD (48571, `npm test`) against pages saved from its league, and fail without
 it. A listed league's file is checked as a test league's line is, so a misspelt key or a value out of
 range fails `tests/settings.test.mjs` rather than taking the default. You can still test on someone

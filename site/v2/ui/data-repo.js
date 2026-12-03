@@ -1,4 +1,5 @@
-// The league's own repository, where its daily job keeps its data (docs/design.md: How it fits together)
+// The repository a GitHub Pages address is published from: a league's, where its daily job keeps its
+// data, or this one's, where the NFL data workflow keeps the NFL data (docs/design.md)
 
 // the repository a GitHub Pages address is published from, or null for any other address
 export function repoOf(pagesUrl) {

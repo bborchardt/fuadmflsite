@@ -11,7 +11,7 @@ let loading = null;
 // the contracts, or null when there are none to show: not served from GitHub Pages, or a file that can't be had
 // or read, which is logged, as it's the job's or GitHub's to mend, not the member's
 export function loadContracts(siteBase, fetchImpl = (url) => {
-    // eslint-disable-next-line no-restricted-syntax -- the league's own file on GitHub, not MFL's
+    // eslint-disable-next-line no-restricted-syntax -- this repository's NFL data on GitHub, not MFL's
     return fetch(url);
 }) {
     const url = contractsUrl(siteBase);
@@ -34,7 +34,7 @@ export function loadContracts(siteBase, fetchImpl = (url) => {
         }
         const read = readContracts(json);
         if (!read) {
-            console.error(`[fuad] the daily job's ${CONTRACTS_FILE} has changed`);
+            console.error(`[fuad] the NFL data workflow's ${CONTRACTS_FILE} has changed`);
         }
         return read;
     }).catch((error) => {

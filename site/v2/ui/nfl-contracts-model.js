@@ -9,7 +9,8 @@ export const CONTRACTS_FILE = "nfl-contracts.json";
 // fork reads its own; null for a site served from anywhere else, as a local preview is
 export function contractsUrl(siteBase) {
     const repo = siteBase ? repoOf(siteBase) : null;
-    return repo ? `https://raw.githubusercontent.com/${repo.owner}/${repo.repo}/nfl-data/${CONTRACTS_FILE}` : null;
+    // an account's own Pages site has no repository in its address: its first folder is a version's
+    return repo && !/^v\d+$/.test(repo.repo) ? `https://raw.githubusercontent.com/${repo.owner}/${repo.repo}/nfl-data/${CONTRACTS_FILE}` : null;
 }
 
 const isMoney = (value) => typeof value === "number" && Number.isFinite(value) && value >= 0;

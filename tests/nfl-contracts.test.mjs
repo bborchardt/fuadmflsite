@@ -85,6 +85,8 @@ test("the file's address is the nfl-data branch of the repository the site is se
     assert.equal(contractsUrl("https://someone.github.io/their-fork/v2/"), "https://raw.githubusercontent.com/someone/their-fork/nfl-data/nfl-contracts.json");
     assert.equal(contractsUrl(null), null);
     assert.equal(contractsUrl("http://localhost:8000/v2/"), null);
+    // an account's own Pages site: no repository in the address
+    assert.equal(contractsUrl("https://someone.github.io/v2/"), null);
 });
 
 test("the popup's section: the deal, cap hits from the season on, OverTheCap's page", () => {
@@ -98,6 +100,7 @@ test("the popup's section: the deal, cap hits from the season on, OverTheCap's p
     assert.match(bare, />No guarantees · signed 2026</);
     assert.doesNotMatch(bare, /fuad-nfl-caps|OverTheCap/);
     assert.equal(millions(0.75), "$750K");
+    assert.equal(millions(0.9996), "$1.0M");
 });
 
 test("the popup asks for the file once a page, again after a failure, and goes without it rather than fail", async () => {

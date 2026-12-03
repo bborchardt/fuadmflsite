@@ -164,7 +164,7 @@ function drawPlayer(body, player, {context, franchiseId, teamNames, teamHref, cu
         <div class="fuad-popup-col"><div data-nfl hidden></div>${weeksSection(player, context.season, currentWeek)}</div>
     </div>`;
 
-    // the NFL contract once the daily job's file is in; without it, nothing
+    // the NFL contract once the NFL data file is in; without it, nothing
     loadContracts(siteBase).then((contracts) => {
         const spot = body.querySelector("[data-nfl]");
         const contract = contracts && contracts.get(player.id);
