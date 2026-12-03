@@ -315,7 +315,7 @@ export function drawFrame({context, watchBack = () => {}}) {
     // the iPhone's app Back is there beside Menu otherwise too, as the app has no Back of its own.
     // `onTitle` makes the name a button (the player popup).
     // Refresh, in the iPhone's app, which has no reload of its own: the page loaded again, which reads
-    // everything afresh (fuad.js), as a browser's reload does. A page that may be MFL's answer to a form
+    // afresh what a write does (fuad.js), as a browser's reload does. A page that may be MFL's answer to a form
     // (Franchise setup's Save) is asked for afresh rather than reloaded, which would send the form again;
     // the home page's views (a #) never are, and loading their address would only change the view.
     const refreshPage = root.querySelector(".fuad-refresh-page");

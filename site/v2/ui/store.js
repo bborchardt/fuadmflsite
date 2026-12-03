@@ -101,19 +101,51 @@ const DAY = 24 * 60 * 60 * 1000;
 // Kept per league, and on the page too, for storage that's full or blocked. A read asked in the
 // same millisecond as the mark is after it: the mark is set as a send ends.
 const WROTE = "fuad.wroteAt";
-let wroteHere = 0;
+// A write to what's kept a day (Franchise setup: a team's name, in the league's settings) outdates
+// those copies too, up to a day; one kept longer (a bid run, History) holds nothing it changes.
+const WROTE_DAY = "fuad.wroteDayAt";
+const here = {[WROTE]: 0, [WROTE_DAY]: 0};
 
-export function markWrite(now = Date.now()) {
-    wroteHere = now;
-    storage.set(keyOf(WROTE), String(now));
+export function markWrite(now = Date.now(), {day = false} = {}) {
+    for (const mark of day ? [WROTE, WROTE_DAY] : [WROTE]) {
+        here[mark] = now;
+        storage.set(keyOf(mark), String(now));
+    }
 }
 
 // The later of storage's (another page's too) and the page's own (storage full or blocked). One later
 // than now is from before the clock was set back, and ignored: it would otherwise outdate everything,
 // every read included, until the clock caught up.
-export function wroteAt() {
+const markAt = (mark) => {
     const now = Date.now();
-    return Math.max(0, ...[Number(storage.get(keyOf(WROTE))) || 0, wroteHere].filter((at) => at <= now));
+    return Math.max(0, ...[Number(storage.get(keyOf(mark))) || 0, here[mark]].filter((at) => at <= now));
+};
+export const wroteAt = () => markAt(WROTE);
+
+// A form MFL saves as it loads the next page (Franchise setup) is marked as it's sent, and again on
+// that page, as a read in between, asked before MFL saved, would otherwise be taken for after it:
+// what's kept a day so for a day. sessionStorage's, as the next page is this tab's; honoured only
+// briefly, so one whose page never came isn't taken for a later load.
+const SENT_DAY = "fuad.dayWriteSent";
+const SENT_FOR = 2 * 60 * 1000;
+export function markDayWriteSent(now = Date.now()) {
+    markWrite(now, {day: true});
+    try {
+        window.sessionStorage.setItem(SENT_DAY, String(now));
+    } catch (error) {
+        // storage is blocked: the mark as sent stands alone
+    }
+}
+export function markDayWriteLanded(now = Date.now()) {
+    try {
+        const sent = Number(window.sessionStorage.getItem(SENT_DAY));
+        window.sessionStorage.removeItem(SENT_DAY);
+        if (sent && now - sent < SENT_FOR) {
+            markWrite(now, {day: true});
+        }
+    } catch (error) {
+        // storage is blocked: nothing was kept to tell
+    }
 }
 
 // sessionStorage's mark on a reload a page makes on its own (ui/back.js), not the member's Refresh:
@@ -124,7 +156,7 @@ export const OWN_RELOAD_FOR = 10 * 1000;
 
 // whether a copy made at `at`, kept for `maxAge`, is from before the last write, so not to be shown:
 // placeholders take its place until MFL answers
-export const beforeWrite = (at, maxAge) => maxAge < DAY && at < wroteAt();
+export const beforeWrite = (at, maxAge) => (maxAge < DAY ? at < wroteAt() : maxAge <= DAY && at < markAt(WROTE_DAY));
 
 // whether a copy made at `at`, good for `maxAge`, is still to be used
 export function upToDate(at, maxAge, now = Date.now()) {

@@ -3,7 +3,7 @@
 // is forgotten, so Retry asks again. Exports that rarely change are also kept in the browser
 // (`keepFor`), so the next page reuses them instead of asking MFL again.
 
-import {markWrite, storage, sweep, wroteAt} from "./store.js";
+import {beforeWrite, markWrite, storage, sweep} from "./store.js";
 import {TIME_ZONE} from "../lib/zone.js";
 import {HELD} from "../lib/mfl.js";
 
@@ -80,11 +80,11 @@ export function keepable(url, body) {
     }
 }
 
-// one kept less than a day is out of date once it's older than the last write (store.js markWrite)
+// one is out of date once it's older than the last write that reaches it (store.js beforeWrite)
 function keptEntry(key, maxAge) {
     try {
         const entry = JSON.parse(storage.get(key));
-        return entry && entry.expires > Date.now() && (maxAge >= DAY || (entry.asked || 0) >= wroteAt()) ? entry : null;
+        return entry && entry.expires > Date.now() && !beforeWrite(entry.asked || 0, maxAge) ? entry : null;
     } catch (error) {
         return null;
     }
@@ -201,7 +201,7 @@ const responses = new Map();
 export function pageFetch(url, init) {
     const key = String(url);
     const held = responses.get(key);
-    if (!held || held.until <= Date.now() || (held.short && held.asked < wroteAt())) {
+    if (!held || held.until <= Date.now() || beforeWrite(held.asked, held.maxAge)) {
         // a failed read is asked again next time, unless a newer one has taken its place
         const drop = () => {
             if ((responses.get(key) || {}).request === request) {
@@ -227,7 +227,7 @@ export function pageFetch(url, init) {
                 drop();
                 throw error;
             });
-        responses.set(key, {request, until: stored ? stored.expires : Date.now() + (maxAge || MOVES_KEPT), asked: askedAt, short: maxAge < DAY});
+        responses.set(key, {request, until: stored ? stored.expires : Date.now() + (maxAge || MOVES_KEPT), asked: askedAt, maxAge});
     }
     // each caller reads its own copy of the body
     return responses.get(key).request.then((response) => response.clone());

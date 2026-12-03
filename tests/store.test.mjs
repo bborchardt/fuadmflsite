@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {cached, cachedOrStale, markWrite, saved, save, upToDate} from "../site/v2/ui/store.js";
+import {cached, cachedOrStale, markDayWriteLanded, markDayWriteSent, markWrite, saved, save, upToDate} from "../site/v2/ui/store.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -278,6 +278,13 @@ test("a write on this device makes what was kept or drawn before it out of date,
     markWrite();
     assert.equal(await cached("fuad.test.short", 2 * MINUTE, load), 3);
     assert.equal(await cached("fuad.test.long", DAY, load), 2);
+    // Franchise setup's save reaches what's kept a day (a team's name), not what's kept longer
+    await cached("fuad.test.week", 7 * DAY, load);
+    age(items, "fuad.test.long", MINUTE);
+    age(items, "fuad.test.week", MINUTE);
+    markWrite(Date.now(), {day: true});
+    assert.equal(await cached("fuad.test.long", DAY, load), 5);
+    assert.equal(await cached("fuad.test.week", 7 * DAY, load), 4);
 }));
 
 test("a write is remembered on the page with storage full or blocked; a read in its millisecond is after it", async () => {
@@ -342,4 +349,20 @@ test("save: an answer asked for before the one kept doesn't replace it", () => w
     save("fuad.test.order", "newer", 60 * 1000, now);
     save("fuad.test.order", "older", 60 * 1000, now - 1000);
     assert.equal(saved("fuad.test.order").value, "newer");
+}));
+
+test("a day-long write sent is marked again on the next page, as a read between may be from before MFL saved; only briefly after", () => withStorage(async (items) => {
+    const session = new Map();
+    globalThis.window.sessionStorage = {getItem: (key) => (session.has(key) ? session.get(key) : null), setItem: (key, value) => session.set(key, String(value)), removeItem: (key) => session.delete(key)};
+    const now = Date.now();
+    const dayMark = () => Number(items.get([...items.keys()].find((key) => key.startsWith("fuad.wroteDayAt"))));
+    markDayWriteSent(now - 5000);
+    assert.equal(dayMark(), now - 5000);
+    markDayWriteLanded(now);
+    assert.equal(dayMark(), now);
+    assert.equal(session.size, 0);
+    // one whose page never came isn't taken for a later load
+    markDayWriteSent(now - 5 * 60 * 1000);
+    markDayWriteLanded(now);
+    assert.equal(dayMark(), now - 5 * 60 * 1000);
 }));

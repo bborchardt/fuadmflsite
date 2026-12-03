@@ -3,7 +3,7 @@
 
 import {pageContext, start} from "./ui/app.js";
 import {pageOf} from "./ui/nav.js";
-import {OWN_RELOAD, OWN_RELOAD_FOR, markWrite, storage} from "./ui/store.js";
+import {OWN_RELOAD, OWN_RELOAD_FOR, markDayWriteLanded, markWrite, storage} from "./ui/store.js";
 import {LEAVE_BETA, betaOffer, decide, leaveBetaHref, offeredVersion, withParam} from "./loader.js";
 import {applyLook, commishLook, keepResponsive, keepTeamSkin, lookOf, markCommish} from "./ui/looks.js";
 import {LAUNCH, launchedApp, linkWebApp, watchBack} from "./ui/web-app.js";
@@ -94,8 +94,9 @@ function reveal() {
     document.documentElement.classList.remove("fuad-cloak");
 }
 
-// A reload, the browser's or the app's Refresh, reads everything afresh, as a write does (store.js
-// markWrite); not one a page makes on its own (ui/back.js). Safari before 15 has only the older
+// A reload, the browser's or the app's Refresh, reads afresh what a write does (store.js markWrite):
+// what's kept less than a day, not what's kept a day (the league's settings, the player list), as
+// each Refresh would read those again too. Not one a page makes on its own (ui/back.js). Safari before 15 has only the older
 // performance.navigation.
 function askedReload() {
     let own = false;
@@ -119,6 +120,7 @@ function boot(beta) {
         if (askedReload()) {
             markWrite();
         }
+        markDayWriteLanded();
     } catch (error) {
         console.warn("[fuad] couldn't tell a reload:", error);
     }

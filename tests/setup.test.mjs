@@ -190,3 +190,26 @@ test("a restyle that fails partway leaves every field in the form, with MFL's Sa
     assert.deepEqual(names(form), names(before));
     assert.deepEqual(pressed(form), pressed(before));
 });
+
+test("saving Basic is a write that reaches what's kept a day, as the league's settings hold the team's name, marked again on MFL's page after; another screen's is an ordinary write", () => {
+    const items = new Map();
+    const session = new Map();
+    const store = (map) => ({getItem: (key) => (map.has(key) ? map.get(key) : null), setItem: (key, value) => map.set(key, String(value)), removeItem: (key) => map.delete(key)});
+    globalThis.window = {localStorage: store(items), sessionStorage: store(session)};
+    const send = (name) => {
+        const doc = page("member", name);
+        restyleSetup(doc, {context, franchiseId: "0001"});
+        doc.querySelector("form").dispatchEvent(new doc.defaultView.Event("submit"));
+    };
+    const marks = () => [...items.keys()].map((key) => key.split("@")[0]).sort();
+    try {
+        send("FMOBILE");
+        assert.deepEqual(marks(), ["fuad.wroteAt"]);
+        assert.equal(session.size, 0);
+        send("FRANCHISE");
+        assert.deepEqual(marks(), ["fuad.wroteAt", "fuad.wroteDayAt"]);
+        assert.deepEqual([...session.keys()], ["fuad.dayWriteSent"]);
+    } finally {
+        delete globalThis.window;
+    }
+});
