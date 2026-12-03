@@ -317,9 +317,9 @@ try {
     }
     // for the league's issue (jobs/commissioner-issue.mjs), which a dry run leaves alone. A run that
     // broke leaves it too: what it found may be short of what stands, and its failure emails anyway.
-    if (process.env.COMMISSIONER_ITEMS && !dryRun && !run.attention.length) {
+    if (process.env.COMMISSIONER_ITEMS && !dryRun && !run.attention.length && ctx) {
         try {
-            writeFileSync(process.env.COMMISSIONER_ITEMS, JSON.stringify(run.commissionerItems()));
+            writeFileSync(process.env.COMMISSIONER_ITEMS, JSON.stringify({season: ctx.season, items: run.commissionerItems()}));
         } catch (error) {
             needsAttention(`The commissioner's items couldn't be written: ${error.message}`);
         }

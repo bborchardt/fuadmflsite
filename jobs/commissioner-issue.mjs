@@ -1,13 +1,15 @@
-// The league's "Needs the commissioner" issue: what the daily job's last run found for the
+// The league's "Needs the commissioner, <season>" issue: what the daily job's last run found for the
 // commissioner (jobs/run-log.mjs: forCommissioner), so it's told without the run failing
-// (docs/design.md: The daily job). Each run sets the list to what it found; a run that found
-// something new comments with it, so GitHub emails then and not each morning an item stands; the
-// issue opens, assigned to the repository's owner, with the first item and closes with the last.
+// (docs/design.md: The daily job). Its list is the current state: each run sets it to what it
+// found. Its comments are the season's log: a run that found something new comments with it, so
+// GitHub emails then and not each morning an item stands. One issue a season: it opens, assigned to
+// the repository's owner, with the season's first item, stays open when the list is empty, and
+// closes when a run of the next season begins that season's.
 // Run after the chores by chores.yml, never for a dry run.
 //
 // Environment:
-//   ITEMS_FILE          the run's items (daily.mjs: COMMISSIONER_ITEMS); missing: the run ended before
-//                       writing it, so the issue is left as it is
+//   ITEMS_FILE          the run's {season, items} (daily.mjs: COMMISSIONER_ITEMS); missing: the run
+//                       broke or ended before writing it, so the issue is left as it is
 //   GITHUB_REPOSITORY   owner/repo, set by GitHub Actions: the league's repository
 //   GH_TOKEN            the run's token, with issues: write (the league's daily.yml grants it)
 //   ASSIGNEE            who the issue is for: the repository's owner
@@ -17,7 +19,7 @@ import {existsSync, readFileSync} from "node:fs";
 import {pathToFileURL} from "node:url";
 import {networkError} from "./network-error.mjs";
 
-export const TITLE = "Needs the commissioner";
+export const titleFor = (season) => `Needs the commissioner, ${season}`;
 const MARK = "<!-- fuad:commissioner -->";
 // GitHub's limit on an issue's body is 65,536 characters
 const MOST = 60000;
@@ -54,26 +56,23 @@ export function issueBody(items) {
         length += line.length + 1;
     }
     return `${MARK}\nWhat the daily job's last run found for the commissioner: rules a team is breaking, and what's `
-        + "to do in MFL. Each run sets this list, comments with what's new, and closes the issue when nothing is left.\n\n"
-        + `${listed.join("\n") || "Nothing left."}\n\n<!-- keys: ${items.map((item) => hash(item.key)).join(" ")} -->\n`;
+        + "to do in MFL. Each run sets this list and comments with what's new; it's the season's, closed when the next begins.\n\n"
+        + `${listed.join("\n") || "Nothing needs you right now."}\n\n<!-- keys: ${items.map((item) => hash(item.key)).join(" ")} -->\n`;
 }
 
-// What the run does to the issue: {action: "none" | "open" | "update" | "close", items, added}
+// What the run does to the season's issue: {action: "none" | "open" | "update", items, added}
 export function plan({open, items: raised}) {
     // one item a key: the first raised
     const items = raised.filter((item, i) => raised.findIndex((each) => each.key === item.key) === i);
     const before = open ? keysOf(open.body) : new Set();
     const added = items.filter((item) => !before.has(hash(item.key)));
-    if (!items.length) {
-        return {action: open ? "close" : "none", items, added};
-    }
     if (!open) {
-        return {action: "open", items, added};
+        return {action: items.length ? "open" : "none", items, added};
     }
     return {action: issueBody(items) === String(open.body).replace(/\r\n/g, "\n") ? "none" : "update", items, added};
 }
 
-export async function syncIssue({repo, token, assignee, items, fetchImpl = fetch, log = console.log}) {
+export async function syncIssue({repo, token, assignee, season, items, fetchImpl = fetch, log = console.log}) {
     const api = async (method, path, body) => {
         const response = await fetchImpl(`https://api.github.com/repos/${repo}${path}`, {
             method,
@@ -92,19 +91,26 @@ export async function syncIssue({repo, token, assignee, items, fetchImpl = fetch
         }
         return response.status === 204 ? null : response.json();
     };
-    const ours = (issue) => !issue.pull_request && issue.title === TITLE && String(issue.body || "").startsWith(MARK);
-    let open = null;
-    for (let page = 1; !open && page <= 10; page++) {
+    const title = titleFor(season);
+    const ours = (issue) => !issue.pull_request && String(issue.body || "").startsWith(MARK);
+    const found = [];
+    for (let page = 1; page <= 10; page++) {
         const listed = await api("GET", `/issues?state=open&per_page=100&page=${page}`);
-        open = listed.find(ours) || null;
+        found.push(...listed.filter(ours));
         if (listed.length < 100) {
             break;
         }
     }
+    const open = found.find((issue) => issue.title === title) || null;
+    // an earlier season's: closed, its list and log left as they were, once this season's run comes
+    for (const old of found.filter((issue) => issue !== open)) {
+        await api("PATCH", `/issues/${old.number}`, {state: "closed", state_reason: "completed"});
+        log(`Closed the commissioner's issue #${old.number} (${old.title}): a new season.`);
+    }
     const step = plan({open, items});
     const body = issueBody(step.items);
     if (step.action === "open") {
-        const issue = {title: TITLE, body};
+        const issue = {title, body};
         const made = await api("POST", "/issues", assignee ? {...issue, assignees: [assignee]} : issue).catch((error) => {
             // an organization owns the repository, and can't be assigned: opened for whoever watches it
             if (error.status === 422 && assignee && /assignee/i.test(error.detail)) {
@@ -120,9 +126,6 @@ export async function syncIssue({repo, token, assignee, items, fetchImpl = fetch
             await api("POST", `/issues/${open.number}/comments`, {body: `New since the last run:\n\n${issueBody(step.added).split("\n\n")[1]}`});
         }
         log(`Updated the commissioner's issue #${open.number}: ${step.items.length} item(s), ${step.added.length} new.`);
-    } else if (step.action === "close") {
-        await api("PATCH", `/issues/${open.number}`, {body, state: "closed", state_reason: "completed"});
-        log(`Closed the commissioner's issue #${open.number}: nothing left.`);
     } else {
         log(open ? `The commissioner's issue #${open.number} is up to date.` : "Nothing for the commissioner.");
     }
@@ -135,8 +138,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         console.log("The run wrote no items, so the commissioner's issue is left as it is.");
     } else {
         try {
-            const items = JSON.parse(readFileSync(file, "utf8"));
-            await syncIssue({repo: process.env.GITHUB_REPOSITORY, token: process.env.GH_TOKEN, assignee: process.env.ASSIGNEE, items});
+            const {season, items} = JSON.parse(readFileSync(file, "utf8"));
+            await syncIssue({repo: process.env.GITHUB_REPOSITORY, token: process.env.GH_TOKEN, assignee: process.env.ASSIGNEE, season, items});
         } catch (error) {
             console.error(`::error title=Commissioner's issue::${error.message}`);
             process.exitCode = 1;

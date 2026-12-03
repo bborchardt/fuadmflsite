@@ -473,14 +473,17 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
     fails the run, and GitHub emails the commissioner.
   - **For the commissioner** (`forCommissioner`): a rule a team is breaking, the same rules League
     Alerts shows, or what the job leaves to the commissioner in MFL. The run stays green, and the
-    league repository's "Needs the commissioner" issue (`jobs/commissioner-issue.mjs`, which the
-    league's `daily.yml` grants `issues: write` for) tells the commissioner instead. It lists what
-    the last run found, no more: each run sets the list, comments with what wasn't on it, and closes
-    the issue when nothing is left, so GitHub emails when something is new and not each morning an
-    item stands. It opens assigned to the repository's owner. An item is known by its key, not its
+    league repository's "Needs the commissioner, <season>" issue (`jobs/commissioner-issue.mjs`,
+    which the league's `daily.yml` grants `issues: write` for) tells the commissioner instead. Its
+    list is the current state: each run sets it to what it found, "Nothing needs you right now" when
+    that's nothing. Its comments are the season's log: a run comments with what wasn't on the list,
+    so GitHub emails when something is new and not each morning an item stands; what's settled leaves
+    the list without a comment. One issue a season: it opens, assigned to the repository's owner,
+    with the season's first item, stays open all season, and is closed by the next season's first
+    run. An item is known by its key, not its
     words, where they change from run to run: a team over the cap or the roster limit, a week's
     lineup, a team's missing lengths, a drop it can't price. Something raised once (a week settled) is emailed then and is off
-    the list the next run, as the comment holds it. The list keeps its keys as hashes, so nothing a
+    the list the next run, as its comment holds it. The list keeps its keys as hashes, so nothing a
     member wrote is read back; an item's words are cut at 1,000 characters, and a list past GitHub's
     limit on an issue's length ends with how many more the run's page has. A run that broke leaves
     the issue as it was, as what it found may be short of what stands, and its failure emails anyway.

@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {TITLE, issueBody, keysOf, plan, syncIssue} from "../jobs/commissioner-issue.mjs";
+import {issueBody, keysOf, plan, syncIssue, titleFor} from "../jobs/commissioner-issue.mjs";
 import {OVER_CAP, RULES, runLog} from "../jobs/run-log.mjs";
 
 const item = (text, key = text) => ({key, text});
@@ -24,7 +24,8 @@ function github(issues = [], {refuse = null} = {}) {
     };
     return {calls, fetchImpl};
 }
-const sync = (fake, items) => syncIssue({repo: "league/repo", token: "t", assignee: "owner", items, fetchImpl: fake.fetchImpl, log: () => {}});
+const TITLE = titleFor(2026);
+const sync = (fake, items, season = 2026) => syncIssue({repo: "league/repo", token: "t", assignee: "owner", season, items, fetchImpl: fake.fetchImpl, log: () => {}});
 const openIssue = (items) => ({number: 7, title: TITLE, body: issueBody(items)});
 const asked = (fake) => fake.calls.map((call) => `${call.method} ${call.path}`);
 const LIST = "GET /issues?state=open&per_page=100&page=1";
@@ -91,11 +92,20 @@ test("an item standing all week emails once: by its key, so new words aren't new
     assert.deepEqual(plan({open: null, items: [YEARS, YEARS, PURDY]}).items, [YEARS, PURDY]);
 });
 
-test("an empty list closes the issue; with none open, nothing is done; the issue is found past the first page", async () => {
+test("one issue a season: an empty list leaves it open, saying so; the next season's run closes it, opening its own with its first item", async () => {
     const done = github([openIssue([PURDY])]);
-    assert.equal((await sync(done, [])).action, "close");
-    assert.deepEqual(done.calls[1], {method: "PATCH", path: "/issues/7", body: {body: issueBody([]), state: "closed", state_reason: "completed"}});
-    const quiet = github([{number: 3, title: "Someone's own issue", body: "hello"}, {number: 4, title: TITLE, body: "not the job's", pull_request: {}}]);
+    assert.equal((await sync(done, [])).action, "update");
+    assert.deepEqual(done.calls[1], {method: "PATCH", path: "/issues/7", body: {body: issueBody([])}});
+    assert.match(issueBody([]), /\n\nNothing needs you right now\.\n/);
+    // the next season: last season's closed as it was; this season's opens only with an item
+    const quietStart = github([openIssue([])]);
+    assert.equal((await sync(quietStart, [], 2027)).action, "none");
+    assert.deepEqual(quietStart.calls.slice(1), [{method: "PATCH", path: "/issues/7", body: {state: "closed", state_reason: "completed"}}]);
+    const busyStart = github([openIssue([PURDY])]);
+    assert.equal((await sync(busyStart, [YEARS], 2027)).action, "open");
+    assert.deepEqual(asked(busyStart), [LIST, "PATCH /issues/7", "POST /issues"]);
+    assert.equal(busyStart.calls[2].body.title, "Needs the commissioner, 2027");
+    const quiet = github([{number: 3, title: "Someone's own issue", body: "hello"}, {number: 4, title: TITLE, body: issueBody([PURDY]), pull_request: {}}]);
     assert.equal((await sync(quiet, [])).action, "none");
     assert.deepEqual(asked(quiet), [LIST]);
     const others = Array.from({length: 100}, (_, i) => ({number: 100 + i, title: `Issue ${i}`, body: ""}));
@@ -111,7 +121,7 @@ test("an empty list closes the issue; with none open, nothing is done; the issue
 test("GitHub refusing or unreachable fails the step, saying what the league's workflow must grant", async () => {
     await assert.rejects(sync(github([], {refuse: (method) => (method === "POST" ? 403 : null)}), [PURDY]),
         /GitHub answered POST \/issues with HTTP 403 \(the league's daily.yml must grant issues: write\)/);
-    await assert.rejects(syncIssue({repo: "league/repo", token: "t", items: [PURDY], fetchImpl: async () => {
+    await assert.rejects(syncIssue({repo: "league/repo", token: "t", season: 2026, items: [PURDY], fetchImpl: async () => {
         throw new TypeError("fetch failed");
     }, log: () => {}}), /Couldn't reach GitHub for GET \/issues\?state=open&per_page=100&page=1: network error \(fetch failed\)/);
 });

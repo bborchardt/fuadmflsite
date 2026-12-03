@@ -126,9 +126,10 @@ gets it recorded twice.
   | `DROP_PENALTIES`, `CONTRACT_YEARS`, `PAYOUTS`, `RFA_SALARIES`, `BACKUP_STARTERS` | variable | `apply` to write that chore to MFL; `log` or unset only logs what it would do, each line saying which variable kept it from writing. `BACKUP_STARTERS` is the exception: unset, the chore doesn't run at all, as a league without bylaw 16.5's backups handles them itself. Any other value (`Apply`, `true`) fails the run with a flag naming it, and the chore only logs (backup starters: doesn't run). The run's summary lists what each is set to |
 
 - **What it tells you** comes in three kinds, so a failed run always means something broke:
-  - **The "Needs the commissioner" issue** in fuad-league, assigned to you: rules a team is breaking
-    and what it left for you to do in MFL, as of the last run, emailed only when something is new
-    (docs/design.md: The daily job). The run itself stays green.
+  - **The "Needs the commissioner, <season>" issue** in fuad-league, assigned to you, one a season:
+    its list is what needs you as of the last run (rules a team is breaking, what's to do in MFL),
+    and its comments, each emailed, log what came up new (docs/design.md: The daily job). The run
+    itself stays green.
   - **A failed run** (GitHub emails you): something broke, such as a chore's error, a login MFL
     refused, MFL changing what v2 reads, or a setup mistake in the variables. It needs a fix, a code
     change, or only the next run (When something breaks).
