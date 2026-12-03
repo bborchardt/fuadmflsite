@@ -146,15 +146,16 @@ export function drawLeague({context, franchiseId, teamHref}) {
     // the season shown in Standings, Power and Winners: this one, or last one's final before week 1
     const shownSeason = () => beforeSeason().then((before) => (before ? season - 1 : season));
     // whether this season is over: its championship week ended (as the header's "Season over") and
-    // MFL's scores final through it, so its places stand. One whose end can't be read is going on.
-    const seasonOver = once(async () => {
+    // MFL's scores final through it, so its places stand. One whose end can't be read is going on,
+    // for this drawing: a read that failed is tried again the next.
+    const seasonOver = async () => {
         const facts = await seasonFacts(context).catch(() => null);
         if (!(facts && facts.seasonEnd && Date.now() >= facts.seasonEnd)) {
             return false;
         }
         const weeks = seasonWeeks(await leagueOf(season).catch(() => null));
         return Boolean(weeks) && Number(window.completedWeek) >= weeks.championship;
-    }, {lasting: true});
+    };
     // the year a view names: only last season's, before week 1, as the site is the season's own
     const shown = async () => {
         const year = await shownSeason();

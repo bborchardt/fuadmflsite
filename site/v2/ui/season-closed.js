@@ -17,14 +17,15 @@ const key = (season) => `fuad.laterSite.${season}`;
 const over = (facts) => Boolean(facts && facts.seasonEnd && Date.now() >= facts.seasonEnd);
 
 // Whether the league has a site for the season after `season`. Only a season whose championship week
-// has ended can (the season's facts), so in season, with the day's facts stored, nothing is waited
-// for or asked. After it, MFL is asked once a day: it answers 404 for a season with no site, as the
-// daily job finds (jobs/daily.mjs leagueSeason), which is kept; a member's moves can't make the next
-// site, so a write doesn't make the answer stale. Any other answer is a no not kept, so the screens
-// draw as ever and MFL's page has the last word. `asking()` is called before anything is waited for.
+// has ended can (the season's facts), so in season, with its end stored, nothing is waited for or
+// asked. After it, MFL is asked once a day: it answers 404, or an error, for a season with no site,
+// as the daily job finds (jobs/daily.mjs leagueSeason), and that's kept; a member's moves can't make
+// the next site, so a write doesn't make the answer stale. A read that fails is a no not kept, so the
+// screens draw as ever and MFL's page has the last word. `asking()` is called before anything is
+// waited for.
 export async function laterSeasonSite(context, asking = () => {}) {
     const stored = saved(factsKey(context.season, viewer()));
-    if (stored && stored.value && !over(stored.value)) {
+    if (stored && stored.value && stored.value.seasonEnd && !over(stored.value)) {
         return false;
     }
     asking();
@@ -38,7 +39,8 @@ export async function laterSeasonSite(context, asking = () => {}) {
                 await fetchExport(exportUrl(window.location.origin, Number(context.season) + 1, "league", {L: context.leagueId}), "league", {fetchImpl: pageFetch, check: strict});
                 return true;
             } catch (error) {
-                if (error instanceof MflError && error.status === 404) {
+                // an error MFL answered: one of its own (no status), or a 404
+                if (error instanceof MflError && (error.status === 404 || (error.status === undefined && !error.cutOff && /MFL said/.test(error.message)))) {
                     return false;
                 }
                 throw error;

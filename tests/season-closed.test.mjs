@@ -70,7 +70,7 @@ test("once it has ended, the next season's site closes this one's moves, asked o
     assert.equal(nextAsks(), 1);
 });
 
-test("no site for the season after (MFL's 404) is kept a day; any other answer leaves the moves open, asked again", async () => {
+test("no site for the season after (MFL's 404, or an error it answers) is kept a day; a read that fails leaves the moves open, asked again", async () => {
     setUp({year: 2007, end: OVER, next: 404});
     assert.equal(await laterSeasonSite({season: 2007, leagueId: "48571"}), false);
     assert.equal(await laterSeasonSite({season: 2007, leagueId: "48571"}), false);
@@ -78,10 +78,10 @@ test("no site for the season after (MFL's 404) is kept a day; any other answer l
     assert.ok(stored().some((name) => name.includes("laterSite.2007")));
     setUp({year: 2011, end: OVER, next: {error: {$t: "Invalid league"}}});
     assert.equal(await laterSeasonSite({season: 2011, leagueId: "48571"}), false);
-    // pageFetch keeps the answer for the page's life, so a page again would ask again
-    assert.ok(!stored().some((name) => name.includes("laterSite.2011")));
+    assert.ok(stored().some((name) => name.includes("laterSite.2011")));
     setUp({year: 2013, end: OVER, next: new TypeError("Load failed")});
     assert.equal(await laterSeasonSite({season: 2013, leagueId: "48571"}), false);
+    assert.ok(!stored().some((name) => name.includes("laterSite.2013")));
 });
 
 test("a closed screen says so, linking to itself on the next season's site; placeholders only while anything is waited for", async () => {

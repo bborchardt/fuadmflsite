@@ -389,7 +389,7 @@ export function draftMarkup({board, before, tags, order, viewer, season, phone})
         }
         parts.push(boardPanel(board, {year: season, viewer, before: false, open: (round) => !before ? !phone : round === 1, baselines}));
     }
-    // without the tags, the draft it prices is the site's own until it's made
-    parts.push(scalePanel(baselines, tags ? tagYear : done ? season + 1 : season, scaleNote(tags, season)));
+    // without the tags, the draft it prices is the site's own until it's made or the season starts
+    parts.push(scalePanel(baselines, tags ? tagYear : !before || done ? season + 1 : season, scaleNote(tags, season)));
     return parts.join("");
 }
