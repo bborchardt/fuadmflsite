@@ -199,6 +199,8 @@ let snapshotWritten = false;
 let iconsChanged = false;
 let backupsChanged = false;
 let missedChanged = false;
+// whether the MFL check ran, which keeps its own misses; a run that never got to it forgets them
+let mflChecked = false;
 let publish = false;
 try {
     // a mistyped "apply" would otherwise look like a switch left to log
@@ -246,9 +248,6 @@ try {
     }});
     // the snapshot doesn't depend on any of the league chores
     const state = await chore("League chores", () => leagueState(ctx));
-    if (!state) {
-        missedChanged = mflCheck.forgetMisses(ctx);
-    }
     if (state) {
         // their moves may be reversed, so their chores are held; if the league rules can't run, any
         // team over 30 is still held
@@ -285,6 +284,7 @@ try {
         // stops only payouts
         await chore("Payouts", () => payouts.run(ctx, state, backups ? backups.openFrom : backupStarters.openFromAfterFailure(ctx)));
         // it writes nothing, so last
+        mflChecked = true;
         missedChanged = Boolean((await chore("MFL check", () => mflCheck.run(ctx, state)) || {}).changed);
     }
     // last season is for a job that missed its snapshot; a test league may have no site for it
@@ -313,6 +313,9 @@ try {
     try {
         if (ctx) {
             saveExports(ctx);
+        }
+        if (ctx && !mflChecked) {
+            missedChanged = mflCheck.forgetMisses(ctx);
         }
     } catch (error) {
         needsAttention(`Save pages: the exports couldn't be saved: ${error.message}`);

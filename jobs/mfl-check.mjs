@@ -173,15 +173,15 @@ export async function checkMfl(context, {exportRead, pageRead, version, keep = (
         try {
             answer = await pageRead(path, each.feed ? {referer: `/${context.season}/home/${encodeURIComponent(context.leagueId)}`} : {});
         } catch (error) {
-            unchecked.push({read: `page ${each.name || each.what}`, text: `Couldn't load ${each.what}: ${error.message}`});
+            unchecked.push({read: `page ${missKey(each)}`, text: `Couldn't load ${each.what}: ${error.message}`});
             continue;
         }
         if (answer.status === 404) {
             changed.push(`${each.what} (${path}): MFL answered HTTP 404`);
         } else if (answer.status !== 200) {
-            unchecked.push({read: `page ${each.name || each.what}`, text: `Couldn't load ${each.what}: HTTP ${answer.status}`});
+            unchecked.push({read: `page ${missKey(each)}`, text: `Couldn't load ${each.what}: HTTP ${answer.status}`});
         } else if (mflHomePage(answer.body)) {
-            unchecked.push({read: `page ${each.name || each.what}`, text: `Couldn't load ${each.what}: ${mflHomePage(answer.body)}`});
+            unchecked.push({read: `page ${missKey(each)}`, text: `Couldn't load ${each.what}: ${mflHomePage(answer.body)}`});
         } else {
             const read = Boolean(each.read(answer.body, found));
             const kept = keep({...each, path}, answer, !read);
@@ -197,6 +197,10 @@ export async function checkMfl(context, {exportRead, pageRead, version, keep = (
 // made fails the run before a member meets it. Only the exports without a team of the login's.
 // the misses emptied, when the check doesn't run at all (the league's own chores failed first), so
 // the next run's "the last run" is still the one before
+// a read's key among the misses: by its name, less a week's number (live_stats_05.txt), which
+// changes from one run to the next
+export const missKey = (each) => (each.name || each.what).replace(/_\d+(\.\w+)$/, "$1");
+
 export function forgetMisses({dryRun, dataDir, dataIsThisLeagues}) {
     const file = join(dataDir, MISSED_FILE);
     if (dataIsThisLeagues && !dryRun && existsSync(file) && readFileSync(file, "utf8") !== "[]\n") {

@@ -3,7 +3,8 @@
 // - a rule a team is breaking ("rules") stands while a run raises it, and goes when one that checked
 //   in full doesn't;
 // - something to do in MFL ("todo") is a box to tick, and stands until the commissioner ticks it, as
-//   many are raised only once (a week settled, a window closing);
+//   many are raised only once (a week settled, a window closing); ticked, it stays ticked while runs
+//   still raise it (lengths still missing once the penalty is charged), and goes when they don't;
 // - the issue opens, assigned to the repository's owner, with the first item, so GitHub emails them;
 //   a run comments only with an item that's new (by its key, not its words), so one that stands all
 //   week emails once; and the issue closes when nothing is left.
@@ -22,11 +23,18 @@ import {networkError} from "./network-error.mjs";
 
 export const TITLE = "Needs the commissioner";
 const MARK = "<!-- fuad:commissioner -->";
+// GitHub's limit on an issue's body is 65,536 characters
+const MOST = 65000;
+// an item's words at most, so a long one can't crowd out the rest
+const LONGEST = 1000;
+
+// a body as GitHub's editor may save it, with CRLF line ends
+const lines = (body) => String(body || "").replace(/\r\n?/g, "\n");
 
 // the items an issue's body lists, as it wrote them: [{kind, key, text}]
 export function itemsOf(body) {
     // the body's last such comment, the job's own: a member's text shown above can't stand in for it
-    const found = String(body || "").match(/<!-- items: (.*) -->\n?$/);
+    const found = lines(body).match(/<!-- items: (.*?) -->\s*$/);
     try {
         return found ? JSON.parse(found[1]) : [];
     } catch (error) {
@@ -39,21 +47,25 @@ export function itemsOf(body) {
 // mention and so notify a GitHub user.
 export const shown = (text) => text.replace(/\s*\n\s*/g, " ").replace(/</g, "&lt;").replace(/@/g, "@\u200b");
 
-// the to-dos the commissioner has ticked, by key
+// the to-dos the commissioner has ticked, by key: each box is the to-do listed in its place, so two
+// with the same words are told apart
 export function tickedOf(body) {
-    const ticked = new Set([...String(body || "").matchAll(/^- \[[xX]\] (.*)$/gm)].map((line) => line[1].trim()));
-    return new Set(itemsOf(body).filter((item) => item.kind === "todo" && ticked.has(shown(item.text))).map((item) => item.key));
+    const boxes = [...lines(body).matchAll(/^- \[([ xX])\] (.*)$/gm)].map((line) => ({ticked: line[1] !== " ", text: line[2].trim()}));
+    const todos = itemsOf(body).filter((item) => item.kind === "todo");
+    return new Set(todos.filter((item, i) => boxes[i] && boxes[i].ticked && boxes[i].text === shown(item.text)).map((item) => item.key));
 }
 
-export function issueBody(items, now) {
+// `ticked`: the keys of to-dos ticked, which stay so
+export function issueBody(items, now, ticked = new Set()) {
     const rules = items.filter((item) => item.kind === "rules").map((item) => `- ${shown(item.text)}`);
-    const todos = items.filter((item) => item.kind === "todo").map((item) => `- [ ] ${shown(item.text)}`);
+    const todos = items.filter((item) => item.kind === "todo").map((item) => `- [${ticked.has(item.key) ? "x" : " "}] ${shown(item.text)}`);
     const sections = [
         rules.length ? `**League rules** (each goes once a run finds it settled)\n${rules.join("\n")}` : "",
         todos.length ? `**To do in MFL** (tick each once it's done)\n${todos.join("\n")}` : ""
     ].filter(Boolean);
-    // a comment can't hold "-->", which would end it early, nor a member's "<!--" that would pose as it
-    const kept = JSON.stringify(items).replace(/</g, "\\u003c").replace(/-->/g, "--\\u003e");
+    // a comment can't hold "-->" or "--!>", which would end it early, nor a member's "<!--" that
+    // would pose as it
+    const kept = JSON.stringify(items).replace(/</g, "\\u003c").replace(/>/g, "\\u003e");
     return `${MARK}\nWhat the daily job found for the commissioner, as of its run at ${now.toISOString().slice(0, 16).replace("T", " ")} UTC. `
         + "Each run keeps this up to date and comments when something is new; it closes when nothing is left.\n\n"
         + `${sections.join("\n\n") || "Nothing left."}\n\n<!-- items: ${kept} -->\n`;
@@ -62,27 +74,30 @@ export function issueBody(items, now) {
 // the check a rule item comes from, as its text begins ("League rules", "Over the cap")
 const checkOf = (item) => item.key.split(":")[0];
 
-// What the run does to the issue: {action: "none" | "open" | "update" | "close", items, added}.
+// What the run does to the issue: {action: "none" | "open" | "update" | "close", items, ticked, added}.
 // `unchecked`: the rule checks that didn't run in full, whose items stand though not raised.
 export function plan({open, items: raisedItems, unchecked = []}) {
-    // one item a key: the first raised
-    const items = raisedItems.filter((item, i) => raisedItems.findIndex((each) => each.key === item.key) === i);
+    // one item a key: the first raised; its words cut short, as the body has a limit
+    const items = raisedItems.filter((item, i) => raisedItems.findIndex((each) => each.key === item.key) === i)
+        .map((item) => (item.text.length > LONGEST ? {...item, text: `${item.text.slice(0, LONGEST)}…`} : item));
     const before = open ? itemsOf(open.body) : [];
     const ticked = open ? tickedOf(open.body) : new Set();
     const raised = new Set(items.map((item) => item.key));
+    // a ticked to-do no run raises is done; an unticked one stands, as many are raised once
     const stands = (item) => !raised.has(item.key) && (item.kind === "todo" ? !ticked.has(item.key) : unchecked.includes(checkOf(item)));
     const now = [...items, ...before.filter(stands)];
-    // new: not on the issue, or ticked as done and raised again
-    const known = new Set(before.filter((item) => !ticked.has(item.key)).map((item) => item.key));
+    // a ticked to-do still raised stays ticked, and isn't news
+    const stillTicked = new Set(items.filter((item) => ticked.has(item.key)).map((item) => item.key));
+    const known = new Set(before.map((item) => item.key));
     const added = items.filter((item) => !known.has(item.key));
     if (!now.length) {
-        return {action: open ? "close" : "none", items: now, added};
+        return {action: open ? "close" : "none", items: now, ticked: stillTicked, added};
     }
     if (!open) {
-        return {action: "open", items: now, added};
+        return {action: "open", items: now, ticked: stillTicked, added};
     }
-    const same = !ticked.size && now.length === before.length && now.every((item, i) => item.key === before[i].key && item.text === before[i].text);
-    return {action: same ? "none" : "update", items: now, added};
+    const same = now.length === before.length && now.every((item, i) => item.key === before[i].key && item.text === before[i].text);
+    return {action: same ? "none" : "update", items: now, ticked: stillTicked, added};
 }
 
 export async function syncIssue({repo, token, assignee, items, unchecked = [], now = new Date(), fetchImpl = fetch, log = console.log}) {
@@ -119,19 +134,23 @@ export async function syncIssue({repo, token, assignee, items, unchecked = [], n
         open = await api("GET", `/issues/${open.number}`);
         step = plan({open, items, unchecked});
     }
+    const body = issueBody(step.items, now, step.ticked);
+    if (body.length > MOST) {
+        throw new Error(`the issue would list ${step.items.length} items, past GitHub's limit on its length: tick the to-dos that are done, and the next run takes them off`);
+    }
     if (step.action === "open") {
-        const body = {title: TITLE, body: issueBody(step.items, now)};
-        const made = await api("POST", "/issues", assignee ? {...body, assignees: [assignee]} : body).catch((error) => {
+        const issue = {title: TITLE, body};
+        const made = await api("POST", "/issues", assignee ? {...issue, assignees: [assignee]} : issue).catch((error) => {
             // an organization owns the repository, and can't be assigned: opened for whoever watches it
             if (error.status === 422 && assignee && /assignee/i.test(error.detail)) {
                 console.log(`::warning title=Commissioner's issue::${assignee} can't be assigned, so the issue is assigned to no one: watch the repository to be emailed.`);
-                return api("POST", "/issues", body);
+                return api("POST", "/issues", issue);
             }
             throw error;
         });
         log(`Opened the commissioner's issue #${made.number} with ${step.items.length} item(s).`);
     } else if (step.action === "update") {
-        await api("PATCH", `/issues/${open.number}`, {body: issueBody(step.items, now)});
+        await api("PATCH", `/issues/${open.number}`, {body});
         if (step.added.length) {
             await api("POST", `/issues/${open.number}/comments`, {body: `New since the last run:\n\n${step.added.map((item) => `- ${shown(item.text)}`).join("\n")}`});
         }
@@ -150,8 +169,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     if (!file || !existsSync(file)) {
         console.log("The run wrote no items, so the commissioner's issue is left as it is.");
     } else {
-        const {items, unchecked} = JSON.parse(readFileSync(file, "utf8"));
         try {
+            const {items, unchecked} = JSON.parse(readFileSync(file, "utf8"));
             await syncIssue({repo: process.env.GITHUB_REPOSITORY, token: process.env.GH_TOKEN, assignee: process.env.ASSIGNEE, items, unchecked});
         } catch (error) {
             console.error(`::error title=Commissioner's issue::${error.message}`);

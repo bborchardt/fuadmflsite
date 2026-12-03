@@ -5,7 +5,7 @@ import {OVER_CAP, RULES, runLog} from "../jobs/run-log.mjs";
 
 const NOW = new Date("2026-12-03T07:37:00Z");
 const rule = (text, key = text) => ({kind: "rules", key, text});
-const todo = (text) => ({kind: "todo", key: text, text});
+const todo = (text, key = text) => ({kind: "todo", key, text});
 const PURDY = rule(`${RULES}: Chance started injured/suspended player Brock Purdy in week 12!`);
 const TUTEN = rule(`${RULES}: Kicker started injured/suspended player Bhayshul Tuten in week 12!`);
 const CAP = (moves) => rule(`${OVER_CAP}: Alpha is at $303 of $300. Moves in the last 7 days: ${moves}.`, `${OVER_CAP}: 0001`);
@@ -44,7 +44,8 @@ test("the issue's body: rules as a list, to-dos as boxes to tick, the items kept
     assert.deepEqual(itemsOf(body), [PURDY, YEARS]);
     assert.deepEqual([...tickedOf(tick(YEARS)(body))], [YEARS.key]);
     // a text that would end the comment early, or break the list
-    assert.deepEqual(itemsOf(issueBody([todo("a --> b")], NOW)), [todo("a --> b")]);
+    assert.deepEqual(itemsOf(issueBody([todo("a --> b --!> c")], NOW)), [todo("a --> b --!> c")]);
+    assert.doesNotMatch(issueBody([todo("a --> b --!> c")], NOW).split("<!-- items:")[1], />.*-->/);
     assert.match(issueBody([todo("one\ntwo")], NOW), /- \[ \] one two\n/);
     assert.deepEqual(itemsOf("someone's own issue"), []);
 });
@@ -114,16 +115,42 @@ test("a rule goes when a run that checked in full doesn't raise it; one whose ch
     assert.deepEqual(plan({open: openIssue([PURDY, CAP("x")]), items: [], unchecked: [RULES, OVER_CAP]}).action, "none");
 });
 
-test("a to-do stands, though no run raises it again, until the commissioner ticks it; raised again after, it's new", async () => {
+test("a to-do stands, though no run raises it again, until the commissioner ticks it; ticked, it goes when no run raises it", async () => {
     // a week's lineup, raised once as the week settled
-    assert.deepEqual(plan({open: openIssue([LINEUP]), items: []}), {action: "none", items: [LINEUP], added: []});
+    assert.deepEqual(plan({open: openIssue([LINEUP]), items: []}), {action: "none", items: [LINEUP], ticked: new Set(), added: []});
     const done = github([openIssue([LINEUP, YEARS], tick(LINEUP))]);
     await sync(done, {items: [YEARS]});
     assert.deepEqual(asked(done), [LIST, "GET /issues/7", "PATCH /issues/7"]);
     assert.deepEqual(itemsOf(done.calls[2].body.body), [YEARS]);
-    // ticked, but the job still finds it: back, and told
-    const again = plan({open: openIssue([YEARS], tick(YEARS)), items: [YEARS]});
-    assert.deepEqual([again.action, again.added], ["update", [YEARS]]);
+    // ticked, but the job still finds it (lengths still missing once the penalty's charged): stays
+    // ticked, and isn't news; it goes when no run raises it, and raised after that, it's new
+    const still = github([openIssue([YEARS], tick(YEARS))]);
+    const kept = await sync(still, {items: [YEARS]});
+    assert.deepEqual([kept.action, kept.added, [...kept.ticked]], ["none", [], [YEARS.key]]);
+    const written = issueBody([YEARS, LINEUP], NOW, new Set([YEARS.key]));
+    assert.match(written, /- \[x\] Contract years/);
+    assert.deepEqual([...tickedOf(written)], [YEARS.key]);
+    const gone = plan({open: openIssue([YEARS], tick(YEARS)), items: []});
+    assert.equal(gone.action, "close");
+    assert.deepEqual(plan({open: null, items: [YEARS]}).added, [YEARS]);
+});
+
+test("ticks are read as GitHub's editor saves them, and each box is its own to-do", () => {
+    const crlf = openIssue([PURDY, LINEUP, YEARS], (body) => tick(YEARS)(body).replace(/\n/g, "\r\n"));
+    assert.deepEqual(itemsOf(crlf.body), [PURDY, LINEUP, YEARS]);
+    assert.deepEqual([...tickedOf(crlf.body)], [YEARS.key]);
+    // two drops whose words are the same: ticking one leaves the other
+    const one = todo("Cap chores: Kamara (0yrs@20, 10/23).", "Cap chores: unpriced 0002 6 1");
+    const two = todo("Cap chores: Kamara (0yrs@20, 10/23).", "Cap chores: unpriced 0002 6 2");
+    const body = issueBody([one, two], NOW).replace("- [ ] Cap", "- [x] Cap");
+    assert.deepEqual([...tickedOf(body)], [one.key]);
+});
+
+test("a long item is cut short; a list past GitHub's limit fails the step, saying to tick what's done", async () => {
+    const long = todo(`Contract lengths: ${"x".repeat(5000)}`, "Contract lengths: missing 0001");
+    assert.equal(plan({open: null, items: [long]}).items[0].text.length, 1001);
+    const many = Array.from({length: 80}, (_, i) => todo(`Cap chores: ${i} ${"y".repeat(990)}`, `k${i}`));
+    await assert.rejects(sync(github(), {items: many}), /past GitHub's limit on its length: tick the to-dos that are done/);
 });
 
 test("an empty list closes the issue; with none open, nothing is done; the issue is found past the first page", async () => {

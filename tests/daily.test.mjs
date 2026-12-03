@@ -277,10 +277,12 @@ test("an import MFL turns away fails at once, as one sent twice could charge a p
 });
 
 test("when the league's exports can't be read, the run fails but the snapshots are still seen to", () => {
-    const result = run({scenario: {exports: {...league(), rosters: 500}}});
+    const result = run({scenario: {exports: {...league(), rosters: 500}}, files: {"data/franchise-2025.json": SNAPSHOT_2025, "mfl-check-missed.json": JSON.stringify(["page options-O208.html"])}});
     assert.equal(result.status, 1);
     assert.deepEqual(result.entries, ['League chores: Couldn\'t load rosters: HTTP 500']);
     assert.ok(result.requests.some((request) => request.url.startsWith("https://bborchardt.github.io/")));
+    // the MFL check didn't run, so it forgets what the last run missed
+    assert.equal(readFileSync(join(result.dataDir, "mfl-check-missed.json"), "utf8"), "[]\n");
 });
 
 test("the league is named by the repository's variables, never assumed", () => {
