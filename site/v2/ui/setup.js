@@ -5,7 +5,7 @@
 // stay MFL's, as does a page v2 can't read.
 
 import {esc} from "./html.js";
-import {markWrite} from "./store.js";
+import {markDayWriteSent, markWrite} from "./store.js";
 import {LOOKS, lookOf, looksMarkup, wireLooks} from "./looks.js";
 
 // MFL's screen (its `C=`) by the name its link row gives it
@@ -294,9 +294,13 @@ function restyleForm(doc, spec, franchiseId) {
     // as MFL's does, it can't be pressed twice; back to this page, it can again
     form.addEventListener("submit", () => {
         save.classList.add("fuad-saving");
-        // a write, so the next screen reads afresh (store.js), what's kept a day too: the league's
-        // settings hold the team's name
-        markWrite(Date.now(), {day: true});
+        // a write, so the next screen reads afresh (store.js); the team's name, on Basic, is in the
+        // league's settings, kept a day, so that too, until MFL's page after the save
+        if (spec === FORMS.FRANCHISE) {
+            markDayWriteSent();
+        } else {
+            markWrite();
+        }
     });
     doc.defaultView.addEventListener("pageshow", () => save.classList.remove("fuad-saving"));
     const foot = make(doc, "div", "fuad-setup-save");

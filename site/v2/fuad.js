@@ -3,7 +3,7 @@
 
 import {pageContext, start} from "./ui/app.js";
 import {pageOf} from "./ui/nav.js";
-import {OWN_RELOAD, OWN_RELOAD_FOR, markWrite, storage} from "./ui/store.js";
+import {OWN_RELOAD, OWN_RELOAD_FOR, markDayWriteLanded, markWrite, storage} from "./ui/store.js";
 import {LEAVE_BETA, betaOffer, decide, leaveBetaHref, offeredVersion, withParam} from "./loader.js";
 import {applyLook, commishLook, keepResponsive, keepTeamSkin, lookOf, markCommish} from "./ui/looks.js";
 import {LAUNCH, launchedApp, linkWebApp, watchBack} from "./ui/web-app.js";
@@ -119,6 +119,7 @@ function boot(beta) {
         if (askedReload()) {
             markWrite();
         }
+        markDayWriteLanded();
     } catch (error) {
         console.warn("[fuad] couldn't tell a reload:", error);
     }

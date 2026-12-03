@@ -122,6 +122,32 @@ const markAt = (mark) => {
 };
 export const wroteAt = () => markAt(WROTE);
 
+// A form MFL saves as it loads the next page (Franchise setup) is marked as it's sent, and again on
+// that page, as a read in between, asked before MFL saved, would otherwise be taken for after it:
+// what's kept a day so for a day. sessionStorage's, as the next page is this tab's; honoured only
+// briefly, so one whose page never came isn't taken for a later load.
+const SENT_DAY = "fuad.dayWriteSent";
+const SENT_FOR = 2 * 60 * 1000;
+export function markDayWriteSent(now = Date.now()) {
+    markWrite(now, {day: true});
+    try {
+        window.sessionStorage.setItem(SENT_DAY, String(now));
+    } catch (error) {
+        // storage is blocked: the mark as sent stands alone
+    }
+}
+export function markDayWriteLanded(now = Date.now()) {
+    try {
+        const sent = Number(window.sessionStorage.getItem(SENT_DAY));
+        window.sessionStorage.removeItem(SENT_DAY);
+        if (sent && now - sent < SENT_FOR) {
+            markWrite(now, {day: true});
+        }
+    } catch (error) {
+        // storage is blocked: nothing was kept to tell
+    }
+}
+
 // sessionStorage's mark on a reload a page makes on its own (ui/back.js), not the member's Refresh:
 // its time, honoured only briefly, so one that didn't happen isn't taken for a later Refresh
 export const OWN_RELOAD = "fuad.ownReload";

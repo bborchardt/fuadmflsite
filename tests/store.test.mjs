@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {cached, cachedOrStale, markWrite, saved, save, upToDate} from "../site/v2/ui/store.js";
+import {cached, cachedOrStale, markDayWriteLanded, markDayWriteSent, markWrite, saved, save, upToDate} from "../site/v2/ui/store.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -349,4 +349,20 @@ test("save: an answer asked for before the one kept doesn't replace it", () => w
     save("fuad.test.order", "newer", 60 * 1000, now);
     save("fuad.test.order", "older", 60 * 1000, now - 1000);
     assert.equal(saved("fuad.test.order").value, "newer");
+}));
+
+test("a day-long write sent is marked again on the next page, as a read between may be from before MFL saved; only briefly after", () => withStorage(async (items) => {
+    const session = new Map();
+    globalThis.window.sessionStorage = {getItem: (key) => (session.has(key) ? session.get(key) : null), setItem: (key, value) => session.set(key, String(value)), removeItem: (key) => session.delete(key)};
+    const now = Date.now();
+    const dayMark = () => Number(items.get([...items.keys()].find((key) => key.startsWith("fuad.wroteDayAt"))));
+    markDayWriteSent(now - 5000);
+    assert.equal(dayMark(), now - 5000);
+    markDayWriteLanded(now);
+    assert.equal(dayMark(), now);
+    assert.equal(session.size, 0);
+    // one whose page never came isn't taken for a later load
+    markDayWriteSent(now - 5 * 60 * 1000);
+    markDayWriteLanded(now);
+    assert.equal(dayMark(), now - 5 * 60 * 1000);
 }));

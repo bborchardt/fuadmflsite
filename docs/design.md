@@ -57,8 +57,9 @@ Why the league site and the daily job work the way they do. MFL's own behavior i
   placeholders instead, as on a first visit, until MFL answers (or what it showed, a panel's dated "As of",
   if MFL doesn't), so it's never shown as current; Chat is never outdated. What's kept a day is left, as a write
   doesn't change it, but for Franchise setup's: a team's name is in the league's settings, kept a
-  day, so its save outdates what's kept up to a day too (`markWrite`'s `day`), which costs that
-  device a few reads once, a few times a season. A team's icon in a list is the still the daily job
+  day, so Basic's save outdates what's kept up to a day too (`markDayWriteSent`), and again on
+  MFL's page after it, as a read between could be from before MFL saved. It costs that device a few
+  reads once, a few times a season. A team's icon in a list is the still the daily job
   publishes (`jobs/team-icons.mjs`), so a new one shows there after its next run, on the team's own
   page at once. A change on another device, or on an MFL page v2
   doesn't restyle, shows once those copies are 2 minutes old, a team's name once its day is up; MFL's
