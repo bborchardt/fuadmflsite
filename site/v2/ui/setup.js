@@ -26,8 +26,7 @@ const FORMS = {
     FRANCHISE: {shown: {FRANCHISE_NAME: "Team name", FRANCHISE_OWNER_NAME: "Owner name"}, hidden: ["FRANCHISE_EMAIL"]},
     FCUSTOM: {
         shown: {FRANCHISE_ICON: "Icon URL", FRANCHISE_ICON_FILE: "Or upload an icon", FRANCHISE_LOGO: "Logo URL", FRANCHISE_LOGO_FILE: "Or upload a logo"},
-        // lists show the daily job's still of the icon (team-pictures.js)
-        note: "Logo shows on your team page. Icon shows next to your team name on other pages. Icons may take up to 24 hours to refresh.",
+        note: "Logo shows on your team page. Icon shows next to your team name on other pages.",
         more: {
             TIME_ZONE: "Time zone", FRANCHISE_ABBREV: "Abbreviation", FRANCHISE_URL: "Home page URL", FRANCHISE_STADIUM: "Stadium",
             NOTES: "Notes", USE_ADVANCED_EDITOR: "Advanced editor for comments", PLAY_AUDIO: "Play audio clips"
@@ -125,8 +124,8 @@ export function restyleSetup(doc, {context, franchiseId}) {
         skinForm.before(picker);
         wireLooks(picker.querySelector(".fuad-looks"), context, lookOf(doc));
     }
-    if (FORMS[screen]) {
-        restyleForm(doc, FORMS[screen], franchiseId);
+    if (FORMS[screen] && restyleForm(doc, FORMS[screen], franchiseId) && screen === "FCUSTOM") {
+        iconPreview(doc, franchiseId);
     }
     doc.documentElement.classList.add("fuad-setup", "fuad-side");
     return true;
@@ -166,6 +165,42 @@ const make = (doc, tag, className, text) => {
     }
     return element;
 };
+
+// Customize's icon as saved, at a list's size and a team page's, so a member sees what they chose. Lists
+// show the daily job's still of it (team-pictures.js), which follows by the next day: said under it.
+// An upload to MFL keeps its address, so the browser is told to fetch it afresh.
+const PREVIEW_NOTE = "A new icon can take up to a day to show everywhere on the site.";
+function iconPreview(doc, franchiseId) {
+    const input = doc.getElementById(`FRANCHISE_ICON${franchiseId}`);
+    const address = input && /^https?:\/\//i.test(input.value.trim()) ? input.value.trim() : "";
+    const block = input && input.closest(".fuad-setup-field");
+    if (!address || !block) {
+        return;
+    }
+    let src = address;
+    try {
+        const url = new URL(address);
+        if (/(^|\.)myfantasyleague\.com$/i.test(url.hostname)) {
+            url.searchParams.set("fuad", String(Date.now()));
+            src = url.href;
+        }
+    } catch (error) {
+        // shown as given
+    }
+    const preview = make(doc, "div", "fuad-setup-field fuad-setup-icon");
+    preview.append(make(doc, "span", "fuad-setup-label", "Your icon"));
+    const pictures = make(doc, "div", "fuad-setup-icon-pics");
+    for (const size of ["small", "large"]) {
+        const spot = make(doc, "span", `fuad-setup-icon-pic fuad-setup-icon-${size}`);
+        const image = make(doc, "img");
+        image.setAttribute("src", src);
+        image.setAttribute("alt", "");
+        spot.append(image);
+        pictures.append(spot);
+    }
+    preview.append(pictures, make(doc, "p", "fuad-setup-hint", PREVIEW_NOTE));
+    block.before(preview);
+}
 
 // A field's cell moved under v2's label: MFL's own inputs, so what the form sends doesn't change. Each
 // box is in the form (in `parent`) before an input moves into it, so a throw midway loses none.
