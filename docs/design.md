@@ -343,8 +343,8 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   it owns (the commissioner's own pages need MFL's switch, which the check doesn't make). One MFL has
   changed, or no longer has (HTTP 404), fails the run, naming the page, or the item and field,
   usually before a member opens it. One MFL didn't give this time (a refusal, an error, its home
-  page) is a warning, as most clear by the next morning; missed by the last run too (its chore log
-  entry), it fails the run, as a lasting refusal (a feed answering 403) is a change v2 would meet. It only reads, and nothing of a page goes in the run's
+  page) is a warning, as most clear by the next morning; missed by the last real run too, it fails
+  the run, as a lasting refusal (a feed answering 403) is a change v2 would meet. It only reads, and nothing of a page goes in the run's
   log, which is public. Out of season it leaves out what's of a week (live scoring, projections, the
   stats feed); Lineup passes as v2 takes it, MFL's refusal included (the season over). Pages are
   parsed with jsdom, not a browser, and MFL's scripts aren't run: Add/Drop's fields are found by their
@@ -474,11 +474,19 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   - **For the commissioner** (`forCommissioner`): a rule a team is breaking (`rules`), the same
     rules League Alerts shows, or what the job leaves to the commissioner in MFL (`todo`). The run
     stays green, and the league repository's "Needs the commissioner" issue lists them
-    (`jobs/commissioner-issue.mjs`): opened, assigned to the repository's owner, when the first
-    appears; commented only when one is new, so one that stands all week emails once; edited
-    silently as they're settled; closed when none is left. A run that broke only adds to it, as a
-    chore that failed may have left out its own. The league's `daily.yml` grants `issues: write`.
+    (`jobs/commissioner-issue.mjs`), which the league's `daily.yml` grants `issues: write` for:
+    - it opens, assigned to the repository's owner, with the first item, and a run comments only
+      with one that's new, so GitHub emails then and not each morning an item stands. An item is
+      known by its key, not its words: a team over the cap or the roster limit is one item, whatever
+      its recent moves;
+    - a rule stands while runs raise it, and goes when a run that made its check in full doesn't. A
+      check that didn't finish (its chore failed, an export it needs skipped) leaves its items;
+    - a to-do is a box to tick, and stands until the commissioner ticks it, as many are raised once
+      (a week settled, a window closing); raised again after, it's new;
+    - edits to the list email nobody, and the issue closes when nothing is left.
   - **A warning** (`warning`): on the run's page, no email; today only an MFL page not given once.
+    The reads not given are kept in `league-data`'s `mfl-check-missed.json`, so the next real run
+    flags one missed again; a dry run neither reads nor writes it.
 - **Nothing is reversed automatically.** A team over the cap or 30 players has its drop penalties
   and contract years held, so the commissioner can reverse the move cleanly.
 - **Franchise salaries are snapshotted at the trade deadline,** because MFL reports today's salary

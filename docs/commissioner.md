@@ -129,15 +129,15 @@ gets it recorded twice.
   - **The "Needs the commissioner" issue** in fuad-league, assigned to you: rules a team is breaking
     (the cap, the roster limit, IR, anti-tanking, as League Alerts shows them) and what it left for
     you to do in MFL (contract years or lengths it couldn't settle, a penalty it can't price, payouts
-    it can't record, a backups request it couldn't follow). Each run keeps the list up to date:
-    GitHub emails you when it opens and when a run comments with something new, not each morning an
-    item stands. Fix what it lists in MFL by hand; the next run takes what's settled off the list,
-    and closes the issue when nothing is left. The run itself stays green.
+    it can't record, a backups request it couldn't follow). GitHub emails you when it opens and when
+    a run adds something new, not each morning an item stands. A rule goes on its own once a run
+    finds it settled; tick a to-do's box once you've done it in MFL. It closes when nothing is left
+    (docs/design.md: The daily job). The run itself stays green.
   - **A failed run** (GitHub emails you): something broke, such as a chore's error, a login MFL
     refused, MFL changing what v2 reads, or a setup mistake in the variables. It needs a fix, a code
     change, or only the next run (When something breaks).
   - **A warning** on the run's page, with no email: MFL didn't give a page this morning. A page it
-    misses on two runs in a row fails the run instead.
+    misses two runs running fails the run instead.
 
   The run's summary lists all of it. Its last line is how many requests the run sent MFL: a count
   that grows from one day to the next means a chore reads more than it did.

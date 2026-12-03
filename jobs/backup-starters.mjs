@@ -407,7 +407,8 @@ export async function run(ctx, {league, playerNames, built}) {
     const settledUntil = open > 1 ? Math.max(...await kickoffs(open - 1)) : -Infinity;
     const teamNames = new Map(asArray(league.franchises && league.franchises.franchise).map((team) => [team.id, String(team.name || team.id).trim()]));
     for (const post of posts.filter((each) => each.franchiseId && (!each.at || !each.postedAt))) {
-        forCommissioner(`Backup starters: the time of ${teamNames.get(post.franchiseId) || post.franchiseId}'s post of ${post.posted} couldn't be read, so it wasn't.`);
+        // MFL's board not read as expected: broken, not the team's
+        needsAttention(`Backup starters: the time of ${teamNames.get(post.franchiseId) || post.franchiseId}'s post of ${post.posted} couldn't be read, so it wasn't.`);
     }
     for (const post of posts.filter((each) => each.franchiseId && each.at && each.postedAt)) {
         const asks = postAsks(post);

@@ -1,9 +1,13 @@
-// The league's "Needs the commissioner" issue, kept to what the daily job's last run found for the
-// commissioner (jobs/run-log.mjs: forCommissioner): rules a team is breaking and what's to do in MFL
-// (docs/design.md: The daily job). Opened when the first item appears and assigned to the
-// repository's owner, so GitHub emails them; a comment only when an item is new, so one that stands
-// all week emails once; closed when the list is empty. Run after the chores by chores.yml, never for
-// a dry run.
+// The league's "Needs the commissioner" issue, kept to what the daily job's runs found for the
+// commissioner (jobs/run-log.mjs: forCommissioner), as docs/design.md (The daily job) says:
+// - a rule a team is breaking ("rules") stands while a run raises it, and goes when one that checked
+//   in full doesn't;
+// - something to do in MFL ("todo") is a box to tick, and stands until the commissioner ticks it, as
+//   many are raised only once (a week settled, a window closing);
+// - the issue opens, assigned to the repository's owner, with the first item, so GitHub emails them;
+//   a run comments only with an item that's new (by its key, not its words), so one that stands all
+//   week emails once; and the issue closes when nothing is left.
+// Run after the chores by chores.yml, never for a dry run.
 //
 // Environment:
 //   ITEMS_FILE          the run's items (daily.mjs: COMMISSIONER_ITEMS); missing: the run ended before
@@ -18,9 +22,8 @@ import {networkError} from "./network-error.mjs";
 
 export const TITLE = "Needs the commissioner";
 const MARK = "<!-- fuad:commissioner -->";
-const SECTIONS = [["rules", "League rules"], ["todo", "To do in MFL"]];
 
-// the items an issue's body lists, as it wrote them
+// the items an issue's body lists, as it wrote them: [{kind, key, text}]
 export function itemsOf(body) {
     const found = String(body || "").match(/<!-- items: (.*) -->/);
     try {
@@ -30,36 +33,54 @@ export function itemsOf(body) {
     }
 }
 
+// an item's line: one line, as a list item's text can't break
+const shown = (text) => text.replace(/\s*\n\s*/g, " ");
+
+// the to-dos the commissioner has ticked, by key
+export function tickedOf(body) {
+    const ticked = new Set([...String(body || "").matchAll(/^- \[[xX]\] (.*)$/gm)].map((line) => line[1].trim()));
+    return new Set(itemsOf(body).filter((item) => item.kind === "todo" && ticked.has(shown(item.text))).map((item) => item.key));
+}
+
 export function issueBody(items, now) {
-    const sections = SECTIONS.map(([kind, heading]) => [heading, items.filter((item) => item.kind === kind)])
-        .filter(([, listed]) => listed.length)
-        .map(([heading, listed]) => `**${heading}**\n${listed.map((item) => `- ${item.text}`).join("\n")}`);
+    const rules = items.filter((item) => item.kind === "rules").map((item) => `- ${shown(item.text)}`);
+    const todos = items.filter((item) => item.kind === "todo").map((item) => `- [ ] ${shown(item.text)}`);
+    const sections = [
+        rules.length ? `**League rules** (each goes once a run finds it settled)\n${rules.join("\n")}` : "",
+        todos.length ? `**To do in MFL** (tick each once it's done)\n${todos.join("\n")}` : ""
+    ].filter(Boolean);
     // a comment can't hold "-->", which would end it early
     const kept = JSON.stringify(items).replace(/-->/g, "--\\u003e");
     return `${MARK}\nWhat the daily job found for the commissioner, as of its run at ${now.toISOString().slice(0, 16).replace("T", " ")} UTC. `
-        + "Each run keeps this up to date, comments when something is new, and closes it when nothing is left.\n\n"
-        + `${sections.join("\n\n")}\n\n<!-- items: ${kept} -->\n`;
+        + "Each run keeps this up to date and comments when something is new; it closes when nothing is left.\n\n"
+        + `${sections.join("\n\n") || "Nothing left."}\n\n<!-- items: ${kept} -->\n`;
 }
 
+// the check a rule item comes from, as its text begins ("League rules", "Over the cap")
+const checkOf = (item) => item.key.split(":")[0];
+
 // What the run does to the issue: {action: "none" | "open" | "update" | "close", items, added}.
-// `complete`: nothing broke on the run, so an item it didn't raise is settled; on a run that broke,
-// items are only added, as a chore that failed may have left its own out.
-export function plan({open, items, complete}) {
+// `unchecked`: the rule checks that didn't run in full, whose items stand though not raised.
+export function plan({open, items, unchecked = []}) {
     const before = open ? itemsOf(open.body) : [];
-    const known = new Set(before.map((item) => item.text));
-    const added = items.filter((item) => !known.has(item.text));
-    const now = complete ? items : [...before, ...added];
+    const ticked = open ? tickedOf(open.body) : new Set();
+    const raised = new Set(items.map((item) => item.key));
+    const stands = (item) => !raised.has(item.key) && (item.kind === "todo" ? !ticked.has(item.key) : unchecked.includes(checkOf(item)));
+    const now = [...items, ...before.filter(stands)];
+    // new: not on the issue, or ticked as done and raised again
+    const known = new Set(before.filter((item) => !ticked.has(item.key)).map((item) => item.key));
+    const added = items.filter((item) => !known.has(item.key));
     if (!now.length) {
         return {action: open ? "close" : "none", items: now, added};
     }
     if (!open) {
         return {action: "open", items: now, added};
     }
-    const same = now.length === before.length && now.every((item, i) => item.text === before[i].text);
+    const same = !ticked.size && now.length === before.length && now.every((item, i) => item.key === before[i].key && item.text === before[i].text);
     return {action: same ? "none" : "update", items: now, added};
 }
 
-export async function syncIssue({repo, token, assignee, complete, items, now = new Date(), fetchImpl = fetch, log = console.log}) {
+export async function syncIssue({repo, token, assignee, items, unchecked = [], now = new Date(), fetchImpl = fetch, log = console.log}) {
     const api = async (method, path, body) => {
         const response = await fetchImpl(`https://api.github.com/repos/${repo}${path}`, {
             method,
@@ -77,9 +98,16 @@ export async function syncIssue({repo, token, assignee, complete, items, now = n
         }
         return response.status === 204 ? null : response.json();
     };
-    const listed = await api("GET", "/issues?state=open&per_page=100");
-    const open = listed.find((issue) => !issue.pull_request && issue.title === TITLE && String(issue.body || "").startsWith(MARK)) || null;
-    const step = plan({open, items, complete});
+    const ours = (issue) => !issue.pull_request && issue.title === TITLE && String(issue.body || "").startsWith(MARK);
+    let open = null;
+    for (let page = 1; !open && page <= 10; page++) {
+        const listed = await api("GET", `/issues?state=open&per_page=100&page=${page}`);
+        open = listed.find(ours) || null;
+        if (listed.length < 100) {
+            break;
+        }
+    }
+    const step = plan({open, items, unchecked});
     if (step.action === "open") {
         const body = {title: TITLE, body: issueBody(step.items, now)};
         const made = await api("POST", "/issues", assignee ? {...body, assignees: [assignee]} : body).catch((error) => {
@@ -93,7 +121,7 @@ export async function syncIssue({repo, token, assignee, complete, items, now = n
     } else if (step.action === "update") {
         await api("PATCH", `/issues/${open.number}`, {body: issueBody(step.items, now)});
         if (step.added.length) {
-            await api("POST", `/issues/${open.number}/comments`, {body: `New since the last run:\n\n${step.added.map((item) => `- ${item.text}`).join("\n")}`});
+            await api("POST", `/issues/${open.number}/comments`, {body: `New since the last run:\n\n${step.added.map((item) => `- ${shown(item.text)}`).join("\n")}`});
         }
         log(`Updated the commissioner's issue #${open.number}: ${step.items.length} item(s), ${step.added.length} new.`);
     } else if (step.action === "close") {
@@ -110,9 +138,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     if (!file || !existsSync(file)) {
         console.log("The run wrote no items, so the commissioner's issue is left as it is.");
     } else {
-        const {complete, items} = JSON.parse(readFileSync(file, "utf8"));
+        const {items, unchecked} = JSON.parse(readFileSync(file, "utf8"));
         try {
-            await syncIssue({repo: process.env.GITHUB_REPOSITORY, token: process.env.GH_TOKEN, assignee: process.env.ASSIGNEE, complete, items});
+            await syncIssue({repo: process.env.GITHUB_REPOSITORY, token: process.env.GH_TOKEN, assignee: process.env.ASSIGNEE, items, unchecked});
         } catch (error) {
             console.error(`::error title=Commissioner's issue::${error.message}`);
             process.exitCode = 1;

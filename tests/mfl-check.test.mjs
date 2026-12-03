@@ -126,8 +126,11 @@ test("a missing field or a page gone is a change; a refusal, an error or MFL's h
     const {changed, unchecked} = await run(CONTEXT, {exportRead, pageRead});
     assert.deepEqual(changed, ["Couldn't load rules: HTTP 404", "Couldn't load futureDraftPicks: MFL's export has changed: franchise 1 has no id",
         "Power Rankings (/2026/options?L=50965&O=101): MFL answered HTTP 404"]);
-    assert.deepEqual(unchecked, ["Couldn't load schedule: HTTP 429", "Couldn't load League Rules: MFL sent its own home page instead",
+    assert.deepEqual(unchecked.map((item) => item.text), ["Couldn't load schedule: HTTP 429", "Couldn't load League Rules: MFL sent its own home page instead",
         "Couldn't load League Champions: HTTP 500", "Couldn't load Career Records: MFL turned it away with its home page 3 times"]);
+    // each named by what it read, apart from why, so two reads of one export are told apart
+    assert.deepEqual(unchecked.map((item) => item.read.split(" ")[0]), ["export", "page", "page", "page"]);
+    assert.equal(new Set(unchecked.map((item) => item.read)).size, 4);
 });
 
 test("Lineup's refusal in place of the form is as v2 takes it, not a change", async () => {

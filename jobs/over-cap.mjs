@@ -1,6 +1,7 @@
 // The over-cap and league rules checks. Flags only: reversing a move is left to the commissioner.
 
 import {dropDate} from "./drop-penalties.mjs";
+import {OVER_CAP, RULES} from "./run-log.mjs";
 
 export const RECENT_MOVE_DAYS = 7;
 
@@ -135,7 +136,8 @@ export function leagueRules(ctx, {players, built, cutDown, penalties, transactio
             const held = penalties.filter((penalty) => penalty.franchiseId === violation.franchiseId).map((penalty) => penalty.explanation);
             text = overRosterMessage({text, max: ROSTER_MAX, graceHours: OVER_AFTER_TRADE_HOURS, moves, held, trade: tradeOverRoster(transactions, violation.franchiseId, since, transactionSides), timeZone: TIME_ZONE});
         }
-        forCommissioner(`League rules: ${text}`, "rules");
+        // a team's place over or under the roster limit is one item, whatever its recent moves
+        forCommissioner(`${RULES}: ${text}`, "rules", violation.kind.startsWith("roster") ? `${RULES}: ${violation.kind} ${violation.franchiseId}` : undefined);
     }
     if (!violations.length) {
         log("No roster, injured reserve or anti-tanking violations.");
@@ -165,13 +167,13 @@ export function overCap(ctx, {players, built, penalties, transactions}) {
             continue;
         }
         over.add(franchiseId);
-        forCommissioner(`Over the cap: ${overCapMessage({
+        forCommissioner(`${OVER_CAP}: ${overCapMessage({
             teamName: built.franchises.get(franchiseId).teamName,
             total,
             cap: SALARY_CAP,
             moves: recentMoves(transactions, franchiseId, {players, franchises: built.franchises, since, timeZone: TIME_ZONE, sidesOf: transactionSides}),
             held: penalties.filter((penalty) => penalty.franchiseId === franchiseId).map((penalty) => penalty.explanation)
-        })}`, "rules");
+        })}`, "rules", `${OVER_CAP}: ${franchiseId}`);
     }
     if (!over.size && !excused) {
         log("No team is over the cap.");

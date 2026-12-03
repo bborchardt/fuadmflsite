@@ -4,18 +4,26 @@
 //   run, so GitHub emails the commissioner, and a red run always means a fix.
 // - `forCommissioner`: league business, a rule a team is breaking ("rules") or something to do in
 //   MFL ("todo"). The run stays green; the league's "Needs the commissioner" issue lists them
-//   (jobs/commissioner-issue.mjs).
+//   (jobs/commissioner-issue.mjs), each under a `key` that stays the same while its text changes (a
+//   team over the cap, whatever its recent moves), so only a new one is news.
 // - `warning`: worth seeing in the run, nothing to do yet (an MFL page not given this once).
 
 import {appendFileSync, existsSync, readFileSync, writeFileSync} from "node:fs";
 import {join} from "node:path";
 
 // `onAttention` runs at each flag: the job fails the run there. `print` is the run's output.
+// the rule checks, as their items' text begins
+export const RULES = "League rules";
+export const OVER_CAP = "Over the cap";
+
 export function runLog({onAttention = () => {}, print = (line) => console.log(line)} = {}) {
     const entries = [];
     const attention = [];
-    // [{kind: "rules" | "todo", text}]
+    // [{kind: "rules" | "todo", key, text}]
     const commissioner = [];
+    // the rule checks that didn't run in full ("League rules", "Over the cap"): their items from
+    // earlier runs stand, as not being raised this time doesn't mean they're settled
+    const unchecked = new Set();
     const warnings = [];
     // at the top of a dry run's summary
     const dryRunNotes = [];
@@ -33,9 +41,13 @@ export function runLog({onAttention = () => {}, print = (line) => console.log(li
         onAttention();
     }
 
-    function forCommissioner(message, kind = "todo") {
+    function forCommissioner(message, kind = "todo", key = message) {
         choreLog(message);
-        commissioner.push({kind, text: message});
+        commissioner.push({kind, key, text: message});
+    }
+
+    function notChecked(...checks) {
+        checks.forEach((check) => unchecked.add(check));
     }
 
     function warning(message) {
@@ -44,7 +56,10 @@ export function runLog({onAttention = () => {}, print = (line) => console.log(li
     }
 
     // a check skipped for want of an export: flagged when MFL's export has changed, as that won't pass
-    const skipped = (error, message) => (error.changed ? needsAttention : log)(message);
+    const skipped = (error, message) => {
+        notChecked(RULES);
+        (error.changed ? needsAttention : log)(message);
+    };
 
     // the run fails on purpose so GitHub emails the commissioner; the annotation says why. What's for
     // the commissioner and the warnings are annotated too, without failing it.
@@ -102,23 +117,11 @@ export function runLog({onAttention = () => {}, print = (line) => console.log(li
         return true;
     }
 
-    // what the league's issue is synced to: `complete` only when nothing broke, as a chore that failed
-    // may have left out what it would have raised, which mustn't read as settled
+    // what the league's issue is synced to: the items, and the rule checks that didn't run in full
     function commissionerItems() {
-        return {complete: attention.length === 0, items: commissioner};
+        return {items: commissioner, unchecked: [...unchecked]};
     }
 
-    return {log, choreLog, needsAttention, forCommissioner, warning, skipped, entries, attention, commissioner, warnings, dryRunNotes,
+    return {log, choreLog, needsAttention, forCommissioner, notChecked, warning, skipped, entries, attention, commissioner, warnings, dryRunNotes,
         explainFailure, writeSummary, updateChoreLog, commissionerItems};
-}
-
-// the chore log's entries of the last run that wrote one: what it said, without its time
-export function lastRunEntries(dataDir) {
-    const file = join(dataDir, "chore-log.md");
-    if (!existsSync(file)) {
-        return [];
-    }
-    const lines = [...readFileSync(file, "utf8").matchAll(/^- (\d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC): (.*)$/gm)];
-    const last = lines.length ? lines[lines.length - 1][1] : null;
-    return lines.filter((line) => line[1] === last).map((line) => line[2]);
 }

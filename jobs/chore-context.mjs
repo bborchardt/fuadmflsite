@@ -90,7 +90,7 @@ export function choreContext({lib, session, run, config}) {
 
     return {
         ...config, lib, session,
-        log: run.log, choreLog: run.choreLog, needsAttention: run.needsAttention, forCommissioner: run.forCommissioner, warning: run.warning,
+        log: run.log, choreLog: run.choreLog, needsAttention: run.needsAttention, forCommissioner: run.forCommissioner, notChecked: run.notChecked, warning: run.warning,
         skipped: run.skipped,
         wouldPrefix, exportsRead, exportOptions, fetchFrom, mflImport, contractsXml, threadPosts, lastSeasonRosters, weekResults
     };

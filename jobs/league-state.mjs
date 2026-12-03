@@ -1,9 +1,10 @@
 // What the league chores read first and share: the league's exports, built by the version's lib.
 
 import {pendingPenalties} from "./drop-penalties.mjs";
+import {RULES} from "./run-log.mjs";
 
 export async function leagueState(ctx) {
-    const {lib, loggedIn, now, season, host, leagueId, needsAttention, skipped, fetchFrom, exportOptions} = ctx;
+    const {lib, loggedIn, now, season, host, leagueId, needsAttention, notChecked, skipped, fetchFrom, exportOptions} = ctx;
     const {API_BASE, asArray} = lib.mfl;
     const {buildLeague, draftedIds, playersFromExport} = lib.league;
     const {ROSTER_MAX, SALARY_CAP} = lib.rules;
@@ -69,6 +70,7 @@ export async function leagueState(ctx) {
         }
         Object.assign(built, await seasonPhase(season, now, exportOptions, built.weeks));
     } catch (error) {
+        notChecked(RULES);
         needsAttention(`Couldn't tell where the ${season} season is (${error.message}); the League Alerts checks were skipped, and teams over ${ROSTER_MAX} are held.`);
         built.seasonOver = null;
     }

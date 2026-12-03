@@ -231,8 +231,9 @@ test("a team over the cap only by its unsigned rookies (4.6) isn't flagged or he
 test("a team over the cap is for the commissioner, not a failed run, and holds its penalty; the other team's is charged", () => {
     const result = run({scenario: {exports: league({alphaSalary: 290})}, env: {...LOGIN, DROP_PENALTIES: "apply"}});
     assert.equal(result.status, 0, result.stdout);
-    assert.equal(result.commissioner.complete, true);
-    assert.deepEqual(result.commissioner.items.map((item) => item.kind), ["rules"]);
+    assert.ok(!result.commissioner.unchecked.includes("Over the cap"), result.commissioner.unchecked.join());
+    // one item a team, whatever its moves
+    assert.deepEqual(result.commissioner.items.map((item) => [item.kind, item.key]), [["rules", "Over the cap: 0001"]]);
     assert.match(result.commissioner.items[0].text, /^Over the cap: Alpha/);
     assert.match(result.entries[0], /^Over the cap: Alpha/);
     assert.match(result.entries[0], /Joe Mixon/);
@@ -1438,11 +1439,21 @@ test("the check of what v2 reads: a page MFL no longer has, or didn't give, fail
         assert.ok(result.stdout.includes(`::warning title=Daily chores::${notGiven(item)}`), result.stdout);
         assert.ok(!result.stdout.includes(`- ${notGiven(item)}`), "not in the run's failure annotation");
     }
+    // the misses are kept in league-data for the next run, and committed with it
+    const misses = JSON.parse(readFileSync(join(result.dataDir, "mfl-check-missed.json"), "utf8"));
+    assert.equal(misses.length, result.stdout.split("::warning title=Daily chores::MFL check: ").length - 1);
+    assert.ok(misses.includes(`page ${careerRecords}`), misses.join("\n"));
+    assert.equal(result.output.changed, "true");
     // the same read missed on the last run too: flagged, whatever this run's reason
-    const again = run({scenario: {myFranchise: "0001", turnedAway: {[careerRecords]: 3}, networkErrors: ["/2026/options?L=48571&O=194"], pages: {[careerRecords]: "<p>Career records</p>"}},
-        env: {...LOGIN, MFL_CHECK: "on"}, files: {"data/franchise-2025.json": SNAPSHOT_2025, "chore-log.md": `# Chore log\n\n- 2026-10-20 07:37 UTC: ${notGiven("Couldn't load Career Records: HTTP 503")}\n`}});
+    const again = run({scenario: {myFranchise: "0001", turnedAway: {[careerRecords]: 3}, pages: {[careerRecords]: "<p>Career records</p>"}},
+        env: {...LOGIN, MFL_CHECK: "on"}, files: {"data/franchise-2025.json": SNAPSHOT_2025, "mfl-check-missed.json": JSON.stringify([`page ${careerRecords}`])}});
     assert.ok(again.entries.includes("MFL check: Couldn't load Career Records: MFL turned it away with its home page 3 times, as on the last run, so MFL may have changed it."), again.entries.join("\n"));
-    assert.ok(again.entries.includes(notGiven(missed[2])), again.entries.join("\n"));
+    // read this time: no longer kept
+    assert.ok(!readFileSync(join(again.dataDir, "mfl-check-missed.json"), "utf8").includes("O=194"));
+    // a dry run of another league neither reads nor writes the real league's misses
+    const other = run({scenario: {myFranchise: "0001", turnedAway: {[careerRecords]: 3}, pages: {[careerRecords]: "<p>Career records</p>"}},
+        env: {...LOGIN, MFL_CHECK: "on", DRY_RUN: "true", MFL_LEAGUE_ID: "99999", DATA_LEAGUE_ID: "48571"}, files: {"data/franchise-2025.json": SNAPSHOT_2025, "mfl-check-missed.json": JSON.stringify([`page ${careerRecords}`])}});
+    assert.ok(!other.entries.some((entry) => entry.includes("as on the last run")), other.entries.join("\n"));
     // only read, as a member: the login's own cookie, never the commissioner's
     const checked = result.requests.filter((request) => /\/2026\/(add_drop|csetup|player)\b|O=(257|18|05|171)\b|fflnetdynamic/.test(request.url));
     assert.ok(checked.length >= 8, checked.map((request) => request.url).join("\n"));

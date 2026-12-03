@@ -5,11 +5,10 @@
 
 import {pathToFileURL} from "node:url";
 import {join} from "node:path";
-import {readFileSync} from "node:fs";
+import {existsSync, readFileSync, writeFileSync} from "node:fs";
 import {mflHomePage} from "./mfl-form.mjs";
 import {pageSaver} from "./saved-pages.mjs";
 import {networkError} from "./network-error.mjs";
-import {lastRunEntries} from "./run-log.mjs";
 
 // MFL's page as a browser's parser builds it; MFL's scripts aren't run. jsdom is loaded only by a run
 // that checks pages, as it is most of the job's start-up.
@@ -134,23 +133,23 @@ export async function pageChecks({season, leagueId, franchise, partner, playerId
 // kept a copy, which a change's flag then says.
 // Resolves to {changed, unchecked, count}: what v2 can't read, and what MFL didn't give this time (a
 // refusal, an error, its home page), each flagged by the job. Without a franchise, only the exports.
-const MISSED = "MFL check: ";
-// which read an unchecked item is about, apart from why it failed ("Couldn't load schedule: HTTP 429")
-const readOf = (item) => item.split(": ")[0];
+// the reads MFL didn't give the last real run, in league-data, so a second miss in a row is flagged
+export const MISSED_FILE = "mfl-check-missed.json";
 
 export async function checkMfl(context, {exportRead, pageRead, version, keep = () => false}) {
     const changed = [];
+    // [{read, text}]: `read` which one, apart from why it failed
     const unchecked = [];
     let count = 0;
     // a missing field, or an export MFL no longer has
-    const failed = (error) => (error.changed || error.status === 404 ? changed : unchecked).push(error.message);
+    const failed = (error, read) => (error.changed || error.status === 404 ? changed.push(error.message) : unchecked.push({read, text: error.message}));
     let week = NaN;
     if (context.inSeason) {
         count++;
         try {
             week = Number((await exportRead({type: "liveScoring", params: {DETAILS: 1}})).week);
         } catch (error) {
-            failed(error);
+            failed(error, "export liveScoring {\"DETAILS\":1}");
         }
     }
     const weekly = {...context, week};
@@ -159,7 +158,7 @@ export async function checkMfl(context, {exportRead, pageRead, version, keep = (
         try {
             await exportRead(each);
         } catch (error) {
-            failed(error);
+            failed(error, `export ${each.type} ${JSON.stringify(each.params || {})}${each.base ? ` ${each.base}` : ""}`);
         }
     }
     const found = {};
@@ -173,15 +172,15 @@ export async function checkMfl(context, {exportRead, pageRead, version, keep = (
         try {
             answer = await pageRead(path, each.feed ? {referer: `/${context.season}/home/${encodeURIComponent(context.leagueId)}`} : {});
         } catch (error) {
-            unchecked.push(`Couldn't load ${each.what}: ${error.message}`);
+            unchecked.push({read: `page ${path}`, text: `Couldn't load ${each.what}: ${error.message}`});
             continue;
         }
         if (answer.status === 404) {
             changed.push(`${each.what} (${path}): MFL answered HTTP 404`);
         } else if (answer.status !== 200) {
-            unchecked.push(`Couldn't load ${each.what}: HTTP ${answer.status}`);
+            unchecked.push({read: `page ${path}`, text: `Couldn't load ${each.what}: HTTP ${answer.status}`});
         } else if (mflHomePage(answer.body)) {
-            unchecked.push(`Couldn't load ${each.what}: ${mflHomePage(answer.body)}`);
+            unchecked.push({read: `page ${path}`, text: `Couldn't load ${each.what}: ${mflHomePage(answer.body)}`});
         } else {
             const read = Boolean(each.read(answer.body, found));
             const kept = keep({...each, path}, answer, !read);
@@ -196,14 +195,16 @@ export async function checkMfl(context, {exportRead, pageRead, version, keep = (
 // What v2 reads from MFL that the chores don't, as the commissioner's own team sees it: a change MFL
 // made fails the run before a member meets it. Only the exports without a team of the login's.
 export async function run(ctx, {built, rosters, league}) {
-    const {lib, session, loggedIn, checkOff, version, season, host, leagueId, dataDir, log, needsAttention, warning, fetchFrom} = ctx;
+    const {lib, session, loggedIn, checkOff, dryRun, version, season, host, leagueId, dataDir, dataIsThisLeagues, log, needsAttention, warning, fetchFrom} = ctx;
     const {API_BASE, asArray} = lib.mfl;
+    // whether league-data's file of misses changed, for the run to commit
+    let changedFiles = false;
     if (checkOff) {
-        return;
+        return {changed: false};
     }
     if (!loggedIn) {
         log("The check of what v2 reads from MFL needs the commissioner login; skipped.");
-        return;
+        return {changed: false};
     }
     const entry = session.leagueEntry() || {};
     const franchise = /^\d{4}$/.test(entry.franchise_id || "") && entry.franchise_id !== "0000" ? entry.franchise_id : null;
@@ -233,17 +234,26 @@ export async function run(ctx, {built, rosters, league}) {
     for (const item of changed) {
         needsAttention(`MFL check: ${item}`);
     }
-    // a read MFL didn't give is a warning; the same read missed by the last run too is flagged, as a
-    // lasting refusal (a feed answering 403) is a change
-    const missedBefore = new Set(lastRunEntries(dataDir).filter((entry) => entry.startsWith(MISSED)).map((entry) => readOf(entry.slice(MISSED.length))));
+    // a read MFL didn't give is a warning; the same read missed by the last real run too is flagged,
+    // as a lasting refusal (a feed answering 403) is a change. Only the league's own runs keep the
+    // misses: league-data is another league's in a dry run of one.
+    const file = join(dataDir, MISSED_FILE);
+    const own = dataIsThisLeagues && !dryRun;
+    const missedBefore = new Set(own && existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : []);
     for (const item of unchecked) {
         // MFL's own text may end in a full stop already
-        const text = item.replace(/[.\s]+$/, "");
-        if (missedBefore.has(readOf(text))) {
+        const text = item.text.replace(/[.\s]+$/, "");
+        if (missedBefore.has(item.read)) {
             needsAttention(`MFL check: ${text}, as on the last run, so MFL may have changed it.`);
         } else {
-            warning(`${MISSED}${text}. Nothing to do if the next run reads it.`);
+            warning(`MFL check: ${text}. Nothing to do if the next run reads it.`);
         }
     }
+    const missed = `${JSON.stringify([...new Set(unchecked.map((item) => item.read))].sort())}\n`;
+    if (own && missed !== (existsSync(file) ? readFileSync(file, "utf8") : "[]\n")) {
+        writeFileSync(file, missed);
+        changedFiles = true;
+    }
     log(`MFL check: ${count - changed.length - unchecked.length} of ${count} reads as v2 expects.`);
+    return {changed: changedFiles};
 }
