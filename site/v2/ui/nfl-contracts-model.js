@@ -1,17 +1,12 @@
-// The NFL contracts file this repository's NFL data workflow keeps on its nfl-data branch
-// (jobs/nfl-contracts.mjs): where it is and how it reads. No DOM or fetching.
+// The NFL contracts file the NFL data hub publishes (jobs/nfl-contracts.mjs): where it is and how it
+// reads. No DOM or fetching.
 
-import {repoOf} from "./data-repo.js";
-
-export const CONTRACTS_FILE = "nfl-contracts.json";
-
-// the file's address in the repository the site is served from (its Pages address, `siteBase`), so a
-// fork reads its own; null for a site served from anywhere else, as a local preview is
-export function contractsUrl(siteBase) {
-    const repo = siteBase ? repoOf(siteBase) : null;
-    // an account's own Pages site has no repository in its address: its first folder is a version's
-    return repo && !/^v\d+$/.test(repo.repo) ? `https://raw.githubusercontent.com/${repo.owner}/${repo.repo}/nfl-data/${CONTRACTS_FILE}` : null;
-}
+// the hub every league's site reads NFL data from (docs/design.md: NFL data): its own GitHub Pages,
+// so publishing data never redeploys this site; a fork reads it too
+export const NFL_DATA = "https://bborchardt.github.io/fuad-nfl-data/";
+// versioned: a change readers of this one can't take publishes contracts/v2.json beside it
+export const CONTRACTS_FILE = "contracts/v1.json";
+export const CONTRACTS_URL = `${NFL_DATA}${CONTRACTS_FILE}`;
 
 const isMoney = (value) => typeof value === "number" && Number.isFinite(value) && value >= 0;
 

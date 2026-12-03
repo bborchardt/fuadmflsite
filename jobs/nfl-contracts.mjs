@@ -1,16 +1,18 @@
-// NFL contracts for v2's player popup (docs/design.md: NFL data): OverTheCap's, as nflverse publishes
-// them each day, each matched to MFL's player id by DynastyProcess's ids, kept in this repository's
-// nfl-data branch (jobs/nfl-data.mjs), for every league. v2 reads it from the branch, not from
-// Pages, where a file that changes most days would have every member download v2 again.
+// NFL contracts for v2's player popup, one of the NFL data hub's sources (jobs/nfl-data.mjs,
+// docs/design.md: NFL data): OverTheCap's, as nflverse publishes them each day, each matched to MFL's
+// player id by DynastyProcess's ids.
 
-import {existsSync, readFileSync, writeFileSync} from "node:fs";
-import {join} from "node:path";
 import {parquetReadObjects} from "hyparquet";
 import {PLAYER_IDS, readCsv} from "./backup-starters.mjs";
 import {networkError} from "./network-error.mjs";
 
+export const NAME = "NFL contracts";
 export const NFLVERSE_CONTRACTS = "https://github.com/nflverse/nflverse-data/releases/download/contracts/historical_contracts.parquet";
-export const CONTRACTS_FILE = "nfl-contracts.json";
+// the hub's file, versioned as v2 reads it (ui/nfl-contracts-model.js): a change v2's reader can't
+// take is written as v2.json beside it
+export const CONTRACTS_FILE = "contracts/v1.json";
+// every file this source writes, so the hub can tell one it no longer writes from one it couldn't
+export const FILES = [CONTRACTS_FILE];
 // the positions a fantasy roster holds, as OverTheCap names them
 const POSITIONS = new Set(["QB", "RB", "WR", "TE", "K"]);
 const COLUMNS = ["position", "team", "is_active", "year_signed", "years", "value", "apy", "guaranteed", "player_page", "gsis_id", "season_history"];
@@ -92,10 +94,9 @@ const body = (url, response, read) => read(response).catch((error) => {
     throw new Error(`Couldn't load ${url}: ${networkError(error)}`);
 });
 
-// Writes the nfl-data branch's file when the contracts differ from it; resolves to {changed}. Cap
-// hits from last year on, as a league's season may still be last year's (until its renewal), and
-// the popup shows its season's on.
-export async function run({dryRun, dataDir, now = new Date(), log = console.log, fetchImpl = fetch}) {
+// The hub's source: {files: {path: text}, summary}. Cap hits from last year on, as a league's
+// season may still be last year's (until its renewal), and the popup shows its season's on.
+export async function make({now = new Date(), fetchImpl = fetch} = {}) {
     const from = now.getUTCFullYear() - 1;
     const [rows, ids] = await Promise.all([
         download(NFLVERSE_CONTRACTS, fetchImpl).then((response) => body(NFLVERSE_CONTRACTS, response, (each) => each.arrayBuffer()))
@@ -103,20 +104,5 @@ export async function run({dryRun, dataDir, now = new Date(), log = console.log,
         download(PLAYER_IDS, fetchImpl).then((response) => body(PLAYER_IDS, response, (each) => each.text())).then(readCsv)
     ]);
     const players = nflContracts(rows, ids, from);
-    const text = contractsText(from, players);
-    const file = join(dataDir, CONTRACTS_FILE);
-    const before = existsSync(file) ? readFileSync(file, "utf8") : "";
-    if (before === text) {
-        log(`NFL contracts: ${players.size} players, unchanged.`);
-        return {changed: false};
-    }
-    const old = new Set(before.split("\n"));
-    const differ = text.split("\n").filter((line) => line.startsWith("\"") && !old.has(line.replace(/,$/, "")) && !old.has(`${line.replace(/,$/, "")},`)).length;
-    if (dryRun) {
-        log(`Dry run: would write NFL contracts for ${players.size} players (${differ} new or changed).`);
-        return {changed: false};
-    }
-    writeFileSync(file, text);
-    log(`NFL contracts: ${players.size} players, ${differ} new or changed.`);
-    return {changed: true};
+    return {files: {[CONTRACTS_FILE]: contractsText(from, players)}, summary: `${players.size} players`};
 }

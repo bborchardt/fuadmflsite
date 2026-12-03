@@ -1,45 +1,36 @@
-# NFL data every league's site reads (docs/design.md: NFL data), kept on this repository's nfl-data
-# branch: today the player popup's NFL contracts. Nothing in it is any league's, so it runs here once
-# for all of them, apart from the leagues' own daily chores. Each morning after nflverse's own update;
-# a failed run emails the repository's owner and leaves the branch as it was. Started by hand with
-# Dry run ticked, from any branch, it writes nothing.
+# The NFL data hub (docs/design.md: NFL data), called by the hub repository's own workflow
+# (bborchardt/fuad-nfl-data), which holds only its schedule: this runs this repository's code and
+# publishes to the caller's GitHub Pages, with the caller's permissions, so no secret is needed. A
+# source that fails keeps its files as they were, the rest still publish, and the run fails, emailing
+# the hub's owner. A dry run reads and checks everything and publishes nothing.
 
 name: NFL data
 
 on:
-  schedule:
-    - cron: "10 8 * * *"
-  workflow_dispatch:
+  workflow_call:
     inputs:
       dry_run:
-        description: "Dry run: read and check everything, write nothing"
         type: boolean
         default: false
-
-permissions:
-  contents: write
-  actions: write
-
-concurrency:
-  group: nfl-data
-  cancel-in-progress: false
+      # the code that runs: the caller names the same branch it calls this workflow from
+      code_ref:
+        type: string
+        default: master
 
 jobs:
-  nfl-data:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.run.outputs.changed }}
+      failed: ${{ steps.run.outputs.failed }}
     steps:
-      # a run that writes goes by reviewed code: the default branch's
-      - name: Refuse a real run from another branch
-        if: github.event_name == 'workflow_dispatch' && inputs.dry_run != true && github.ref != format('refs/heads/{0}', github.event.repository.default_branch)
-        env:
-          DEFAULT: ${{ github.event.repository.default_branch }}
-          REF: ${{ github.ref }}
-        run: |
-          echo "::error title=Not the default branch::A run that writes starts from ${DEFAULT}; this one is from ${REF}. Tick Dry run to try a branch's code."
-          exit 1
-
       - uses: actions/checkout@v7
+        with:
+          repository: bborchardt/fuadmflsite
+          ref: ${{ inputs.code_ref }}
 
       - uses: actions/setup-node@v7
         with:
@@ -48,41 +39,52 @@ jobs:
       # nflverse's contracts are read with hyparquet
       - run: npm ci --omit=dev
 
-      - name: Check out nfl-data
-        run: |
-          git config --global user.name "github-actions[bot]"
-          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # exit code 2 means the branch doesn't exist; anything else nonzero is a real problem
-          status=0; git ls-remote --exit-code --heads origin nfl-data > /dev/null || status=$?
-          if [ "$status" -eq 0 ]; then
-            git fetch --depth=1 origin nfl-data
-            git worktree add -B nfl-data nfl-data FETCH_HEAD
-          elif [ "$status" -eq 2 ]; then
-            echo "No nfl-data branch yet; starting one"
-            git worktree add --orphan -b nfl-data nfl-data
-          else
-            echo "::error::Couldn't reach the repository to check for nfl-data (git exit $status)"
-            exit 1
-          fi
-
       - name: Read NFL data
         id: run
         env:
-          DATA_DIR: nfl-data
-          DRY_RUN: ${{ inputs.dry_run == true && 'true' || 'false' }}
-        run: node jobs/nfl-data.mjs
-
-      - name: Commit to nfl-data
-        if: steps.run.outputs.changed == 'true'
-        working-directory: nfl-data
+          OWNER: ${{ github.repository_owner }}
+          REPO: ${{ github.event.repository.name }}
+          OUT_DIR: ${{ runner.temp }}/hub
         run: |
-          git add -A
-          git commit -m "NFL data: $(date -u +%Y-%m-%d)"
-          git push origin nfl-data
+          export NFL_DATA_HUB="https://${OWNER,,}.github.io/${REPO}/"
+          node jobs/nfl-data.mjs
 
-      # GitHub turns a schedule off after 60 days without activity in the repository
-      - name: Keep this schedule alive
-        if: always() && github.event_name == 'schedule'
+      - if: steps.run.outputs.changed == 'true' && !inputs.dry_run
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: ${{ runner.temp }}/hub
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.changed == 'true' && !inputs.dry_run
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
+
+  # after the deploy, so a source's failure doesn't hold back the others' files
+  report:
+    needs: [build, deploy]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      # GitHub turns a schedule off after 60 days without activity in its repository
+      - name: Keep the hub's schedule alive
+        if: github.event_name == 'schedule'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api --method PUT "repos/${{ github.repository }}/actions/workflows/nfl-data.yml/enable"
+
+      - name: Fail on a failed source or step
+        if: needs.build.result != 'success' || (needs.deploy.result != 'success' && needs.deploy.result != 'skipped') || needs.build.outputs.failed == 'true'
+        run: |
+          echo "::error title=NFL data::A source or step failed; its files stay as they were. See the build job's errors."
+          exit 1

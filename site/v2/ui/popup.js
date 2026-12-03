@@ -142,7 +142,7 @@ function actionButtons(player, {mine, ownerId, actions, franchiseId}) {
     return shown.length ? `<div class="fuad-popup-actions">${shown.map(([label, href]) => `<a class="fuad-button fuad-button-outline" href="${esc(href)}">${esc(label)}</a>`).join("")}</div>` : "";
 }
 
-function drawPlayer(body, player, {context, franchiseId, teamNames, teamHref, currentWeek, siteBase = null, actions = null}) {
+function drawPlayer(body, player, {context, franchiseId, teamNames, teamHref, currentWeek, actions = null}) {
     const ownerId = holderOf(player, player.holders, teamNames);
     const ownerName = ownerId ? teamNames.get(ownerId) || "" : "";
     const mine = Boolean(franchiseId && ownerId === franchiseId);
@@ -164,8 +164,8 @@ function drawPlayer(body, player, {context, franchiseId, teamNames, teamHref, cu
         <div class="fuad-popup-col"><div data-nfl hidden></div>${weeksSection(player, context.season, currentWeek)}</div>
     </div>`;
 
-    // the NFL contract once the NFL data file is in; without it, nothing
-    loadContracts(siteBase).then((contracts) => {
+    // the NFL contract once the hub's file is in, at once when it came with MFL's page; without it, nothing
+    loadContracts().then((contracts) => {
         const spot = body.querySelector("[data-nfl]");
         const contract = contracts && contracts.get(player.id);
         if (spot && contract) {
@@ -223,8 +223,7 @@ function drawPlayer(body, player, {context, franchiseId, teamNames, teamHref, cu
     });
 }
 
-// `siteBase`: where this version is served from, whose repository the NFL contracts come from (ui/nfl-contracts.js)
-export function installPopup({context, franchiseId, teamHref, siteBase = null}) {
+export function installPopup({context, franchiseId, teamHref}) {
     const member = Boolean(franchiseId && franchiseId !== "0000");
     const mflModal = window.launch_player_modal;
     const teamNames = new Map(Object.values(window.franchiseDatabase || {}).map((team) => [team.id, team.name]));
@@ -297,6 +296,8 @@ export function installPopup({context, franchiseId, teamHref, siteBase = null}) 
             rows: 6,
             load: async () => {
                 const held = holders(context);
+                // asked beside MFL's page rather than after it, so it's usually in when the player draws
+                loadContracts();
                 if (!players.has(playerId)) {
                     const player = readPlayerPage(await page(`${window.location.origin}/${context.season}/player?L=${context.leagueId}&P=${encodeURIComponent(playerId)}`));
                     if (!player) {
@@ -318,7 +319,7 @@ export function installPopup({context, franchiseId, teamHref, siteBase = null}) 
                 }
                 dialog.querySelector("h2").textContent = player.name;
                 dialog.querySelector(".fuad-popup-meta").textContent = [player.position, NFL_TEAMS[player.team] || player.team, player.jersey && `#${player.jersey}`].filter(Boolean).join(" · ");
-                drawPlayer(body, player, {context, franchiseId, teamNames, teamHref, currentWeek: Number(window.liveScoringWeek) || 0, siteBase, actions});
+                drawPlayer(body, player, {context, franchiseId, teamNames, teamHref, currentWeek: Number(window.liveScoringWeek) || 0, actions});
             }
         });
     }

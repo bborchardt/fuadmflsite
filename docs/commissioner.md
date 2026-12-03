@@ -142,10 +142,10 @@ gets it recorded twice.
 
 ## NFL data
 
-The "NFL data" workflow, under the Actions tab of this repository, runs every morning at about 08:10
-UTC for every league at once: it keeps the NFL contracts the player popup shows (OverTheCap's, from
-nflverse) on this repository's `nfl-data` branch. Run it by hand to have a change show at once;
-ticking Dry run reads and checks everything and writes nothing.
+The "NFL data" workflow, under the Actions tab of the hub repository (bborchardt/fuad-nfl-data),
+runs every morning at about 08:10 UTC for every league at once: it publishes the NFL contracts the
+player popup shows (OverTheCap's, from nflverse) to the hub's Pages. Run it by hand to have a change
+show at once; ticking Dry run reads and checks everything and publishes nothing.
 
 ## The devices form
 
@@ -212,10 +212,11 @@ week 12's kickoff.
   then reload a league page and check that it loads: a slip in that block (a lost quote or comma)
   stops every version, not only the beta. Then make the same change in `mfl/message-header.html`
   through a pull request, so the next paste doesn't bring it back (Betas and versions).
-- **A failed "NFL data" run** (Actions in this repository, bborchardt/fuadmflsite; GitHub emails
-  you): nflverse's contracts file or DynastyProcess's id list couldn't be had, or has changed. The
-  popup keeps showing the contracts from the last run that read them, so one that clears on the next
-  run needs nothing; one that keeps coming back is a code change.
+- **A failed "NFL data" run** (Actions in the hub repository, bborchardt/fuad-nfl-data; GitHub
+  emails you): nflverse's contracts file or DynastyProcess's id list couldn't be had, or has changed,
+  or the hub's Pages couldn't be read. The popup keeps showing the contracts from the last run that
+  published them, so one that clears on the next run needs nothing; one that keeps coming back is a
+  code change.
 - **An "MFL check" flag** is one of two kinds:
   - **One ending "Nothing to do if the next run reads it":** MFL didn't give that page, feed or
     export this morning (an error, a refusal, its home page, the network). It needs nothing if the
