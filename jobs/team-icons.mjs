@@ -1,7 +1,7 @@
 // Each team's icon as a small still for v2's lists (docs/design.md): MFL serves the picture an owner
 // uploaded, often hundreds of KB and sometimes animated, for a spot 26–34px wide. The job keeps a
 // square first frame of each in league-data's data/icons/, published with the site, named for the
-// upload (site/v2/lib/icon-still.js).
+// upload (site/icon-still.js).
 
 import {existsSync, readFileSync, readdirSync, rmSync, writeFileSync, mkdirSync} from "node:fs";
 import {join} from "node:path";
@@ -138,10 +138,15 @@ export async function updateIcons({sources, dataDir, userAgent, fetchImpl = fetc
     // a still of an upload no team has now: the owner's old icon, or none; an export with no icons
     // at all is taken for MFL's glitch, not every owner's choice
     const current = new Set([...sources].flatMap(([team, url]) => [stillFile(team, url), `${team}.webp`]));
-    const failed = new Set(result.failed.map(({team}) => team));
+    // a team whose new upload couldn't be read keeps the still of the one before
+    for (const {team} of result.failed) {
+        if (known[team]) {
+            current.add(stillFile(team, known[team].url));
+        }
+    }
     for (const file of existsSync(dir) && sources.size ? readdirSync(dir) : []) {
         const team = file.replace(/(-[0-9a-f]{8})?\.webp$/, "");
-        if (file.endsWith(".webp") && !current.has(file) && !failed.has(team)) {
+        if (file.endsWith(".webp") && !current.has(file)) {
             const list = sources.has(team) ? result.retired : result.removed;
             list.includes(team) || list.push(team);
             if (write) {

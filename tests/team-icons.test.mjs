@@ -159,12 +159,14 @@ test("a new upload that can't be read leaves the team's stills of its earlier on
     const red = await stillIcon(await colour("#ff0000"));
     writeFileSync(join(icons, stillFile("0001", "https://a.example/old.png")), red);
     writeFileSync(join(icons, "0001.webp"), red);
+    // one from an upload before that, which nothing asks for
+    writeFileSync(join(icons, stillFile("0001", "https://a.example/older.png")), red);
     writeFileSync(join(dataDir, "icon-sources.json"), JSON.stringify({"0001": {url: "https://a.example/old.png"}}));
     const result = await updateIcons({
         sources: new Map([["0001", "https://a.example/new.png"]]), dataDir, userAgent: "x", spacing: 0,
         fetchImpl: async () => new Response("", {status: 404})
     });
-    assert.deepEqual([result.written, result.retired, result.removed], [[], [], []]);
+    assert.deepEqual([result.written, result.retired, result.removed], [[], ["0001"], []]);
     assert.deepEqual(readdirSync(icons).sort(), [stillFile("0001", "https://a.example/old.png"), "0001.webp"].sort());
 });
 
@@ -174,4 +176,33 @@ test("a still's name is its team's and its upload's, the same however the addres
     assert.notEqual(stillFile("0001", "https://a.example/2.png"), stillFile("0001", "https://a.example/1.png"));
     // pinned: the job's names and v2's must agree, and members' lists ask for these
     assert.equal(stillFile("0001", "https://www.myfantasyleague.com/fflnetdynamic2026/48571_franchise_icon0001.png"), "0001-98c03676.webp");
+});
+
+// MFL's pages write each team as `new Franchise(id, name, division, icon, logo, abbrev)`, JavaScript
+// strings that v2 reads as `franchiseDatabase`
+const pageIcons = (html) => new Map([...html.matchAll(/new Franchise\('(\d{4})',\s*'(?:[^'\\]|\\.)*',\s*'[^']*'\s*,\s*'((?:[^'\\]|\\.)*)'/g)]
+    .map(([, team, icon]) => [team, icon.replace(/\\(.)/g, "$1")]));
+
+test("a page's icon addresses name the same stills as the league export's, on each saved stage", () => {
+    const stages = join(import.meta.dirname, "fixtures", "pages", "stages");
+    let compared = 0;
+    for (const stage of readdirSync(stages)) {
+        for (const league of readdirSync(join(stages, stage))) {
+            const exported = join(stages, stage, league, "exports", "league.json");
+            const pages = join(stages, stage, league, "member");
+            if (!existsSync(exported) || !existsSync(pages)) {
+                continue;
+            }
+            const sources = iconSources(JSON.parse(readFileSync(exported, "utf8")).league, asArray);
+            for (const page of readdirSync(pages).filter((name) => name.endsWith(".html"))) {
+                for (const [team, icon] of pageIcons(readFileSync(join(pages, page), "utf8"))) {
+                    if (sources.has(team)) {
+                        assert.equal(stillFile(team, icon), stillFile(team, sources.get(team)), `${stage}/${league}/${page} ${team}`);
+                        compared++;
+                    }
+                }
+            }
+        }
+    }
+    assert.ok(compared > 20, `only ${compared} compared`);
 });
