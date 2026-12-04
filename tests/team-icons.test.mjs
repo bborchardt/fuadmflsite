@@ -91,14 +91,17 @@ test("stills are made when a picture is new or changed, and kept, whether it can
     result = await update();
     assert.deepEqual(result.written, ["0001"]);
     // gone until its owner changes it
-    assert.deepEqual(result.failed, [{team: "0002", reason: "HTTP 404", lasting: true, had: true}]);
+    // a warning the first time: it may pass
+    assert.deepEqual(result.failed, [{team: "0002", reason: "HTTP 404", again: false, had: true}]);
     assert.ok(readFileSync(file("0002")).equals(before));
     assert.ok((await pixel(readFileSync(file("0001"))))[2] > 200);
 
-    // a still the job didn't make (deleted by hand) is made again, though MFL says 304
+    // a still the job didn't make (deleted by hand) is made again, though MFL says 304; the picture
+    // that's gone fails again, the commissioner's now
     rmSync(file("0001"));
     result = await update();
     assert.deepEqual(result.written, ["0001"]);
+    assert.deepEqual(result.failed, [{team: "0002", reason: "HTTP 404", again: true, had: true}]);
 
     // an owner who took their icon away: its still stays, for a past season's page that names it
     sources.delete("0002");
@@ -119,26 +122,27 @@ test("stills are made when a picture is new or changed, and kept, whether it can
         }
     }), etag: '"big"'};
     result = await update();
-    assert.deepEqual(result.failed, [{team: "0001", reason: "larger than the job takes", lasting: true, had: true}]);
+    assert.deepEqual(result.failed, [{team: "0001", reason: "larger than the job takes", again: false, had: true}]);
     // a picture the job doesn't make a still of
     pictures["https://a.example/1.png"] = {bytes: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>'), etag: '"svg"'};
     result = await update();
-    assert.equal(result.failed[0].lasting, true);
+    assert.equal(result.failed[0].again, true);
     assert.match(result.failed[0].reason, /svg/);
     // a busy server may answer tomorrow
     pictures["https://a.example/1.png"] = 503;
     result = await update();
-    assert.deepEqual(result.failed, [{team: "0001", reason: "HTTP 503", lasting: false, had: true}]);
-    // an error page in the picture's place may pass
-    pictures["https://a.example/1.png"] = {bytes: Buffer.from("<html>Too many requests</html>"), etag: '"busy"'};
+    assert.deepEqual(result.failed, [{team: "0001", reason: "HTTP 503", again: true, had: true}]);
+    // one that reads again clears the count: the next failure is a warning
+    pictures["https://a.example/1.png"] = {bytes: await colour("#ff00ff"), etag: '"m"'};
     result = await update();
-    assert.equal(result.failed[0].lasting, false);
+    assert.deepEqual([result.written, result.failed], [["0001"], []]);
+    assert.equal(JSON.parse(readFileSync(join(dataDir, "icon-sources.json"), "utf8"))["0001"].failed, undefined);
     // a request that fails outright, with the code Node gives under it
     pictures["https://a.example/1.png"] = {get bytes() {
         throw new TypeError("fetch failed", {cause: Object.assign(new Error("Connect Timeout Error"), {code: "UND_ERR_CONNECT_TIMEOUT"})});
     }};
     result = await update();
-    assert.deepEqual(result.failed, [{team: "0001", reason: "fetch failed: UND_ERR_CONNECT_TIMEOUT", lasting: false, had: true}]);
+    assert.deepEqual(result.failed, [{team: "0001", reason: "fetch failed: UND_ERR_CONNECT_TIMEOUT", again: false, had: true}]);
     assert.ok(existsSync(file("0001")));
 });
 

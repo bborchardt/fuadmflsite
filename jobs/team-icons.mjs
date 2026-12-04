@@ -39,12 +39,8 @@ export const ICON_FORMATS = new Set(["jpeg", "png", "gif", "webp"]);
 // the picture's first frame, centred and cropped square, as WebP (iOS 14 shows it)
 export async function stillIcon(bytes) {
     const {format} = await sharp(bytes, {limitInputPixels: MAX_INPUT_PIXELS}).metadata();
-    if (format && !ICON_FORMATS.has(format)) {
-        throw Object.assign(new Error(`the picture is ${format}, which the job doesn't make a still of`), {lasting: true});
-    }
-    if (!format) {
-        // an error page in its place, as often as a broken picture
-        throw new Error("not a picture sharp knows");
+    if (!ICON_FORMATS.has(format)) {
+        throw new Error(`the picture is ${format || "not one sharp knows"}, which the job doesn't make a still of`);
     }
     return sharp(bytes, {pages: 1, limitInputPixels: MAX_INPUT_PIXELS})
         .rotate()
@@ -68,11 +64,10 @@ async function download(url, known, userAgent, fetchImpl) {
         return {unchanged: true};
     }
     if (!response.ok) {
-        // gone until the owner changes it; any other refusal may pass
-        throw Object.assign(new Error(`HTTP ${response.status}`), {lasting: [404, 410].includes(response.status)});
+        throw new Error(`HTTP ${response.status}`);
     }
     if (Number(response.headers.get("content-length")) > MAX_ICON_BYTES) {
-        throw Object.assign(new Error("larger than the job takes"), {lasting: true});
+        throw new Error("larger than the job takes");
     }
     // counted as it comes, as a reply needn't say its length
     const chunks = [];
@@ -80,7 +75,7 @@ async function download(url, known, userAgent, fetchImpl) {
     for await (const chunk of response.body || []) {
         size += chunk.length;
         if (size > MAX_ICON_BYTES) {
-            throw Object.assign(new Error("larger than the job takes"), {lasting: true});
+            throw new Error("larger than the job takes");
         }
         chunks.push(chunk);
     }
@@ -91,8 +86,8 @@ async function download(url, known, userAgent, fetchImpl) {
 // Brings data/icons/ up to date with `sources`: a team's still named for its upload
 // (site/icon-still.js), none ever removed. `known` (icon-sources.json) is each picture's address and
 // its validators, so an unchanged one is answered 304 and not re-made; a re-upload keeps its address,
-// so the address alone can't tell. A picture that can't be read is in `failed`, `lasting` when it
-// won't be read until its owner changes it. Writes nothing when `write` is false.
+// so the address alone can't tell. A picture that can't be read is in `failed`, `again` when it
+// couldn't be the run before either (`failed` in known). Writes nothing when `write` is false.
 export async function updateIcons({sources, dataDir, userAgent, fetchImpl = fetch, write = true, spacing = SPACING_MS}) {
     const dir = join(dataDir, "data", "icons");
     const knownFile = join(dataDir, "icon-sources.json");
@@ -110,7 +105,8 @@ export async function updateIcons({sources, dataDir, userAgent, fetchImpl = fetc
         try {
             const got = await download(url, had ? known[team] : null, userAgent, fetchImpl);
             if (got.unchanged) {
-                next[team] = known[team];
+                const {failed, ...entry} = known[team];
+                next[team] = entry;
                 continue;
             }
             const still = await stillIcon(got.bytes);
@@ -123,10 +119,9 @@ export async function updateIcons({sources, dataDir, userAgent, fetchImpl = fetc
                 }
             }
         } catch (error) {
-            result.failed.push({team, reason: withCause(error), lasting: Boolean(error.lasting), had});
-            if (known[team]) {
-                next[team] = known[team];
-            }
+            const before = known[team] && known[team].url === url ? known[team] : null;
+            result.failed.push({team, reason: withCause(error), again: Boolean(before && before.failed), had});
+            next[team] = known[team] ? {...known[team], ...(known[team].url === url ? {failed: true} : {})} : {url, failed: true};
         }
     }
     // <team>.webp: stills from before they were named for the upload, which nothing asks for
@@ -144,9 +139,9 @@ export async function updateIcons({sources, dataDir, userAgent, fetchImpl = fetc
     return result;
 }
 
-// The chore: the stills of the team icons v2's lists show. A picture that won't become a still is its
-// owner's to change, so the commissioner's, each team's item kept while it lasts; one that may be read
-// tomorrow is a warning. Either way lists show the upload.
+// The chore: the stills of the team icons v2's lists show. A picture that can't be made one is a
+// warning, as it may pass; failing a second run in a row it's the owner's to change, so the
+// commissioner's, each team's item kept while it lasts.
 export async function run(ctx, {league}) {
     const {lib, session, dryRun, dataDir, repo, repoName, choreLog, forCommissioner, warning} = ctx;
     const {asArray} = lib.mfl;
@@ -161,12 +156,12 @@ export async function run(ctx, {league}) {
     if (written.length) {
         choreLog(`${dryRun ? "Dry run: would update" : "Updated"} the team icons of ${named(written)}.`);
     }
-    for (const {team, reason, lasting, had} of failed) {
-        const text = `Team icons: ${named([team])}'s icon (${sources.get(team)}) can't be made into a still for lists (${reason}), so they show ${had ? "its earlier still" : "the picture as uploaded"}`;
-        if (lasting) {
-            forCommissioner(`${text}. A JPEG, PNG, GIF or WebP under ${MAX_ICON_BYTES / 1024 / 1024} MB, at an address that answers, fixes it.`, `Team icons: ${team}`);
+    for (const {team, reason, again, had} of failed) {
+        const text = `Team icons: ${named([team])}'s icon (${sources.get(team)}) can't be made into a still for lists (${reason}), so they show ${had ? "its earlier still" : "the picture as uploaded, where it loads"}`;
+        if (again) {
+            forCommissioner(`${text}, as on the last run. A JPEG, PNG, GIF or WebP under ${MAX_ICON_BYTES / 1024 / 1024} MB, at an address that answers, fixes it.`, `Team icons: ${team}`);
         } else {
-            warning(`${text} today. Nothing to do if the next run makes it.`);
+            warning(`${text}. Nothing to do if the next run makes it.`);
         }
     }
     const files = written.length > 0 || cleared.length > 0;

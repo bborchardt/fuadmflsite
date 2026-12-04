@@ -520,10 +520,9 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   requests, since a picture can be anywhere on the web. A still is named for its team and its
   upload's address (`site/icon-still.js`, outside the versions, as the job and each version's lists
   must agree on it). Every still is kept, as a past season's page names the icon a team had then. A
-  picture that won't become a still until its owner changes it (gone, too large, a format the job
-  doesn't take) is on the commissioner's issue for as long as it lasts, lists showing the upload, or
-  the earlier still of a re-upload at the same address; any other failure may pass, and is a
-  warning.
+  picture the job can't make a still of is a warning, as it may pass; failing a second run in a row
+  (`failed` in `icon-sources.json`), it's on the commissioner's issue for as long as it lasts. Lists
+  show the upload meanwhile, or the earlier still of a re-upload at the same address.
 - **Contract lengths:**
   - before the season (bylaws 4.4, 12.4–12.6), every player at 0 years with a salary owes one by the
     cut-down date, whatever brought him; an unsettled RFA's $0.01 marks him out. Members send them
