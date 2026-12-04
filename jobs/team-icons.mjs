@@ -4,7 +4,7 @@
 // upload (site/icon-still.js). Each is kept, so a past season's site, whose page names the icon a
 // team had then, finds its still; a list with none for its icon shows the upload.
 
-import {existsSync, readFileSync, readdirSync, writeFileSync, mkdirSync} from "node:fs";
+import {existsSync, readFileSync, readdirSync, rmSync, writeFileSync, mkdirSync} from "node:fs";
 import {join} from "node:path";
 import sharp from "sharp";
 import {withCause} from "./network-error.mjs";
@@ -39,8 +39,12 @@ export const ICON_FORMATS = new Set(["jpeg", "png", "gif", "webp"]);
 // the picture's first frame, centred and cropped square, as WebP (iOS 14 shows it)
 export async function stillIcon(bytes) {
     const {format} = await sharp(bytes, {limitInputPixels: MAX_INPUT_PIXELS}).metadata();
-    if (!ICON_FORMATS.has(format)) {
-        throw new Error(`the picture is ${format || "not one sharp knows"}, which the job doesn't make a still of`);
+    if (format && !ICON_FORMATS.has(format)) {
+        throw Object.assign(new Error(`the picture is ${format}, which the job doesn't make a still of`), {lasting: true});
+    }
+    if (!format) {
+        // an error page in its place, as often as a broken picture
+        throw new Error("not a picture sharp knows");
     }
     return sharp(bytes, {pages: 1, limitInputPixels: MAX_INPUT_PIXELS})
         .rotate()
@@ -64,8 +68,8 @@ async function download(url, known, userAgent, fetchImpl) {
         return {unchanged: true};
     }
     if (!response.ok) {
-        // gone or refused, until the owner changes it; a busy or failing server may answer tomorrow
-        throw Object.assign(new Error(`HTTP ${response.status}`), {lasting: response.status < 500 && ![408, 429].includes(response.status)});
+        // gone until the owner changes it; any other refusal may pass
+        throw Object.assign(new Error(`HTTP ${response.status}`), {lasting: [404, 410].includes(response.status)});
     }
     if (Number(response.headers.get("content-length")) > MAX_ICON_BYTES) {
         throw Object.assign(new Error("larger than the job takes"), {lasting: true});
@@ -94,7 +98,7 @@ export async function updateIcons({sources, dataDir, userAgent, fetchImpl = fetc
     const knownFile = join(dataDir, "icon-sources.json");
     const known = existsSync(knownFile) ? JSON.parse(readFileSync(knownFile, "utf8")) : {};
     const next = {};
-    const result = {written: [], failed: []};
+    const result = {written: [], failed: [], cleared: []};
     let first = true;
     for (const [team, url] of sources) {
         if (!first) {
@@ -109,10 +113,7 @@ export async function updateIcons({sources, dataDir, userAgent, fetchImpl = fetc
                 next[team] = known[team];
                 continue;
             }
-            // a picture sharp can't make a still of won't become one by asking again
-            const still = await stillIcon(got.bytes).catch((error) => {
-                throw Object.assign(error, {lasting: true});
-            });
+            const still = await stillIcon(got.bytes);
             next[team] = {url, ...(got.etag ? {etag: got.etag} : {}), ...(got.lastModified ? {lastModified: got.lastModified} : {})};
             if (!had || !readFileSync(file).equals(still)) {
                 result.written.push(team);
@@ -122,10 +123,17 @@ export async function updateIcons({sources, dataDir, userAgent, fetchImpl = fetc
                 }
             }
         } catch (error) {
-            result.failed.push({team, reason: withCause(error), lasting: Boolean(error.lasting)});
+            result.failed.push({team, reason: withCause(error), lasting: Boolean(error.lasting), had});
             if (known[team]) {
                 next[team] = known[team];
             }
+        }
+    }
+    // <team>.webp: stills from before they were named for the upload, which nothing asks for
+    for (const file of existsSync(dir) ? readdirSync(dir).filter((name) => /^\d{4}\.webp$/.test(name)) : []) {
+        result.cleared.push(file);
+        if (write) {
+            rmSync(join(dir, file));
         }
     }
     const text = JSON.stringify(next, null, 2) + "\n";
@@ -145,7 +153,7 @@ export async function run(ctx, {league}) {
     const names = new Map(asArray(((league || {}).franchises || {}).franchise).map((team) => [team.id, team.name]));
     const named = (teams) => teams.map((team) => names.get(team) || team).join(", ");
     const sources = iconSources(league, asArray);
-    const {written, failed, knownChanged} = await updateIcons({
+    const {written, failed, cleared, knownChanged} = await updateIcons({
         sources, dataDir, userAgent: `${repoName || "league-site"}-icons${repo ? ` (github.com/${repo})` : ""}`, write: !dryRun,
         // a picture on MFL's servers counts in the run's requests to MFL
         fetchImpl: session.countedFetch()
@@ -153,15 +161,16 @@ export async function run(ctx, {league}) {
     if (written.length) {
         choreLog(`${dryRun ? "Dry run: would update" : "Updated"} the team icons of ${named(written)}.`);
     }
-    for (const {team, reason, lasting} of failed) {
-        const text = `Team icons: ${named([team])}'s icon (${sources.get(team)}) can't be made into a still for lists (${reason}), so they show the picture as uploaded`;
+    for (const {team, reason, lasting, had} of failed) {
+        const text = `Team icons: ${named([team])}'s icon (${sources.get(team)}) can't be made into a still for lists (${reason}), so they show ${had ? "its earlier still" : "the picture as uploaded"}`;
         if (lasting) {
             forCommissioner(`${text}. A JPEG, PNG, GIF or WebP under ${MAX_ICON_BYTES / 1024 / 1024} MB, at an address that answers, fixes it.`, `Team icons: ${team}`);
         } else {
             warning(`${text} today. Nothing to do if the next run makes it.`);
         }
     }
-    return {changed: !dryRun && (written.length > 0 || knownChanged), publish: !dryRun && written.length > 0};
+    const files = written.length > 0 || cleared.length > 0;
+    return {changed: !dryRun && (files || knownChanged), publish: !dryRun && files};
 }
 
 // icon stills on league-data that the site doesn't have, as for snapshots

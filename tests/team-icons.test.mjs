@@ -91,7 +91,7 @@ test("stills are made when a picture is new or changed, and kept, whether it can
     result = await update();
     assert.deepEqual(result.written, ["0001"]);
     // gone until its owner changes it
-    assert.deepEqual(result.failed, [{team: "0002", reason: "HTTP 404", lasting: true}]);
+    assert.deepEqual(result.failed, [{team: "0002", reason: "HTTP 404", lasting: true, had: true}]);
     assert.ok(readFileSync(file("0002")).equals(before));
     assert.ok((await pixel(readFileSync(file("0001"))))[2] > 200);
 
@@ -119,7 +119,7 @@ test("stills are made when a picture is new or changed, and kept, whether it can
         }
     }), etag: '"big"'};
     result = await update();
-    assert.deepEqual(result.failed, [{team: "0001", reason: "larger than the job takes", lasting: true}]);
+    assert.deepEqual(result.failed, [{team: "0001", reason: "larger than the job takes", lasting: true, had: true}]);
     // a picture the job doesn't make a still of
     pictures["https://a.example/1.png"] = {bytes: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>'), etag: '"svg"'};
     result = await update();
@@ -128,13 +128,17 @@ test("stills are made when a picture is new or changed, and kept, whether it can
     // a busy server may answer tomorrow
     pictures["https://a.example/1.png"] = 503;
     result = await update();
-    assert.deepEqual(result.failed, [{team: "0001", reason: "HTTP 503", lasting: false}]);
+    assert.deepEqual(result.failed, [{team: "0001", reason: "HTTP 503", lasting: false, had: true}]);
+    // an error page in the picture's place may pass
+    pictures["https://a.example/1.png"] = {bytes: Buffer.from("<html>Too many requests</html>"), etag: '"busy"'};
+    result = await update();
+    assert.equal(result.failed[0].lasting, false);
     // a request that fails outright, with the code Node gives under it
     pictures["https://a.example/1.png"] = {get bytes() {
         throw new TypeError("fetch failed", {cause: Object.assign(new Error("Connect Timeout Error"), {code: "UND_ERR_CONNECT_TIMEOUT"})});
     }};
     result = await update();
-    assert.deepEqual(result.failed, [{team: "0001", reason: "fetch failed: UND_ERR_CONNECT_TIMEOUT", lasting: false}]);
+    assert.deepEqual(result.failed, [{team: "0001", reason: "fetch failed: UND_ERR_CONNECT_TIMEOUT", lasting: false, had: true}]);
     assert.ok(existsSync(file("0001")));
 });
 
@@ -158,6 +162,11 @@ test("a new address has its own still, the earlier one's kept for the pages that
     result = await update(async () => new Response(await colour("#0000ff"), {headers: {ETag: '"r"'}}));
     assert.deepEqual(result.written, ["0001"]);
     assert.deepEqual(readdirSync(icons).sort(), [earlier, stillFile("0001", "https://a.example/new.png")].sort());
+    // stills from before they were named for the upload are cleared
+    writeFileSync(join(icons, "0001.webp"), await stillIcon(await colour("#ff0000")));
+    result = await update(async () => new Response(null, {status: 304}));
+    assert.deepEqual(result.cleared, ["0001.webp"]);
+    assert.ok(!existsSync(join(icons, "0001.webp")));
 });
 
 test("a still's name is its team's and its upload's, the same however the address is spaced", () => {
