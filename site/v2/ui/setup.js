@@ -167,8 +167,8 @@ const make = (doc, tag, className, text) => {
 };
 
 // Customize's icon as saved, at a list's size and a team page's, so a member sees what they chose. Lists
-// show the daily job's still of it (team-pictures.js), which follows by the next day: said under it,
-// and on its own when there's no icon yet. The address MFL drew the field with, not one the browser
+// show the upload until the daily job's still of it follows, by the next day (team-pictures.js): said
+// under it, and on its own when there's no icon yet. The address MFL drew the field with, not one the browser
 // restored into it; an upload to MFL keeps its address, so it's fetched afresh.
 const PREVIEW_NOTE = "A new icon can take up to a day to show everywhere on the site.";
 function iconPreview(doc, franchiseId) {

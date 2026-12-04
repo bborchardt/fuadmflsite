@@ -858,7 +858,8 @@ test("the team icons' stills are made, committed and published, from wherever th
     const first = run({scenario: {exports, pictures}, env});
     assert.equal(first.status, 0, first.stdout);
     assert.ok(first.entries.includes("Updated the team icons of Alpha."), first.entries.join("\n"));
-    assert.match(first.stdout, /Couldn't make Beta's icon from https:\/\/pictures\.example\/beta\.gif \(HTTP 404\)/);
+    // gone until its owner changes it: the commissioner's, with lists showing the upload meanwhile
+    assert.ok(first.entries.some((entry) => /^Team icons: Beta's icon \(https:\/\/pictures\.example\/beta\.gif\) can't be made into a still for lists \(HTTP 404\)/.test(entry)), first.entries.join("\n"));
     assert.ok(existsSync(join(first.dataDir, "data", "icons", STILL_0001)));
     assert.deepEqual(first.output, {changed: "true", publish: "true"});
     // neither the session nor the name registered with MFL goes with a picture's request
@@ -873,15 +874,15 @@ test("the team icons' stills are made, committed and published, from wherever th
     // the next day, with the still published: nothing to do
     const still = readFileSync(join(first.dataDir, "data", "icons", STILL_0001));
     const next = run({
-        scenario: {exports, pictures, published: {"franchise-2025.json": SNAPSHOT_2025, [`icons/${STILL_0001}`]: {base64: still.toString("base64")}, "icons/0001.webp": {base64: still.toString("base64")}}},
+        scenario: {exports, pictures, published: {"franchise-2025.json": SNAPSHOT_2025, [`icons/${STILL_0001}`]: {base64: still.toString("base64")}}},
         env,
-        files: {"data/franchise-2025.json": SNAPSHOT_2025, [`data/icons/${STILL_0001}`]: still, "data/icons/0001.webp": still, "icon-sources.json": readFileSync(join(first.dataDir, "icon-sources.json"), "utf8")}
+        files: {"data/franchise-2025.json": SNAPSHOT_2025, [`data/icons/${STILL_0001}`]: still, "icon-sources.json": readFileSync(join(first.dataDir, "icon-sources.json"), "utf8")}
     });
     assert.equal(next.requests.find((request) => request.url.endsWith("icon0001.png")).ifNoneMatch, '"a1"');
     assert.ok(!next.entries.some((entry) => /team icons/.test(entry)));
     assert.equal(next.output.publish, "false");
     // a still on league-data the site doesn't have yet is published
-    const unpublished = run({scenario: {exports, pictures}, env, files: {"data/franchise-2025.json": SNAPSHOT_2025, [`data/icons/${STILL_0001}`]: still, "data/icons/0001.webp": still, "icon-sources.json": readFileSync(join(first.dataDir, "icon-sources.json"), "utf8")}});
+    const unpublished = run({scenario: {exports, pictures}, env, files: {"data/franchise-2025.json": SNAPSHOT_2025, [`data/icons/${STILL_0001}`]: still, "icon-sources.json": readFileSync(join(first.dataDir, "icon-sources.json"), "utf8")}});
     assert.equal(unpublished.output.publish, "true");
     // a dry run makes none
     const dry = run({scenario: {exports, pictures}, env: {...env, ...DRY}});

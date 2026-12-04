@@ -60,8 +60,8 @@ Why the league site and the daily job work the way they do. MFL's own behavior i
   day, so Basic's save outdates what's kept up to a day too (`markDayWriteSent`), and again on
   MFL's page after it, as a read between could be from before MFL saved. It costs that device a few
   reads once, a few times a season. A team's icon in a list is the still the daily job
-  publishes (`jobs/team-icons.mjs`), so a new one shows there after its next run, on the team's own
-  page at once, and on Franchise setup's Customize as saved, at a list's size and a team page's,
+  publishes (`jobs/team-icons.mjs`), so a new one shows there as uploaded until its next run makes
+  the still, on the team's own page at once, and on Franchise setup's Customize as saved, at a list's size and a team page's,
   with a line saying lists follow within a day. A change on another device, or on an MFL page v2
   doesn't restyle, shows once those copies are 2 minutes old, a team's name once its day is up; MFL's
   own lag after a change is MFL's.
@@ -151,8 +151,11 @@ Why the league site and the daily job work the way they do. MFL's own behavior i
 - **Team pictures** (`ui/team-pictures.js`): each team's icon, cropped round, beside its name in
   Standings, Scores, Rosters and on the message board, from the still the daily job makes, so a list
   costs a few KB and nothing moves; a team's page shows the upload itself, moving if it moves, or on
-  desktop the logo, beside the name, as there's room. Each picture is downloaded only at the width it shows,
-  and one that won't load leaves the name, the logo giving way to the icon. The addresses come from
+  desktop the logo, beside the name, as there's room. Each picture is downloaded only at the width it shows.
+  A list asks for the still of the upload its page names, so a past season's site shows the icons it
+  had; where there's none (a new upload until the job's next run, one the job can't make a still of,
+  one it has no still of) the upload stands in. One that won't load leaves the
+  name, the logo giving way to the icon. The addresses come from
   MFL's page (`franchiseDatabase`), so nothing more is asked of MFL.
 - **Owners on Rosters, for members and the commissioner:** each team's owner under its name in Teams, and on a team's page
   (My team too) their email beside it, from the league export MFL gives a logged-in member. MFL gives
@@ -512,12 +515,14 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   serves the picture an owner uploaded, often hundreds of KB and sometimes animated, for a spot about
   30px wide, so a list of ten would cost a phone over a megabyte and keep moving. Each is its first
   frame, cropped square, a few KB. A re-upload keeps its address, so the job asks each day with the
-  picture's validators and remakes it only on a change; one it can't read is logged and the team's
-  stills left as they were, as a picture is its owner's to fix. Nothing of the job's goes with those
+  picture's validators and remakes it only on a change; one it can't read leaves the team's stills as
+  they were, as a picture is its owner's to fix. Nothing of the job's goes with those
   requests, since a picture can be anywhere on the web. A still is named for its team and its
   upload's address (`site/icon-still.js`, outside the versions, as the job and each version's lists
-  must agree on it), with a copy as `<team>.webp`, the name v2's lists ask for; only the team's
-  present upload's are kept.
+  must agree on it). Every still is kept, as a past season's page names the icon a team had then. A
+  picture the job can't make a still of is a warning, as it may pass; failing a second run in a row
+  (`failed` in `icon-sources.json`), it's on the commissioner's issue for as long as it lasts. Lists
+  show the upload meanwhile, or the earlier still of a re-upload at the same address.
 - **Contract lengths:**
   - before the season (bylaws 4.4, 12.4–12.6), every player at 0 years with a salary owes one by the
     cut-down date, whatever brought him; an unsettled RFA's $0.01 marks him out. Members send them

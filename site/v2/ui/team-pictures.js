@@ -1,9 +1,13 @@
 // Each team's pictures (Franchise setup › Customize: icon and logo), as MFL's page lists them
 // (`franchiseDatabase`). Lists show the still of the icon the daily job publishes
-// (jobs/team-icons.mjs), as an owner's upload can be hundreds of KB and animated; a team's own page
-// shows the upload itself, the logo on desktop. A picture that doesn't load leaves the name alone.
+// (jobs/team-icons.mjs), as an owner's upload can be hundreds of KB and animated, named for the upload
+// this page has, so a past season's site shows the icons it had; where there's none (one the job
+// hasn't made, or can't) the upload shows. A team's own page shows the upload itself, the logo on
+// desktop. A picture that doesn't load leaves
+// the name alone.
 
 import {esc} from "./html.js";
+import {stillFile} from "../../icon-still.js";
 
 let pictures = new Map();
 let stills = null;
@@ -44,10 +48,16 @@ export function useTeamPictures({dataBase, database = window.franchiseDatabase, 
 
 export const pictureOf = (team) => pictures.get(team) || {icon: "", logo: ""};
 
-// the icon's still in a list, or nothing for a team without one
+export const stillOf = (team) => {
+    const {icon} = pictureOf(team);
+    return stills && icon ? `${stills}${encodeURIComponent(stillFile(team, icon))}` : "";
+};
+
+// the icon's still in a list, the upload if there's none of it, or nothing for a team without one
 export function iconMarkup(team) {
-    return stills && pictureOf(team).icon
-        ? `<span class="fuad-team-pic" aria-hidden="true"><img src="${esc(`${stills}${encodeURIComponent(team)}.webp`)}" alt="" loading="lazy" decoding="async"></span>`
+    const still = stillOf(team);
+    return still
+        ? `<span class="fuad-team-pic" aria-hidden="true"><img src="${esc(still)}" data-fuad-upload="${esc(pictureOf(team).icon)}" alt="" loading="lazy" decoding="async"></span>`
         : "";
 }
 
@@ -57,8 +67,6 @@ export function withIcon(team, html, {after = false} = {}) {
     const icon = iconMarkup(team);
     return icon ? `<span class="fuad-with-pic${after ? " fuad-pic-after" : ""}">${icon}<span>${html}</span></span>` : html;
 }
-
-export const stillOf = (team) => (stills && pictureOf(team).icon ? `${stills}${encodeURIComponent(team)}.webp` : "");
 
 // the widths fuad.css's fuad-phone-only and fuad-desktop-only show at
 const DESKTOP = "(min-width: 48.01em)";

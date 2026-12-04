@@ -50,7 +50,7 @@ test("the league export's icons: web addresses only", () => {
     assert.equal(iconSources(null, asArray).size, 0);
 });
 
-test("stills are made when a picture is new or changed, kept when it can't be read, removed when it's gone", async () => {
+test("stills are made when a picture is new or changed, and kept, whether it can't be read or is gone", async () => {
     const dataDir = mkdtempSync(join(tmpdir(), "fuad-icons-"));
     dirs.push(dataDir);
     const pictures = {"https://a.example/1.png": {bytes: await colour("#ff0000"), etag: '"r"'}, "https://a.example/2.gif": {bytes: await animated()}};
@@ -81,7 +81,7 @@ test("stills are made when a picture is new or changed, kept when it can't be re
     // the next day: the first answered 304, the second the same picture again
     sent.length = 0;
     result = await update();
-    assert.deepEqual([result.written, result.removed, result.failed, result.knownChanged], [[], [], [], false]);
+    assert.deepEqual([result.written, result.failed, result.knownChanged], [[], [], false]);
     assert.equal(sent[0].headers["If-None-Match"], '"r"');
 
     // a re-upload at the same address, and a picture that's gone
@@ -90,24 +90,30 @@ test("stills are made when a picture is new or changed, kept when it can't be re
     const before = readFileSync(file("0002"));
     result = await update();
     assert.deepEqual(result.written, ["0001"]);
-    assert.deepEqual(result.failed, [{team: "0002", reason: "HTTP 404"}]);
+    // gone until its owner changes it
+    // a warning the first time: it may pass
+    assert.deepEqual(result.failed, [{team: "0002", reason: "HTTP 404", again: false, had: true}]);
     assert.ok(readFileSync(file("0002")).equals(before));
     assert.ok((await pixel(readFileSync(file("0001"))))[2] > 200);
 
-    // a still the job didn't make (deleted by hand) is made again, though MFL says 304
+    // a still the job didn't make (deleted by hand) is made again, though MFL says 304; the picture
+    // that's gone fails again, the commissioner's now
     rmSync(file("0001"));
     result = await update();
     assert.deepEqual(result.written, ["0001"]);
+    assert.deepEqual(result.failed, [{team: "0002", reason: "HTTP 404", again: true, had: true}]);
 
-    // an owner who took their icon away; a dry run writes nothing
+    // an owner who took their icon away: its still stays, for a past season's page that names it
     sources.delete("0002");
-    result = await update({write: false});
-    assert.deepEqual(result.removed, ["0002"]);
-    assert.ok(existsSync(file("0002")));
     result = await update();
-    assert.deepEqual(result.removed, ["0002"]);
-    assert.ok(!existsSync(file("0002")));
+    assert.ok(existsSync(file("0002")));
     assert.deepEqual(Object.keys(JSON.parse(readFileSync(join(dataDir, "icon-sources.json"), "utf8"))), ["0001"]);
+    // a dry run writes nothing
+    pictures["https://a.example/1.png"] = {bytes: await colour("#00ff00"), etag: '"g"'};
+    const blue = readFileSync(file("0001"));
+    result = await update({write: false});
+    assert.deepEqual(result.written, ["0001"]);
+    assert.ok(readFileSync(file("0001")).equals(blue));
 
     // too large to take, though the reply doesn't say its length
     pictures["https://a.example/1.png"] = {bytes: new ReadableStream({
@@ -116,58 +122,59 @@ test("stills are made when a picture is new or changed, kept when it can't be re
         }
     }), etag: '"big"'};
     result = await update();
-    assert.deepEqual(result.failed, [{team: "0001", reason: "larger than the job takes"}]);
+    assert.deepEqual(result.failed, [{team: "0001", reason: "larger than the job takes", again: false, had: true}]);
+    // a picture the job doesn't make a still of
+    pictures["https://a.example/1.png"] = {bytes: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>'), etag: '"svg"'};
+    result = await update();
+    assert.equal(result.failed[0].again, true);
+    assert.match(result.failed[0].reason, /svg/);
+    // a busy server may answer tomorrow
+    pictures["https://a.example/1.png"] = 503;
+    result = await update();
+    assert.deepEqual(result.failed, [{team: "0001", reason: "HTTP 503", again: true, had: true}]);
+    // one that reads again clears the count: the next failure is a warning
+    pictures["https://a.example/1.png"] = {bytes: await colour("#ff00ff"), etag: '"m"'};
+    result = await update();
+    assert.deepEqual([result.written, result.failed], [["0001"], []]);
+    assert.equal(JSON.parse(readFileSync(join(dataDir, "icon-sources.json"), "utf8"))["0001"].failed, undefined);
     // a request that fails outright, with the code Node gives under it
     pictures["https://a.example/1.png"] = {get bytes() {
         throw new TypeError("fetch failed", {cause: Object.assign(new Error("Connect Timeout Error"), {code: "UND_ERR_CONNECT_TIMEOUT"})});
     }};
     result = await update();
-    assert.deepEqual(result.failed, [{team: "0001", reason: "fetch failed: UND_ERR_CONNECT_TIMEOUT"}]);
-    assert.ok(existsSync(file("0001")));
-    // an export with no icons at all removes none
-    result = await update({sources: new Map()});
-    assert.deepEqual(result.removed, []);
+    assert.deepEqual(result.failed, [{team: "0001", reason: "fetch failed: UND_ERR_CONNECT_TIMEOUT", again: false, had: true}]);
     assert.ok(existsSync(file("0001")));
 });
 
-test("a still left from a picture's earlier address, or from before stills were named for theirs, gives way to the new one's", async () => {
-    const dataDir = mkdtempSync(join(tmpdir(), "fuad-icons-"));
-    dirs.push(dataDir);
-    mkdirSync(join(dataDir, "data", "icons"), {recursive: true});
-    writeFileSync(join(dataDir, "data", "icons", "0001.webp"), await stillIcon(await colour("#ff0000")));
-    writeFileSync(join(dataDir, "icon-sources.json"), JSON.stringify({"0001": {url: "https://a.example/old.png", etag: '"r"'}}));
-    const sent = [];
-    const result = await updateIcons({
-        sources: new Map([["0001", "https://a.example/new.png"]]), dataDir, userAgent: "x", spacing: 0,
-        fetchImpl: async (url, init) => {
-            sent.push(init.headers);
-            return new Response(await colour("#0000ff"), {headers: {ETag: '"r"'}});
-        }
-    });
-    assert.equal(sent[0]["If-None-Match"], undefined);
-    assert.deepEqual(result.written, ["0001"]);
-    // the copy under the name v2's lists ask for now is the new one's
-    assert.deepEqual(readdirSync(join(dataDir, "data", "icons")).sort(), [stillFile("0001", "https://a.example/new.png"), "0001.webp"].sort());
-    assert.ok((await pixel(readFileSync(join(dataDir, "data", "icons", "0001.webp"))))[2] > 200);
-});
-
-test("a new upload that can't be read leaves the team's stills of its earlier one", async () => {
+test("a new address has its own still, the earlier one's kept for the pages that name it", async () => {
     const dataDir = mkdtempSync(join(tmpdir(), "fuad-icons-"));
     dirs.push(dataDir);
     const icons = join(dataDir, "data", "icons");
     mkdirSync(icons, {recursive: true});
-    const red = await stillIcon(await colour("#ff0000"));
-    writeFileSync(join(icons, stillFile("0001", "https://a.example/old.png")), red);
-    writeFileSync(join(icons, "0001.webp"), red);
-    // one from an upload before that, which nothing asks for
-    writeFileSync(join(icons, stillFile("0001", "https://a.example/older.png")), red);
-    writeFileSync(join(dataDir, "icon-sources.json"), JSON.stringify({"0001": {url: "https://a.example/old.png"}}));
-    const result = await updateIcons({
-        sources: new Map([["0001", "https://a.example/new.png"]]), dataDir, userAgent: "x", spacing: 0,
-        fetchImpl: async () => new Response("", {status: 404})
+    const earlier = stillFile("0001", "https://a.example/old.png");
+    writeFileSync(join(icons, earlier), await stillIcon(await colour("#ff0000")));
+    writeFileSync(join(dataDir, "icon-sources.json"), JSON.stringify({"0001": {url: "https://a.example/old.png", etag: '"r"'}}));
+    const sent = [];
+    const update = (fetchImpl) => updateIcons({sources: new Map([["0001", "https://a.example/new.png"]]), dataDir, userAgent: "x", spacing: 0, fetchImpl});
+    // the earlier address's validators aren't the new one's
+    let result = await update(async (url, init) => {
+        sent.push(init.headers);
+        return new Response(null, {status: 404});
     });
-    assert.deepEqual([result.written, result.retired, result.removed], [[], ["0001"], []]);
-    assert.deepEqual(readdirSync(icons).sort(), [stillFile("0001", "https://a.example/old.png"), "0001.webp"].sort());
+    assert.equal(sent[0]["If-None-Match"], undefined);
+    assert.deepEqual(result.written, []);
+    result = await update(async () => new Response(await colour("#0000ff"), {headers: {ETag: '"r"'}}));
+    assert.deepEqual(result.written, ["0001"]);
+    assert.deepEqual(readdirSync(icons).sort(), [earlier, stillFile("0001", "https://a.example/new.png")].sort());
+    // a new address that fails twice is the commissioner's the second time
+    const failing = async () => (await updateIcons({sources: new Map([["0001", "https://a.example/newer.png"]]), dataDir, userAgent: "x", spacing: 0,
+        fetchImpl: async () => new Response(null, {status: 404})})).failed[0].again;
+    assert.deepEqual([await failing(), await failing()], [false, true]);
+    // a still named for its team alone is cleared
+    writeFileSync(join(icons, "0001.webp"), await stillIcon(await colour("#ff0000")));
+    result = await update(async () => new Response(null, {status: 304}));
+    assert.deepEqual(result.cleared, ["0001.webp"]);
+    assert.ok(!existsSync(join(icons, "0001.webp")));
 });
 
 test("a still's name is its team's and its upload's, the same however the address is spaced", () => {
