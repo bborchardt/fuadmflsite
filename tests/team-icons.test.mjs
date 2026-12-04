@@ -166,7 +166,11 @@ test("a new address has its own still, the earlier one's kept for the pages that
     result = await update(async () => new Response(await colour("#0000ff"), {headers: {ETag: '"r"'}}));
     assert.deepEqual(result.written, ["0001"]);
     assert.deepEqual(readdirSync(icons).sort(), [earlier, stillFile("0001", "https://a.example/new.png")].sort());
-    // stills from before they were named for the upload are cleared
+    // a new address that fails twice is the commissioner's the second time
+    const failing = async () => (await updateIcons({sources: new Map([["0001", "https://a.example/newer.png"]]), dataDir, userAgent: "x", spacing: 0,
+        fetchImpl: async () => new Response(null, {status: 404})})).failed[0].again;
+    assert.deepEqual([await failing(), await failing()], [false, true]);
+    // a still named for its team alone is cleared
     writeFileSync(join(icons, "0001.webp"), await stillIcon(await colour("#ff0000")));
     result = await update(async () => new Response(null, {status: 304}));
     assert.deepEqual(result.cleared, ["0001.webp"]);

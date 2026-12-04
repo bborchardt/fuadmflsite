@@ -154,7 +154,7 @@ Why the league site and the daily job work the way they do. MFL's own behavior i
   desktop the logo, beside the name, as there's room. Each picture is downloaded only at the width it shows.
   A list asks for the still of the upload its page names, so a past season's site shows the icons it
   had; where there's none (a new upload until the job's next run, one the job can't make a still of,
-  an icon from before the job named stills so) the upload stands in. One that won't load leaves the
+  one it has no still of) the upload stands in. One that won't load leaves the
   name, the logo giving way to the icon. The addresses come from
   MFL's page (`franchiseDatabase`), so nothing more is asked of MFL.
 - **Owners on Rosters, for members and the commissioner:** each team's owner under its name in Teams, and on a team's page

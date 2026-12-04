@@ -122,10 +122,10 @@ export async function updateIcons({sources, dataDir, userAgent, fetchImpl = fetc
         } catch (error) {
             const before = known[team] && known[team].url === url ? known[team] : null;
             result.failed.push({team, reason: withCause(error), again: Boolean(before && before.failed), had});
-            next[team] = known[team] ? {...known[team], ...(known[team].url === url ? {failed: true} : {})} : {url, failed: true};
+            next[team] = before ? {...before, failed: true} : {url, failed: true};
         }
     }
-    // <team>.webp: stills from before they were named for the upload, which nothing asks for
+    // <team>.webp, a still named for its team alone, which nothing asks for
     for (const file of existsSync(dir) ? readdirSync(dir).filter((name) => /^\d{4}\.webp$/.test(name)) : []) {
         result.cleared.push(file);
         if (write) {
