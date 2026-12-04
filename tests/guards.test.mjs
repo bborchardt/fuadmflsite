@@ -122,6 +122,8 @@ test("nothing members' browsers run, but the frozen v1, uses a regex lookbehind 
         ? walk(join(dir, entry.name)) : /\.(m?js|html)$/.test(entry.name) && files.push(join(dir, entry.name)));
     readdirSync(join(root, "site"), {withFileTypes: true}).filter((entry) => entry.isDirectory() && !["v1", "data"].includes(entry.name))
         .forEach((entry) => walk(join(root, "site", entry.name)));
+    // site's own files: start.js, and those shared with the versions (icon-still.js)
+    readdirSync(join(root, "site")).filter((name) => /\.m?js$/.test(name)).forEach((name) => files.push(join(root, "site", name)));
     walk(join(root, "mfl"));
     assert.ok(files.length > 50, `only ${files.length} files found`);
     const offending = files.filter((file) => LOOKBEHIND.test(readFileSync(file, "utf8"))).map((file) => file.slice(root.length + 1));

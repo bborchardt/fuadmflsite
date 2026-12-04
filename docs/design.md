@@ -429,6 +429,7 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   | Add's read of MFL's page (`readAddPage`, `ui/add-form.js`) | each time Add opens | MFL's picker at another version, or set up otherwise on the page: Add gives way to MFL's page, which runs MFL's own | A change to the script that keeps its version (the daily job's) |
   | `tests/export-shapes.test.mjs` | every pull request | A rule that doesn't fail without its field; an export the job reads with no rules | MFL's live exports |
   | `tests/checked.test.mjs` | every pull request | A read in v2's screens without `check: strict` or `lenient` | Whether the chosen one is right |
+  | `tests/team-icons.test.mjs` (page and export icons) | every pull request | A page's `franchiseDatabase` giving a team's icon at another address than the league export does, on each saved stage, which would have v2's lists ask for stills the job didn't name so | Pages not saved |
   | `tests/stage-pages.test.mjs` | every pull request | A reader that no longer reads a season stage's saved page | Stages not saved |
   | `pages.py` | pull requests that touch the site, header or harness | Which screen takes each saved page, each season stage's and a member's own home page layout included | Pages not saved; what changed since they were saved |
   | The daily job's check (`jobs/mfl-check.mjs`) | every morning | An export, page or feed v2 reads that MFL changed or removed, as the commissioner's team sees it; MFL's picker script's pick or bid rule changed from the saved copy Add follows | How a page draws; MFL's other scripts; the message board's pages; what only a member's own settings change; the commissioner's own pages |
@@ -512,8 +513,11 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   30px wide, so a list of ten would cost a phone over a megabyte and keep moving. Each is its first
   frame, cropped square, a few KB. A re-upload keeps its address, so the job asks each day with the
   picture's validators and remakes it only on a change; one it can't read is logged and the team's
-  still left as it was, as a picture is its owner's to fix. Nothing of the job's goes with those
-  requests, since a picture can be anywhere on the web.
+  stills left as they were, as a picture is its owner's to fix. Nothing of the job's goes with those
+  requests, since a picture can be anywhere on the web. A still is named for its team and its
+  upload's address (`site/icon-still.js`, outside the versions, as the job and each version's lists
+  must agree on it), with a copy as `<team>.webp`, the name v2's lists ask for; only the team's
+  present upload's are kept.
 - **Contract lengths:**
   - before the season (bylaws 4.4, 12.4–12.6), every player at 0 years with a salary owes one by the
     cut-down date, whatever brought him; an unsettled RFA's $0.01 marks him out. Members send them
