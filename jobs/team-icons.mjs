@@ -1,11 +1,14 @@
 // Each team's icon as a small still for v2's lists (docs/design.md): MFL serves the picture an owner
 // uploaded, often hundreds of KB and sometimes animated, for a spot 26–34px wide. The job keeps a
-// square first frame of each in league-data's data/icons/, published with the site.
+// square first frame of each in league-data's data/icons/, published with the site, named for the
+// upload (site/v2/lib/icon-still.js).
 
 import {existsSync, readFileSync, readdirSync, rmSync, writeFileSync, mkdirSync} from "node:fs";
 import {join} from "node:path";
 import sharp from "sharp";
 import {withCause} from "./network-error.mjs";
+// the name the job and every version's lists agree on, so not a version's lib/
+import {stillFile} from "../site/icon-still.js";
 
 // the largest spot, 34px, on a 3x screen
 export const ICON_PIXELS = 96;
@@ -79,23 +82,26 @@ async function download(url, known, userAgent, fetchImpl) {
     return {bytes, etag: response.headers.get("etag"), lastModified: response.headers.get("last-modified")};
 }
 
-// Brings data/icons/<team>.webp up to date with `sources`. `known` (icon-sources.json) is each
-// picture's address and its validators, so an unchanged one is answered 304 and not re-made; a
-// re-upload keeps its address, so the address alone can't tell. A picture that can't be read keeps
-// the team's still as it was. Writes nothing when `write` is false.
+// Brings data/icons/ up to date with `sources`: a team's still named for its upload
+// (site/icon-still.js), and a copy as <team>.webp, the name v2's lists ask for until they ask by the
+// upload's. `known` (icon-sources.json) is each picture's address and its validators, so an
+// unchanged one is answered 304 and not re-made; a re-upload keeps its address, so the address alone
+// can't tell. A picture that can't be read keeps the team's stills as they were. Writes nothing when
+// `write` is false.
 export async function updateIcons({sources, dataDir, userAgent, fetchImpl = fetch, write = true, spacing = SPACING_MS}) {
     const dir = join(dataDir, "data", "icons");
     const knownFile = join(dataDir, "icon-sources.json");
     const known = existsSync(knownFile) ? JSON.parse(readFileSync(knownFile, "utf8")) : {};
     const next = {};
-    const result = {written: [], removed: [], failed: []};
+    // retired: a team's still of an upload it no longer has
+    const result = {written: [], removed: [], retired: [], failed: []};
     let first = true;
     for (const [team, url] of sources) {
         if (!first) {
             await new Promise((resolve) => setTimeout(resolve, spacing));
         }
         first = false;
-        const file = join(dir, `${team}.webp`);
+        const file = join(dir, stillFile(team, url));
         const had = existsSync(file);
         try {
             const got = await download(url, had ? known[team] : null, userAgent, fetchImpl);
@@ -119,12 +125,25 @@ export async function updateIcons({sources, dataDir, userAgent, fetchImpl = fetc
             }
         }
     }
-    // a team whose owner took their icon away; an export with no icons at all is taken for MFL's
-    // glitch, not every owner's choice
+    for (const [team, url] of sources) {
+        const still = join(dir, stillFile(team, url));
+        const copy = join(dir, `${team}.webp`);
+        if (existsSync(still) && !(existsSync(copy) && readFileSync(copy).equals(readFileSync(still)))) {
+            result.written.includes(team) || result.written.push(team);
+            if (write) {
+                writeFileSync(copy, readFileSync(still));
+            }
+        }
+    }
+    // a still of an upload no team has now: the owner's old icon, or none; an export with no icons
+    // at all is taken for MFL's glitch, not every owner's choice
+    const current = new Set([...sources].flatMap(([team, url]) => [stillFile(team, url), `${team}.webp`]));
+    const failed = new Set(result.failed.map(({team}) => team));
     for (const file of existsSync(dir) && sources.size ? readdirSync(dir) : []) {
-        const team = file.replace(/\.webp$/, "");
-        if (file.endsWith(".webp") && !sources.has(team)) {
-            result.removed.push(team);
+        const team = file.replace(/(-[0-9a-f]{8})?\.webp$/, "");
+        if (file.endsWith(".webp") && !current.has(file) && !failed.has(team)) {
+            const list = sources.has(team) ? result.retired : result.removed;
+            list.includes(team) || list.push(team);
             if (write) {
                 rmSync(join(dir, file));
             }
@@ -146,7 +165,7 @@ export async function run(ctx, {league}) {
     const names = new Map(asArray(((league || {}).franchises || {}).franchise).map((team) => [team.id, team.name]));
     const named = (teams) => teams.map((team) => names.get(team) || team).join(", ");
     const sources = iconSources(league, asArray);
-    const {written, removed, failed, knownChanged} = await updateIcons({
+    const {written, removed, retired, failed, knownChanged} = await updateIcons({
         sources, dataDir, userAgent: `${repoName || "league-site"}-icons${repo ? ` (github.com/${repo})` : ""}`, write: !dryRun,
         // a picture on MFL's servers counts in the run's requests to MFL
         fetchImpl: session.countedFetch()
@@ -157,10 +176,14 @@ export async function run(ctx, {league}) {
     if (removed.length) {
         choreLog(`${dryRun ? "Dry run: would remove" : "Removed"} the team icons of ${named(removed)}, who no longer have one.`);
     }
+    if (retired.length) {
+        choreLog(`${dryRun ? "Dry run: would remove" : "Removed"} the stills of ${named(retired)}'s earlier icons.`);
+    }
     for (const {team, reason} of failed) {
         log(`Couldn't make ${named([team])}'s icon from ${sources.get(team)} (${reason}); its still is left as it was.`);
     }
-    return {changed: !dryRun && (written.length > 0 || removed.length > 0 || knownChanged), publish: !dryRun && (written.length > 0 || removed.length > 0)};
+    const files = written.length > 0 || removed.length > 0 || retired.length > 0;
+    return {changed: !dryRun && (files || knownChanged), publish: !dryRun && files};
 }
 
 // icon stills on league-data that the site doesn't have, as for snapshots
