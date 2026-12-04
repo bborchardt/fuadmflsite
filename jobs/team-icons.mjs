@@ -105,8 +105,9 @@ export async function updateIcons({sources, dataDir, userAgent, fetchImpl = fetc
         try {
             const got = await download(url, had ? known[team] : null, userAgent, fetchImpl);
             if (got.unchanged) {
-                const {failed, ...entry} = known[team];
-                next[team] = entry;
+                // read again: any failure before it is over
+                next[team] = {...known[team]};
+                delete next[team].failed;
                 continue;
             }
             const still = await stillIcon(got.bytes);
