@@ -858,7 +858,8 @@ test("the team icons' stills are made, committed and published, from wherever th
     const first = run({scenario: {exports, pictures}, env});
     assert.equal(first.status, 0, first.stdout);
     assert.ok(first.entries.includes("Updated the team icons of Alpha."), first.entries.join("\n"));
-    assert.match(first.stdout, /Couldn't make Beta's icon from https:\/\/pictures\.example\/beta\.gif \(HTTP 404\)/);
+    // gone until its owner changes it: the commissioner's, with lists showing the upload meanwhile
+    assert.ok(first.entries.some((entry) => /^Team icons: Beta's icon \(https:\/\/pictures\.example\/beta\.gif\) can't be made into a still for lists \(HTTP 404\)/.test(entry)), first.entries.join("\n"));
     assert.ok(existsSync(join(first.dataDir, "data", "icons", STILL_0001)));
     assert.deepEqual(first.output, {changed: "true", publish: "true"});
     // neither the session nor the name registered with MFL goes with a picture's request

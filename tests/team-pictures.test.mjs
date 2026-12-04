@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {parseHTML} from "./fixtures/dom.mjs";
 import {iconMarkup, stillOf, teamPicturesMarkup, useTeamPictures, withIcon} from "../site/v2/ui/team-pictures.js";
+import {stillFile} from "../site/icon-still.js";
 import {restyleTopic} from "../site/v2/ui/topic.js";
 
 const DATA = "https://bborchardt.github.io/fuadmflsite/data/";
@@ -22,8 +23,9 @@ test("before the page is set up, no team has a picture", () => {
 test("lists show the job's still for a team with an icon; the team's page the uploads", () => {
     const {document} = parseHTML("<html><body></body></html>");
     useTeamPictures({dataBase: DATA, database, doc: document});
-    assert.match(iconMarkup("0001"), /<img src="https:\/\/bborchardt\.github\.io\/fuadmflsite\/data\/icons\/0001\.webp" alt="" loading="lazy"/);
-    assert.equal(stillOf("0002"), `${DATA}icons/0002.webp`);
+    // named for the upload this page has: a past season's site asks for that one's
+    assert.match(iconMarkup("0001"), /<img src="https:\/\/bborchardt\.github\.io\/fuadmflsite\/data\/icons\/0001-56ca09b6\.webp" data-fuad-upload="https:\/\/www44\.myfantasyleague\.com\/fflnetdynamic2026\/48571_franchise_icon0001\.png" alt="" loading="lazy"/);
+    assert.equal(stillOf("0002"), `${DATA}icons/${stillFile("0002", "https://i.example/beta.gif")}`);
     // no icon, or not a web address, or the commissioner: none
     for (const team of ["0003", "0004", "0000", "0099"]) {
         assert.equal(iconMarkup(team), "", team);
@@ -48,7 +50,10 @@ test("a picture that won't load leaves the name; a logo that won't, the icon; a 
     // a picture's error doesn't bubble, which the page's capturing listener catches
     const fail = (image) => image.dispatchEvent(new document.defaultView.Event("error"));
 
+    // a still that isn't there (an icon since changed) gives way to the upload; an upload that won't, to the name
     document.getElementById("list").innerHTML = withIcon("0001", "Alpha");
+    fail(document.querySelector("#list img"));
+    assert.match(document.querySelector("#list img").getAttribute("src"), /icon0001\.png$/);
     fail(document.querySelector("#list img"));
     assert.ok(!document.querySelector("#list .fuad-team-pic"));
     assert.match(document.getElementById("list").textContent, /Alpha/);
@@ -71,7 +76,7 @@ test("a board post's badge is the poster's still, MFL's upload kept for if it wo
     useTeamPictures({dataBase: DATA, database, doc});
     assert.equal(restyleTopic(doc), true);
     const avatar = doc.querySelector(".fuad-post-avatar img");
-    assert.equal(avatar.getAttribute("src"), `${DATA}icons/0001.webp`);
+    assert.equal(avatar.getAttribute("src"), `${DATA}icons/${stillFile("0001", "https://www44.myfantasyleague.com/fflnetdynamic2026/48571_franchise_icon0001.png")}`);
     assert.match(avatar.getAttribute("data-fuad-upload"), /48571_franchise_icon0001\.png$/);
 });
 

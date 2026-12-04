@@ -1,9 +1,10 @@
 // Each team's icon as a small still for v2's lists (docs/design.md): MFL serves the picture an owner
 // uploaded, often hundreds of KB and sometimes animated, for a spot 26–34px wide. The job keeps a
 // square first frame of each in league-data's data/icons/, published with the site, named for the
-// upload (site/icon-still.js).
+// upload (site/icon-still.js). Each is kept, so a past season's site, whose page names the icon a
+// team had then, finds its still; a list with none for its icon shows the upload.
 
-import {existsSync, readFileSync, readdirSync, rmSync, writeFileSync, mkdirSync} from "node:fs";
+import {existsSync, readFileSync, readdirSync, writeFileSync, mkdirSync} from "node:fs";
 import {join} from "node:path";
 import sharp from "sharp";
 import {withCause} from "./network-error.mjs";
@@ -63,10 +64,11 @@ async function download(url, known, userAgent, fetchImpl) {
         return {unchanged: true};
     }
     if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
+        // gone or refused, until the owner changes it; a busy or failing server may answer tomorrow
+        throw Object.assign(new Error(`HTTP ${response.status}`), {lasting: response.status < 500 && ![408, 429].includes(response.status)});
     }
     if (Number(response.headers.get("content-length")) > MAX_ICON_BYTES) {
-        throw new Error("larger than the job takes");
+        throw Object.assign(new Error("larger than the job takes"), {lasting: true});
     }
     // counted as it comes, as a reply needn't say its length
     const chunks = [];
@@ -74,7 +76,7 @@ async function download(url, known, userAgent, fetchImpl) {
     for await (const chunk of response.body || []) {
         size += chunk.length;
         if (size > MAX_ICON_BYTES) {
-            throw new Error("larger than the job takes");
+            throw Object.assign(new Error("larger than the job takes"), {lasting: true});
         }
         chunks.push(chunk);
     }
@@ -83,18 +85,16 @@ async function download(url, known, userAgent, fetchImpl) {
 }
 
 // Brings data/icons/ up to date with `sources`: a team's still named for its upload
-// (site/icon-still.js), and a copy as <team>.webp, the name v2's lists ask for until they ask by the
-// upload's. `known` (icon-sources.json) is each picture's address and its validators, so an
-// unchanged one is answered 304 and not re-made; a re-upload keeps its address, so the address alone
-// can't tell. A picture that can't be read keeps the team's stills as they were. Writes nothing when
-// `write` is false.
+// (site/icon-still.js), none ever removed. `known` (icon-sources.json) is each picture's address and
+// its validators, so an unchanged one is answered 304 and not re-made; a re-upload keeps its address,
+// so the address alone can't tell. A picture that can't be read is in `failed`, `lasting` when it
+// won't be read until its owner changes it. Writes nothing when `write` is false.
 export async function updateIcons({sources, dataDir, userAgent, fetchImpl = fetch, write = true, spacing = SPACING_MS}) {
     const dir = join(dataDir, "data", "icons");
     const knownFile = join(dataDir, "icon-sources.json");
     const known = existsSync(knownFile) ? JSON.parse(readFileSync(knownFile, "utf8")) : {};
     const next = {};
-    // retired: a team's still of an upload it no longer has
-    const result = {written: [], removed: [], retired: [], failed: []};
+    const result = {written: [], failed: []};
     let first = true;
     for (const [team, url] of sources) {
         if (!first) {
@@ -109,7 +109,10 @@ export async function updateIcons({sources, dataDir, userAgent, fetchImpl = fetc
                 next[team] = known[team];
                 continue;
             }
-            const still = await stillIcon(got.bytes);
+            // a picture sharp can't make a still of won't become one by asking again
+            const still = await stillIcon(got.bytes).catch((error) => {
+                throw Object.assign(error, {lasting: true});
+            });
             next[team] = {url, ...(got.etag ? {etag: got.etag} : {}), ...(got.lastModified ? {lastModified: got.lastModified} : {})};
             if (!had || !readFileSync(file).equals(still)) {
                 result.written.push(team);
@@ -119,38 +122,9 @@ export async function updateIcons({sources, dataDir, userAgent, fetchImpl = fetc
                 }
             }
         } catch (error) {
-            result.failed.push({team, reason: withCause(error)});
+            result.failed.push({team, reason: withCause(error), lasting: Boolean(error.lasting)});
             if (known[team]) {
                 next[team] = known[team];
-            }
-        }
-    }
-    for (const [team, url] of sources) {
-        const still = join(dir, stillFile(team, url));
-        const copy = join(dir, `${team}.webp`);
-        if (existsSync(still) && !(existsSync(copy) && readFileSync(copy).equals(readFileSync(still)))) {
-            result.written.includes(team) || result.written.push(team);
-            if (write) {
-                writeFileSync(copy, readFileSync(still));
-            }
-        }
-    }
-    // a still of an upload no team has now: the owner's old icon, or none; an export with no icons
-    // at all is taken for MFL's glitch, not every owner's choice
-    const current = new Set([...sources].flatMap(([team, url]) => [stillFile(team, url), `${team}.webp`]));
-    // a team whose new upload couldn't be read keeps the still of the one before
-    for (const {team} of result.failed) {
-        if (known[team]) {
-            current.add(stillFile(team, known[team].url));
-        }
-    }
-    for (const file of existsSync(dir) && sources.size ? readdirSync(dir) : []) {
-        const team = file.replace(/(-[0-9a-f]{8})?\.webp$/, "");
-        if (file.endsWith(".webp") && !current.has(file)) {
-            const list = sources.has(team) ? result.retired : result.removed;
-            list.includes(team) || list.push(team);
-            if (write) {
-                rmSync(join(dir, file));
             }
         }
     }
@@ -162,15 +136,16 @@ export async function updateIcons({sources, dataDir, userAgent, fetchImpl = fetc
     return result;
 }
 
-// The chore: the stills of the team icons v2's lists show. A picture that can't be read is only
-// logged: it's its owner's, and the team's still stays as it was.
+// The chore: the stills of the team icons v2's lists show. A picture that won't become a still is its
+// owner's to change, so the commissioner's, each team's item kept while it lasts; one that may be read
+// tomorrow is a warning. Either way lists show the upload.
 export async function run(ctx, {league}) {
-    const {lib, session, dryRun, dataDir, repo, repoName, log, choreLog} = ctx;
+    const {lib, session, dryRun, dataDir, repo, repoName, choreLog, forCommissioner, warning} = ctx;
     const {asArray} = lib.mfl;
     const names = new Map(asArray(((league || {}).franchises || {}).franchise).map((team) => [team.id, team.name]));
     const named = (teams) => teams.map((team) => names.get(team) || team).join(", ");
     const sources = iconSources(league, asArray);
-    const {written, removed, retired, failed, knownChanged} = await updateIcons({
+    const {written, failed, knownChanged} = await updateIcons({
         sources, dataDir, userAgent: `${repoName || "league-site"}-icons${repo ? ` (github.com/${repo})` : ""}`, write: !dryRun,
         // a picture on MFL's servers counts in the run's requests to MFL
         fetchImpl: session.countedFetch()
@@ -178,17 +153,15 @@ export async function run(ctx, {league}) {
     if (written.length) {
         choreLog(`${dryRun ? "Dry run: would update" : "Updated"} the team icons of ${named(written)}.`);
     }
-    if (removed.length) {
-        choreLog(`${dryRun ? "Dry run: would remove" : "Removed"} the team icons of ${named(removed)}, who no longer have one.`);
+    for (const {team, reason, lasting} of failed) {
+        const text = `Team icons: ${named([team])}'s icon (${sources.get(team)}) can't be made into a still for lists (${reason}), so they show the picture as uploaded`;
+        if (lasting) {
+            forCommissioner(`${text}. A JPEG, PNG, GIF or WebP under ${MAX_ICON_BYTES / 1024 / 1024} MB, at an address that answers, fixes it.`, `Team icons: ${team}`);
+        } else {
+            warning(`${text} today. Nothing to do if the next run makes it.`);
+        }
     }
-    if (retired.length) {
-        choreLog(`${dryRun ? "Dry run: would remove" : "Removed"} the stills of ${named(retired)}'s earlier icons.`);
-    }
-    for (const {team, reason} of failed) {
-        log(`Couldn't make ${named([team])}'s icon from ${sources.get(team)} (${reason}); its still is left as it was.`);
-    }
-    const files = written.length > 0 || removed.length > 0 || retired.length > 0;
-    return {changed: !dryRun && (files || knownChanged), publish: !dryRun && files};
+    return {changed: !dryRun && (written.length > 0 || knownChanged), publish: !dryRun && written.length > 0};
 }
 
 // icon stills on league-data that the site doesn't have, as for snapshots
