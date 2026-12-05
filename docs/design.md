@@ -882,9 +882,9 @@ settings file (docs/settings.md); the numbers below are this league's. A rule ch
   signing, and only for players DynastyProcess has MFL's id for (about 95% of active QBs, RBs, WRs,
   TEs and kickers in December 2026; those without are mostly on practice squads).
 - The hub's run counts FantasyCalc's 3 hours from the values it last published: a run that asks but
-  publishes nothing (its deploy failing, or a hub with no index and another source failing), or two
-  runs at once (one by hand during the morning's), let a run ask again sooner. All are rare, and the
-  next run is usually the next morning's.
+  publishes nothing (its deploy failing, or a hub with no index and another source failing) lets the
+  next run ask again sooner. Both are rare, and the next run is usually the next morning's. Runs
+  don't overlap: the hub's workflow queues each behind the last (its `concurrency`).
 - League › Scores previews lineups one week ahead only: the week after MFL's current one draws as
   the current week does before kickoff, from the lineups MFL lists for it (docs/mfl.md: This week's
   lineups); a later week, or the next one without starters, shows only its pairings.
