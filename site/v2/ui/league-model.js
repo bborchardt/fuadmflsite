@@ -537,9 +537,8 @@ export function pairLines(a, b) {
 }
 
 // the weeks Scores picks from: it opens on the current week, and goes as far as the schedule's last
-// with games, or the current one if later (a playoff week the schedule doesn't list yet). After the
-// season MFL's current week runs on past the league's last (2025's was 22 of 17), so both stop at
-// `endWeek`
+// with games, or the current one if later (a playoff week the schedule doesn't list yet). Both stop
+// at `endWeek`, as MFL's current week runs on past it after the season (docs/mfl.md: Weeks)
 export function scoresWeeks({currentWeek, lastScheduled, endWeek}) {
     const first = Math.min(currentWeek, endWeek);
     return {first, last: Math.min(Math.max(currentWeek, lastScheduled || 0), endWeek)};
