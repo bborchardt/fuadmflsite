@@ -5,7 +5,7 @@ import {tmpdir} from "node:os";
 import {join} from "node:path";
 import * as source from "../jobs/nfl-contracts.mjs";
 import {MIN_PLAYERS, NFLVERSE_CONTRACTS, contractsText, nflContracts} from "../jobs/nfl-contracts.mjs";
-import {build, write} from "../jobs/nfl-data.mjs";
+import {PAGE, build, creditsPage, write} from "../jobs/nfl-data.mjs";
 import {PLAYER_IDS} from "../jobs/backup-starters.mjs";
 import {contractSection, loadContracts} from "../site/v2/ui/nfl-contracts.js";
 import {CONTRACTS_FILE, CONTRACTS_URL, readContracts} from "../site/v2/ui/nfl-contracts-model.js";
@@ -147,7 +147,8 @@ const FIXTURES = {
 };
 const HUB = "https://example.github.io/hub/";
 const NOW = new Date("2026-12-02T08:10:00Z");
-// `hub`: {path: text} as the hub serves it; a path missing is a 404, null a server error
+// `hub`: {path: text} as the hub serves it; a path missing is a 404, null a server error. The
+// contracts alone, as the values have their own tests (nfl-values.test.mjs).
 function runWith({files = FIXTURES, hub = {}} = {}) {
     const logged = [];
     const fetchImpl = async (url) => {
@@ -161,7 +162,7 @@ function runWith({files = FIXTURES, hub = {}} = {}) {
         }
         return body === undefined ? new Response("", {status: 404}) : new Response(body);
     };
-    return {done: build({hub: HUB, now: NOW, log: (line) => logged.push(line), fetchImpl}), logged};
+    return {done: build({hub: HUB, sources: [source], now: NOW, log: (line) => logged.push(line), fetchImpl}), logged};
 }
 const asHub = (files) => Object.fromEntries(files);
 
@@ -171,7 +172,7 @@ test("the hub's first run publishes the contracts and an index; cap hits from la
     assert.equal(changed, true);
     assert.deepEqual(failed, []);
     assert.deepEqual(run.logged, ["NFL contracts: 320 players, contracts/v1.json changed."]);
-    assert.deepEqual([...files.keys()].sort(), ["contracts/v1.json", "index.json"]);
+    assert.deepEqual([...files.keys()].sort(), ["contracts/v1.json", "index.html", "index.json"]);
     const text = files.get("contracts/v1.json");
     assert.match(text, /^\{"source":"OverTheCap, via nflverse","capHitsFrom":2025,"players":\{\n"90000":/);
     assert.deepEqual(JSON.parse(text).players["90000"].capHits, [[2025, 4], [2026, 4], [2027, 4]]);
@@ -194,7 +195,7 @@ test("a run with nothing new publishes nothing, the index's dates kept", async (
 
 test("a source that fails keeps its files as the hub has them, and the run says so", async () => {
     const tooFew = FIXTURES[PLAYER_IDS].split("\r\n").slice(0, 100).join("\r\n") + "\r\n";
-    const hub = {"index.json": JSON.stringify({files: {"contracts/v1.json": {source: "NFL contracts", updated: "2026-11-01T08:10:00.000Z"}}}), "contracts/v1.json": "kept"};
+    const hub = {"index.json": JSON.stringify({files: {"contracts/v1.json": {source: "NFL contracts", updated: "2026-11-01T08:10:00.000Z"}}}), "contracts/v1.json": "kept", [PAGE]: creditsPage([source])};
     for (const [files, message] of [
         [{...FIXTURES, [NFLVERSE_CONTRACTS]: undefined}, `Couldn't load ${NFLVERSE_CONTRACTS}: HTTP 404`],
         [{...FIXTURES, [PLAYER_IDS]: undefined}, `Couldn't load ${PLAYER_IDS}: HTTP 404`],
@@ -227,4 +228,15 @@ test("a hub that can't be read publishes nothing, rather than lose what's on it;
     assert.equal(changed, true);
     assert.equal(files.has("contracts/v0.json"), false);
     assert.equal(run.logged[0], "Retiring contracts/v0.json.");
+});
+
+test("the hub's page credits each source's data, with links that need no script, and is published again when it changes", async () => {
+    const page = creditsPage([source]);
+    assert.match(page, /<li>NFL contracts: <a href="https:\/\/overthecap\.com">OverTheCap<\/a>, <a href="https:\/\/github\.com\/nflverse\/nflverse-data">nflverse<\/a><\/li>/);
+    assert.doesNotMatch(page, /<script/);
+    const {files} = await runWith().done;
+    assert.equal(files.get(PAGE), page);
+    // the same files but an older page: published again
+    const run = runWith({hub: {...asHub(files), [PAGE]: "<p>old</p>"}});
+    assert.equal((await run.done).changed, true);
 });

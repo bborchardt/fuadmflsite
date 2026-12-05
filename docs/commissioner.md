@@ -159,8 +159,11 @@ gets it recorded twice.
 
 The "NFL data" workflow, under the Actions tab of the hub repository (bborchardt/fuad-nfl-data),
 runs every morning (docs/design.md: NFL data) for every league at once: it publishes the NFL contracts the
-player popup shows (OverTheCap's, from nflverse) to the hub's Pages. Run it by hand to have a change
-show at once; ticking Dry run reads and checks everything and publishes nothing.
+player popup shows (OverTheCap's, from nflverse) and FantasyCalc's dynasty values to the hub's Pages,
+with a page crediting each source. Run it by hand to have a change
+show at once; ticking Dry run reads and checks everything and publishes nothing. A run within 3
+hours of the last one that published the values keeps them rather than ask FantasyCalc again, and a
+dry run doesn't ask it (docs/design.md: NFL data).
 
 ## The devices form
 
@@ -228,9 +231,10 @@ week 12's kickoff.
   stops every version, not only the beta. Then make the same change in `mfl/message-header.html`
   through a pull request, so the next paste doesn't bring it back (Betas and versions).
 - **A failed "NFL data" run** (Actions in the hub repository, bborchardt/fuad-nfl-data; GitHub
-  emails you): nflverse's contracts file or DynastyProcess's id list couldn't be had, or has changed,
-  or the hub's Pages couldn't be read. The popup keeps showing the contracts from the last run that
-  published them, so one that clears on the next run needs nothing; one that keeps coming back is a
+  emails you): nflverse's contracts file, DynastyProcess's id list or FantasyCalc's values couldn't
+  be had, or have changed, or the hub's Pages couldn't be read. The hub keeps each failed source's
+  file from the last run that published it (the popup's contracts included), so one that clears on
+  the next run needs nothing; one that keeps coming back is a
   code change.
 - **An "MFL check" item** is one of three kinds:
   - **A warning ending "Nothing to do if the next run reads it":** MFL didn't give that page, feed or

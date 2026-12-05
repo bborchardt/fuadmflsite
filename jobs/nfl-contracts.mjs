@@ -7,6 +7,11 @@ import {PLAYER_IDS, readCsv} from "./backup-starters.mjs";
 import {networkError} from "./network-error.mjs";
 
 export const NAME = "NFL contracts";
+// who the hub's page credits, a line each: what, from whom
+export const CREDITS = [
+    {what: "NFL contracts", by: [["OverTheCap", "https://overthecap.com"], ["nflverse", "https://github.com/nflverse/nflverse-data"]]},
+    {what: "Player ids", by: [["DynastyProcess", "https://github.com/dynastyprocess/data"]]}
+];
 export const NFLVERSE_CONTRACTS = "https://github.com/nflverse/nflverse-data/releases/download/contracts/historical_contracts.parquet";
 // the hub's file, versioned as v2 reads it (ui/nfl-contracts-model.js): a change v2's reader can't
 // take is written as v2.json beside it
