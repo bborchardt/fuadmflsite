@@ -111,6 +111,10 @@ test("Winners: so far in season, payouts once final; the viewer's row and titles
     // a prize with its team and no amount isn't the one with no team, whose place is drawn alone
     assert.match(ended, /<div class="fuad-prize">\s*<span class="fuad-prize-place fuad-mine">1st/);
     assert.match(unknown, /<div class="fuad-prize fuad-prize-open">/);
+    // MFL's accounting report, at the heading's right, when given
+    const linked = winnersMarkup(result, {viewer: "0001", final: "", teamHref: (id) => `#rosters-teams/${id}`, accountingHref: "https://www44.myfantasyleague.com/2025/accounting_report?L=48571"});
+    assert.match(linked, /<div class="fuad-panel-head"><h2 class="fuad-panel-heading" id="fuad-won">Won so far<\/h2><span class="fuad-panel-actions"><a href="https:\/\/www44\.myfantasyleague\.com\/2025\/accounting_report\?L&#x3D;48571">Accounting<\/a><\/span><\/div>/);
+    assert.doesNotMatch(html, /Accounting<\/a>/);
     // a result saved before the weekly prize was in it
     assert.match(winnersMarkup({...result, weeklyPrize: undefined}, {viewer: "0001", final: "", teamHref: (id) => `#rosters-teams/${id}`}), /Weekly points · 2 × \$15/);
     const final = winnersMarkup({...result, prizes: [{place: "1st", share: 0.6, amount: 300, team: "0001"}], rows: [{...result.rows[0], prize: {place: "1st", amount: 300}}]}, {viewer: "0001", final: "2025", teamHref: (id) => `#rosters-teams/${id}`});

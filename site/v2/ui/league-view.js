@@ -328,8 +328,10 @@ export function positionsMarkup(rows, {viewer, teamHref}) {
 
 // ---- Winners ----
 
-// `final`: the year, for last season's shown on this one's site; `over`: the season shown has ended
-export function winnersMarkup(result, {viewer, final, over = Boolean(final), teamHref}) {
+// `final`: the year, for last season's shown on this one's site; `over`: the season shown has ended;
+// `accountingHref`: MFL's accounting report for the season shown, which has what the panel leaves out
+// (a credit carried over, the commissioner's bookkeeping)
+export function winnersMarkup(result, {viewer, final, over = Boolean(final), teamHref, accountingHref = ""}) {
     const today = over ? "" : '<p class="fuad-meta fuad-if">If the season ended today</p>';
     const named = result.prizes.some((prize) => prize.team);
     const division = result.divisionPrize > 0;
@@ -365,7 +367,7 @@ export function winnersMarkup(result, {viewer, final, over = Boolean(final), tea
         <div class="fuad-pot-line fuad-pot-total"><dt>For the playoffs</dt><dd>${result.forPlayoffs === null ? "—" : esc(ledger(result.forPlayoffs))}</dd></div>
     </dl>`;
     return `<section class="fuad-panel" aria-labelledby="fuad-won">
-            <h2 class="fuad-panel-heading" id="fuad-won">${final ? `${esc(final)} payouts` : over ? "Payouts" : "Won so far"}</h2>${today}
+            ${accountingHref ? '<div class="fuad-panel-head">' : ""}<h2 class="fuad-panel-heading" id="fuad-won">${final ? `${esc(final)} payouts` : over ? "Payouts" : "Won so far"}</h2>${accountingHref ? `<span class="fuad-panel-actions"><a href="${esc(accountingHref)}">Accounting</a></span></div>` : ""}${today}
             ${phone}${desktop}
         </section>
         <section class="fuad-panel" aria-labelledby="fuad-prizes">

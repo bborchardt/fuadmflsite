@@ -779,7 +779,8 @@ settings file (docs/settings.md); the numbers below are this league's. A rule ch
   league's payouts can be dollar amounts (docs/settings.md: `allPlayTop`, `placeAmounts`,
   `divisionWinner`). The
   pot is the accounting's league-wide entries; before they're recorded the prizes show their shares
-  without amounts. In the playoffs and for a past season, Standings shows the playoffs as they stand
+  without amounts. A team's own entries (a credit carried over, the commissioner's bookkeeping) aren't
+  shown: the panel's heading links MFL's accounting report for the season shown, which has them all. In the playoffs and for a past season, Standings shows the playoffs as they stand
   (`ui/bracket-model.js`) in place of the seeds: MFL's championship and 3rd place brackets round by
   round, or a `playoffs.rounds` league's rounds ranked on their totals; the seeds show when neither
   can be read.
