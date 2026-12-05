@@ -1,23 +1,46 @@
 // The NFL data hub (docs/design.md: NFL data): data every league's site reads and no league owns,
 // published to its own repository's GitHub Pages (bborchardt/fuad-nfl-data), so publishing never
 // redeploys the site. The hub's workflow calls .github/workflows/nfl-data.yml, which runs this with
-// this repository's code. Each source (today the NFL contracts) writes its own versioned files; as a
-// deploy replaces the whole site, a run republishes every file, keeping as it was any whose source
-// failed, and an index.json saying when each last changed.
+// this repository's code. Each source (the NFL contracts, the dynasty values) writes its own versioned
+// files; as a deploy replaces the whole site, a run republishes every file, keeping as it was any
+// whose source failed, an index.json saying when each last changed, and a page crediting each source.
 //
 // Environment, run as a script:
 //   NFL_DATA_HUB    the hub's Pages address, e.g. https://bborchardt.github.io/fuad-nfl-data/
 //   OUT_DIR         where to write the site the workflow publishes
+//   DRY_RUN         "true" on a run that publishes nothing, which a source may not ask its own source on
 //   GITHUB_OUTPUT   set by GitHub Actions; receives changed=true|false and failed=true|false
 
 import {appendFileSync, mkdirSync, writeFileSync} from "node:fs";
 import {dirname, join} from "node:path";
 import {pathToFileURL} from "node:url";
 import * as nflContracts from "./nfl-contracts.mjs";
+import * as nflValues from "./nfl-values.mjs";
 import {networkError} from "./network-error.mjs";
 
-export const SOURCES = [nflContracts];
+export const SOURCES = [nflContracts, nflValues];
 export const INDEX = "index.json";
+export const PAGE = "index.html";
+
+const esc = (text) => String(text).replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;"})[c]);
+
+// the hub's page: plain HTML, with no script, crediting each source's data to whom it's from
+export function creditsPage(sources) {
+    const lines = sources.flatMap((source) => source.CREDITS).map(({what, by}) =>
+        `<li>${esc(what)}: ${by.map(([name, url]) => `<a href="${esc(url)}">${esc(name)}</a>`).join(", ")}</li>`);
+    return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>NFL data</title></head>
+<body>
+<h1>NFL data</h1>
+<p>Data the league sites read, published each morning. It comes from:</p>
+<ul>
+${lines.join("\n")}
+</ul>
+</body>
+</html>
+`;
+}
 
 // the hub's copy of a file: its text, null when it isn't there (404), or a throw for anything else, as a
 // hub that can't be read can't be republished without losing what's on it
@@ -36,7 +59,7 @@ async function hubFile(url, fetchImpl, now) {
 }
 
 // {files: Map(path → text), changed, failed: [message]}: the hub's files as they should be published
-export async function build({hub, sources = SOURCES, fetchImpl = fetch, now = new Date(), log = console.log}) {
+export async function build({hub, sources = SOURCES, fetchImpl = fetch, now = new Date(), log = console.log, dryRun = false}) {
     const indexText = await hubFile(`${hub}${INDEX}`, fetchImpl, now);
     const index = indexText === null ? {files: {}} : JSON.parse(indexText);
     if (!index || !index.files || typeof index.files !== "object" || Array.isArray(index.files)) {
@@ -60,10 +83,16 @@ export async function build({hub, sources = SOURCES, fetchImpl = fetch, now = ne
         files.set(path, text);
         entries[path] = entry;
     }
+    // a page that names a source no longer, or not yet, is published again
+    const page = creditsPage(sources);
+    if (await hubFile(`${hub}${PAGE}`, fetchImpl, now) !== page) {
+        changed = true;
+    }
+    files.set(PAGE, page);
     const failed = [];
     for (const source of sources) {
         try {
-            const made = await source.make({now, fetchImpl});
+            const made = await source.make({now, fetchImpl, published: {...entries}, dryRun});
             const differ = Object.entries(made.files).filter(([path, text]) => files.get(path) !== text);
             for (const [path, text] of differ) {
                 files.set(path, text);
@@ -71,6 +100,11 @@ export async function build({hub, sources = SOURCES, fetchImpl = fetch, now = ne
             }
             changed = changed || differ.length > 0;
             log(`${source.NAME}: ${made.summary}, ${differ.length ? `${differ.map(([path]) => path).join(", ")} changed` : "unchanged"}.`);
+            // a source that made some of its files and failed on others: those stay as the hub has them
+            for (const message of made.failed || []) {
+                failed.push(`${source.NAME}: ${message}`);
+                log(`${source.NAME} failed in part, so those files stay as they are: ${message}`);
+            }
         } catch (error) {
             // its files stay as the hub has them
             failed.push(`${source.NAME}: ${error.message}`);
@@ -101,7 +135,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     if (!hub || !hub.endsWith("/") || !outDir) {
         throw new Error("NFL_DATA_HUB (ending in /) and OUT_DIR must be set");
     }
-    const {files, changed, failed} = await build({hub});
+    const {files, changed, failed} = await build({hub, dryRun: process.env.DRY_RUN === "true"});
     write(outDir, files);
     for (const message of failed) {
         console.error(`::error title=NFL data::${message}`);

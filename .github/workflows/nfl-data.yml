@@ -43,6 +43,7 @@ jobs:
         id: run
         env:
           OUT_DIR: ${{ runner.temp }}/hub
+          DRY_RUN: ${{ inputs.dry_run }}
         # from github.repository, which every event has (a schedule's payload has no repository)
         run: |
           owner="${GITHUB_REPOSITORY%%/*}"

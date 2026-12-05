@@ -62,7 +62,7 @@ from AGENTS.md.
   GitHub's API, which only the commissioner's Home asks, after My alerts first draws. The NFL data
   hub is GitHub Pages too, but another site's, which only the player popup asks, as it opens. The daily job depends on MFL, GitHub, and, for backup starters, nflverse's weekly rosters
   and DynastyProcess's player IDs; the NFL data hub's run on nflverse's contracts, DynastyProcess's
-  player IDs and the hub's own Pages. Any new outside service is a decision recorded under Accepted decisions, saying what
+  player IDs, FantasyCalc's values and the hub's own Pages. Any new outside service is a decision recorded under Accepted decisions, saying what
   happens while it's down.
 - Design docs: docs/design.md, docs/mfl.md.
 
@@ -153,6 +153,10 @@ from AGENTS.md.
   under 300 players, the run fails (emailing the hub's owner) and the hub keeps the last file, which
   the popup goes on showing; the next run tries again. A hub that can't be read publishes nothing.
   (jobs/nfl-data.mjs, jobs/nfl-contracts.mjs)
+- FantasyCalc's dynasty values: the NFL data hub's run asks for each league format once each morning,
+  within its terms (docs/design.md: NFL data). While it's down, or answers under 300 players with
+  MFL's id, the run fails (emailing the hub's owner) and the hub keeps the last file; the next run
+  tries again. (jobs/nfl-values.mjs)
 - nflverse weekly rosters and DynastyProcess player IDs: backup starters reads them, and only when a
   week has backups waiting. While either is down, the run flags, nothing is written for unsettled
   weeks, payouts wait, and the next run tries again. (jobs/backup-starters.mjs: `loadNflverse`, and
