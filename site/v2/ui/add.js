@@ -37,7 +37,7 @@ import {
     rewriteComment,
     yearsIn
 } from "./add-model.js";
-import {firstLast, surname, teamState} from "./moves-model.js";
+import {firstLast, readRightsRefusal, surname, teamState} from "./moves-model.js";
 import {addFields, readAddPage} from "./add-form.js";
 import {askedPlayer} from "./nav.js";
 import {drawHere, markSaving} from "./here.js";
@@ -170,9 +170,12 @@ export async function drawAdd({context, franchiseId, source = document, mount: g
     }
     // MFL's Add/Drop page itself, should its form name no address to post to
     const page = readAddPage(source, given ? `${window.location.origin}/${context.season}/add_drop?L=${encodeURIComponent(context.leagueId)}` : window.location.href);
-    // not the page v2 knows (MFL changed it, its picker included): MFL's own page, restyled
+    // not the page v2 knows (MFL changed it, its picker included), or the teams' add right taken away:
+    // MFL's own page, restyled
     if (!page) {
-        pageChanged("Add/Drop page");
+        if (!readRightsRefusal(source, "Player Add")) {
+            pageChanged("Add/Drop page");
+        }
         standAside();
         return;
     }

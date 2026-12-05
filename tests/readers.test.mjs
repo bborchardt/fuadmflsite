@@ -25,6 +25,7 @@ import {readScoring, readSettings} from "../site/v2/ui/rules-model.js";
 import {readProjections, readStats} from "../site/v2/ui/live-scoring.js";
 import {readChat} from "../site/v2/ui/home-feeds.js";
 import {readIRPage} from "../site/v2/ui/ir-model.js";
+import {readRightsRefusal} from "../site/v2/ui/moves-model.js";
 import {readSetupNav} from "../site/v2/ui/setup.js";
 import {readLineupForm} from "../jobs/backup-starters.mjs";
 import {pageChecks} from "../jobs/mfl-check.mjs";
@@ -58,6 +59,7 @@ const READERS = {
     readCustomizeForm: [onDoc(readCustomizeForm), fixture("pages/member/csetup-FCUSTOM.html")],
     readSetupNav: [onDoc((page) => readSetupNav(page.querySelector("#withmenus > span.reportnavigation"))), fixture("pages/member/csetup-SKIN.html")],
     readIRPage: [onDoc((page) => readIRPage(page, "0001")), fixture("pages/member/options-O18.html")],
+    readRightsRefusal: [onDoc((page) => readRightsRefusal(page, "Trading")), fixture("trades-refused-2025.html")],
     readPowerPage: [readPowerPage, fixture("pages/guest/options-O101.html")],
     readChampions: [readChampions, fixture("history-champions.html")],
     readCareer: [readCareer, fixture("history-career.html")],

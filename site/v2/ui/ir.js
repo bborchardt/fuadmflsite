@@ -10,7 +10,7 @@ import {pageFetch} from "./page-fetch.js";
 import {strict, unlessChanged} from "./checked.js";
 import {pageChanged, placeholders} from "./panel.js";
 import {Refused, WIDE, failedLine, leaveFlash, limitsApply, loadData, loadFailed, readBack, refusal, rosterStatuses, send, takeFlash} from "./moves.js";
-import {teamState} from "./moves-model.js";
+import {readRightsRefusal, teamState} from "./moves-model.js";
 import {checkIR, dropChoices, injuryReport, irBlockText, irFields, irGroups, movesText, readIRPage, rosterFromPage, savedMoves} from "./ir-model.js";
 import {controlSelector, irMarkup, loadingMarkup, moveCount} from "./ir-view.js";
 import {replaceEntry} from "./dialog.js";
@@ -54,10 +54,11 @@ export async function drawIR({context, franchiseId, dropHref, source = document,
         return;
     }
     const page = readIRPage(source, franchiseId);
-    // not the page v2 knows (MFL changed it), or another team's: MFL's own page, restyled
+    // not the page v2 knows (MFL changed it), another team's, or the teams' IR right taken away: MFL's
+    // own page, restyled
     if (!page) {
         const form = [...source.querySelectorAll("form")].find((node) => /\/ir$/.test(node.getAttribute("action") || "") && node.elements.FRANCHISE_ID);
-        if (!form || form.elements.FRANCHISE_ID.value === franchiseId) {
+        if (form ? form.elements.FRANCHISE_ID.value === franchiseId : !readRightsRefusal(source, "Injured Reserve")) {
             pageChanged("Injured Reserve page");
         }
         standAside();

@@ -139,6 +139,16 @@ test("Lineup's refusal in place of the form is as v2 takes it, not a change", as
     assert.deepEqual(changed, []);
 });
 
+test("MFL's refusal when the teams' right is taken away, in place of Add/Drop, IR or Trades, is as v2 takes it, not a change", async () => {
+    const refused = {"/add_drop?": "add-refused-2025.html", "O=18": "ir-refused-2025.html", "O=05": "trades-refused-2025.html"};
+    const pageRead = (path) => {
+        const name = Object.entries(refused).find(([part]) => new RegExp(part.replace("?", "\\?")).test(path));
+        return name ? {status: 200, body: fixture(name[1])} : savedPage(path);
+    };
+    const {changed} = await run(CONTEXT, {pageRead});
+    assert.deepEqual(changed, []);
+});
+
 test("Trades closed, MFL's note in place of the teams to trade with, is as v2 takes it; with neither it's a change", async () => {
     const page = fixture("pages/member/options-O05.html");
     const form = /<form action="options" method="post">\s*<h3>Select Franchise[\s\S]*?<\/form>/;

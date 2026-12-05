@@ -308,6 +308,8 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   devices form counts (Devices), so an MFL change is seen without a member reporting it. A page MFL
   draws in place of the one asked for, for an ordinary reason, is recognised and not logged: Lineup's
   refusal ("You may not set your lineup at this time because …": the season over, a roster to fix),
+  MFL's refusal when the commissioner has taken a right from the teams ("Franchise Owners Do Not Have
+  Player Add Rights In This League", as on a finished season's site) on Add/Drop, IR or Trades,
   another team's IR page, MFL's answer to an add made on its own form.
 - **Moves that can't check fall back to MFL's page:** when Add, Drop, IR or Trades can't load what
   its checks need, for any reason (MFL unreachable, MFL asking us to wait, an export changed), the
@@ -358,7 +360,8 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   page) is a warning, as most clear by the next morning; missed by the last real run too, it fails
   the run, as a lasting refusal (a feed answering 403) is a change v2 would meet. It only reads, and nothing of a page goes in the run's
   log, which is public. Out of season it leaves out what's of a week (live scoring, projections, the
-  stats feed); Lineup passes as v2 takes it, MFL's refusal included (the season over). Pages are
+  stats feed); Lineup, Add/Drop, IR and Trades pass as v2 takes them, MFL's refusals included (the
+  season over, a right taken from the teams). Pages are
   parsed with jsdom, not a browser, and MFL's scripts aren't run: Add/Drop's fields are found by their
   place in the page (`ui/add-form.js`), as v2's home page finds them, MFL's form being inside a table,
   which a parsed page doesn't give them to. MFL's picker script, which Add copies, is checked against
