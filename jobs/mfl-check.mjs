@@ -63,19 +63,20 @@ export async function pageChecks({season, leagueId, franchise, partner, playerId
     const ui = (name) => import(pathToFileURL(join(import.meta.dirname, "..", "site", version, "ui", name)).href);
     const [{readPlayerLists}, {readAddPage, PICKER_VERSION}, {readRoster}, {readBidRun}, {lineupForm, lineupRefusal, readLineupPage}, {readProposal, readTradesPage}, {readIRPage},
         {readScoring, readSettings}, {readPowerPage}, {readCareer, readChampions, readSeries}, {readSkinForm}, {readCustomizeForm},
-        {readSetupNav}, {readArticle, readPlayerPage}, {readProjections, readStats}, {readChat}] = await Promise.all([
+        {readSetupNav}, {readArticle, readPlayerPage}, {readProjections, readStats}, {readChat}, {readRightsRefusal}] = await Promise.all([
         "add-model.js", "add-form.js", "drop-model.js", "bids-model.js", "lineup-model.js", "trades-model.js", "ir-model.js", "rules-model.js",
-        "league-model.js", "history-model.js", "looks.js", "width.js", "setup.js", "player-page.js", "live-scoring.js", "home-feeds.js"
+        "league-model.js", "history-model.js", "looks.js", "width.js", "setup.js", "player-page.js", "live-scoring.js", "home-feeds.js", "moves-model.js"
     ].map(ui));
     const L = encodeURIComponent(leagueId);
     const option = (number, more = "") => `/${season}/options?L=${L}&O=${number}${more}`;
     const onDoc = (read) => (html) => Boolean(read(documentOf(html)));
     return [
         // the form add.js fills as MFL's picker would (ui/add-form.js), the picker's version and set-up
-        // included, and the lists it reads
-        {uses: ["readPlayerLists", "readAddPage"], what: "Add/Drop", name: "add_drop.html", members: true, path: `/${season}/add_drop?L=${L}`, read: onDoc((doc) => {
+        // included, and the lists it reads; or MFL's refusal when the teams' right is taken away, as
+        // add.js has it
+        {uses: ["readPlayerLists", "readAddPage", "readRightsRefusal"], what: "Add/Drop", name: "add_drop.html", members: true, path: `/${season}/add_drop?L=${L}`, read: onDoc((doc) => {
             const lists = readPlayerLists(scripts(doc));
-            return lists && lists.add.length && readAddPage(doc);
+            return lists && lists.add.length && readAddPage(doc) || readRightsRefusal(doc, "Player Add");
         })},
         // MFL's picker script at that version, which add-form.js copies: its pick and its bid rule as the
         // saved copy has them, should MFL change them without a new version
@@ -84,14 +85,16 @@ export async function pageChecks({season, leagueId, franchise, partner, playerId
             const select = doc.querySelector("select[name=drop_pid]");
             return readRoster(scripts(doc)) && select && select.form && select.form.elements.OPTION && select.form.elements.OPTION.value === "257";
         })},
-        {uses: ["readIRPage"], what: "Injured Reserve", name: "options-O18.html", members: true, path: option("18"), read: onDoc((doc) => readIRPage(doc, franchise))},
+        // or MFL's refusal, as for Add/Drop
+        {uses: ["readIRPage", "readRightsRefusal"], what: "Injured Reserve", name: "options-O18.html", members: true, path: option("18"), read: onDoc((doc) => readIRPage(doc, franchise) || readRightsRefusal(doc, "Injured Reserve"))},
         // v2 draws Trades with teams to trade with, or MFL's note that trades are closed; with neither it
-        // stands aside for MFL's page
-        {uses: ["readTradesPage"], what: "Trades", name: "options-O05.html", members: true, path: option("05"), read: onDoc((doc) => {
+        // stands aside for MFL's page, as is right for MFL's refusal
+        {uses: ["readTradesPage", "readRightsRefusal"], what: "Trades", name: "options-O05.html", members: true, path: option("05"), read: onDoc((doc) => {
             const page = readTradesPage(doc);
-            return page && (page.partners.length || page.closed);
+            return page && (page.partners.length || page.closed) || readRightsRefusal(doc, "Trading");
         })},
-        {uses: ["readProposal"], what: "a trade proposal", name: "options-O05-propose.html", members: true, path: option("05", `&FRANCHISE=${franchise},${partner}`), when: Boolean(partner), read: onDoc((doc) => readProposal(doc, franchise))},
+        // or MFL's refusal, as for Trades
+        {uses: ["readProposal", "readRightsRefusal"], what: "a trade proposal", name: "options-O05-propose.html", members: true, path: option("05", `&FRANCHISE=${franchise},${partner}`), when: Boolean(partner), read: onDoc((doc) => readProposal(doc, franchise) || readRightsRefusal(doc, "Trading"))},
         // or MFL's refusal in its place, as lineup.js has it (the season over, a roster to fix first)
         {uses: ["readLineupPage"], what: "Submit Lineup", name: "lineup.html", members: true, path: `/${season}/lineup?L=${L}&F=${franchise}`, read: onDoc((doc) => {
             const page = readLineupPage(doc);

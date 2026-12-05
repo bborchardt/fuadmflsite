@@ -319,6 +319,13 @@ Each is an ordinary page form, posted from the logged-in browser.
   - When the team can't submit one, the page has no form, only MFL's reason in `#withmenus >
     h3.warning`: "You may not set your lineup at this time because The league does not play during
     week 23." (2025's site after the season, Nov 2026).
+- **A right taken from the teams** (the commissioner's setting; all of them on 2025's site after the
+  season, Dec 2026): each page says "Franchise Owners Do Not Have <right> Rights In This League",
+  naming its own right. Injured Reserve ("Injured Reserve"), Trades ("Trading"), Franchise Setup
+  ("Franchise Setup") and Home Page Modules ("Home Page Customization") give only that note, as
+  `#withmenus > h3.warning`. Add/Drop ("Player Add") keeps its form, with no players listed, and the
+  note as a `p.warning` in its table. Drop Players shows its form as ever, and MFL refuses the drop
+  itself ("Player Drop"), which v2's Drop shows as the reason.
 - **Lineup Details** (`options?O=210&FRANCHISE=<team>&W=<week>`) lists every lineup submitted, a row
   each: week, "(C)" when the commissioner submitted it, the starters ("Addison, Jordan MIN WR", …,
   with notes such as "Reserved … after kickoff" after a `<br>`), comments (the lineup's Optional

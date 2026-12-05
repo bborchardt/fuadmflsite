@@ -110,3 +110,13 @@ export function pendingWithComments(pendingWaivers, groups) {
     const comments = new Map(asArray(pendingWaivers && pendingWaivers.blindBidWaiverRequest).map((entry) => [Number(entry.round), entry.comments || ""]));
     return groups.map((group) => ({...group, comment: comments.get(group.round) || ""}));
 }
+
+// MFL's page in place of a move's when the commissioner has taken that right from the teams
+// ("Franchise Owners Do Not Have Trading Rights In This League", as on 2025's site once it was over),
+// `right` as MFL names it: its text, or null. Add/Drop keeps its form, the note in its table.
+export function readRightsRefusal(doc, right) {
+    const said = `Franchise Owners Do Not Have ${right} Rights In This League`.toLowerCase();
+    const note = [...doc.querySelectorAll("#withmenus h3.warning, #withmenus p.warning")]
+        .map((each) => each.textContent.replace(/\s+/g, " ").trim()).find((text) => text.toLowerCase() === said);
+    return note || null;
+}
