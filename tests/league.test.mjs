@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {NO_STATS, gameStates, readProjections, readRules, readStats, scoreStats, statLine} from "../site/v2/ui/live-scoring.js";
 import {
-    anyStarter, bestCard, bestLineup, gameText, starterLimits, weekReads,
+    anyStarter, bestCard, bestLineup, gameText, scoresWeeks, starterLimits, weekReads,
     allPlayRecords, pairLines, recordText, playoffPicture, playoffPlaces, positionPoints, powerFacts, readPowerPage, scoreCards, standings, teamSeason,
     weekState, weeklyWinners, winnings, winningsLine
 } from "../site/v2/ui/league-model.js";
@@ -376,4 +376,13 @@ test("a liveScoring export with every player benched, as MFL's for two weeks ahe
     const unmarked = JSON.parse(JSON.stringify(live));
     unmarked.matchup.forEach((matchup) => matchup.franchise.forEach((team) => team.players.player.forEach((player) => { delete player.status; })));
     assert.equal(anyStarter(unmarked), null);
+});
+
+test("Scores opens on the current week and stops at the league's last, MFL's running on past it after the season", () => {
+    // in season, and in the playoffs before the schedule lists a round
+    assert.deepEqual(scoresWeeks({currentWeek: 12, lastScheduled: 17, endWeek: 17}), {first: 12, last: 17});
+    assert.deepEqual(scoresWeeks({currentWeek: 16, lastScheduled: 15, endWeek: 17}), {first: 16, last: 16});
+    // 2025 once over: MFL's current week 22
+    assert.deepEqual(scoresWeeks({currentWeek: 22, lastScheduled: 17, endWeek: 17}), {first: 17, last: 17});
+    assert.deepEqual(scoresWeeks({currentWeek: 1, lastScheduled: 0, endWeek: 17}), {first: 1, last: 1});
 });

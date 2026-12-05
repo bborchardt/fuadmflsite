@@ -536,6 +536,15 @@ export function pairLines(a, b) {
     return Array.from({length: Math.max(a.length, b.length)}, (_, i) => [a[i] || null, b[i] || null]);
 }
 
+// the weeks Scores picks from: it opens on the current week, and goes as far as the schedule's last
+// with games, or the current one if later (a playoff week the schedule doesn't list yet). After the
+// season MFL's current week runs on past the league's last (2025's was 22 of 17), so both stop at
+// `endWeek`
+export function scoresWeeks({currentWeek, lastScheduled, endWeek}) {
+    const first = Math.min(currentWeek, endWeek);
+    return {first, last: Math.min(Math.max(currentWeek, lastScheduled || 0), endWeek)};
+}
+
 // what Scores reads for a week: one played or under way its lineups and stats, the current one its
 // projections and IR too; the next one its lineups (MFL lists each team's already, the one submitted
 // or last week's carried over), projections and IR, its games all ahead; a week further on, or any

@@ -5,7 +5,7 @@
 import {API_BASE, asArray} from "../lib/mfl.js";
 import {armRetry, drawPanel, failedMarkup, pageChanged, placeholders, retryCutOff} from "./panel.js";
 import {NO_STATS, gameStates, readStats} from "./live-scoring.js";
-import {allPlayRecords, anyStarter, bestCard, playoffPicture, roundCard, scoreCards, standings, starterLimits, teamSeason, weekReads, weekState} from "./league-model.js";
+import {allPlayRecords, anyStarter, bestCard, playoffPicture, roundCard, scoreCards, scoresWeeks, standings, starterLimits, teamSeason, weekReads, weekState} from "./league-model.js";
 import {cardsMarkup, scoresFrame, seasonMarkup} from "./league-view.js";
 import {figure, ordinal, dayText} from "./format.js";
 import {DEFAULT_END_WEEK, seasonWeeks} from "../lib/rules.js";
@@ -38,8 +38,9 @@ const firstKickoff = (nflSchedule) => {
 export function drawScores(mount, data) {
     const {context, viewer, exp, feed, before, names: namesFor, basic = null} = data;
     const currentWeek = before ? 1 : Number(window.liveScoringWeek) || 1;
+    const weeks = scoresWeeks({currentWeek, lastScheduled: data.lastScheduled, endWeek: Number(window.endWeek) || DEFAULT_END_WEEK});
     // `best`: each side's best lineup in place of its own (kept across weeks; off in Season)
-    const state = {week: currentWeek, season: false, best: false, open: null, bench: new Set()};
+    const state = {week: weeks.first, season: false, best: false, open: null, bench: new Set()};
     let timer = null;
     // who starts, per week, and when MFL was last asked
     const lineups = new Map();
@@ -58,7 +59,6 @@ export function drawScores(mount, data) {
     const pairsOf = settings.backupStarters ? backupReader(context) : null;
     const pairs = new Map();
     const failed = new Map();
-    const lastWeek = () => Math.max(currentWeek, data.lastScheduled || currentWeek);
 
     // who starts in a week: the page's own copy first (Home asks for the same), MFL again once it's
     // old or `fresh` (Refresh). DETAILS lists the bench too; without it only the starters
@@ -255,7 +255,7 @@ export function drawScores(mount, data) {
             bestButton.disabled = !canBest(shown);
             bestButton.setAttribute("aria-pressed", String(state.best && canBest(shown)));
         }
-        picker.querySelector('[data-step="1"]').disabled = state.week >= lastWeek();
+        picker.querySelector('[data-step="1"]').disabled = state.week >= weeks.last;
     };
 
     const showing = () => data.showing() && !state.season;
@@ -346,7 +346,7 @@ export function drawScores(mount, data) {
                 const [schedule, names, standing] = await Promise.all([data.schedule(), namesFor(), exp("leagueStandings", {}, {optional: true})]);
                 let liveResult = "";
                 try {
-                    const shown = await loadWeek(currentWeek);
+                    const shown = await loadWeek(weeks.first);
                     const card = shown.cards.find((entry) => entry.mine);
                     if (card && card.teams.every((team) => team.started) && shown.games.any) {
                         const [mine, other] = card.teams[0].id === viewer ? card.teams : [card.teams[1], card.teams[0]];
@@ -377,7 +377,7 @@ export function drawScores(mount, data) {
         if (!step || step.disabled) {
             return;
         }
-        state.week = Math.min(lastWeek(), Math.max(1, state.week + Number(step.dataset.step)));
+        state.week = Math.min(weeks.last, Math.max(1, state.week + Number(step.dataset.step)));
         keep();
         state.open = null;
         state.bench = new Set();
@@ -461,7 +461,7 @@ export function drawScores(mount, data) {
     // left, any other way here starts afresh
     const KEPT = "scores";
     const keep = () => keepHere(KEPT, {week: state.week, season: state.season, best: state.best});
-    const fromKept = (kept) => (kept && Number.isInteger(kept.week) && kept.week >= 1 && kept.week <= lastWeek()
+    const fromKept = (kept) => (kept && Number.isInteger(kept.week) && kept.week >= 1 && kept.week <= weeks.last
         ? {week: kept.week, season: Boolean(kept.season && seasonButton), best: Boolean(kept.best && !kept.season)}
         : null);
     const same = (view) => view.week === state.week && view.season === state.season && view.best === state.best;
@@ -482,7 +482,7 @@ export function drawScores(mount, data) {
     let stale = false;
     // the current week, as first drawn: an open matchup and its bench closed too
     const afresh = () => {
-        const fresh = {week: currentWeek, season: false, best: false};
+        const fresh = {week: weeks.first, season: false, best: false};
         if (stale || !same(fresh) || state.open !== null || state.bench.size) {
             stale = false;
             state.open = null;
@@ -492,7 +492,7 @@ export function drawScores(mount, data) {
         keep();
     };
     onSectionTap("League", () => {
-        const fresh = {week: currentWeek, season: false, best: false};
+        const fresh = {week: weeks.first, season: false, best: false};
         if (!data.showing()) {
             stale = stale || !same(fresh);
             if (fresh.week !== state.week) {
