@@ -26,6 +26,8 @@ MFL documents little of this.
   season's `nflSchedule` returns 404.
 - **Weeks:** `weeklyResults` reports the last week with results: a week behind in season, and week 17
   all offseason. `injuries` with `W` is that week's report; without it, today's.
+  A finished season's pages set `liveScoringWeek` (and `completedWeek`) past the league's `endWeek`:
+  2025's are 22 of 17 (5 Dec 2026), a week nobody played.
 - **This week's lineups:** `liveScoring` with `W` lists each matchup's `franchise` entries, their
   `players.player` marked `starter` or `nonstarter`, before kickoff too. The week after
   `liveScoringWeek` has its lineups already (each team's submitted one, or last week's carried
