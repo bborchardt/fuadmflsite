@@ -29,7 +29,7 @@ MFL documents little of this.
   the `league` export's team names for an occasional load. v2's `fetchExport` puts the `league`
   export back as it's read, page-fetch's kept copy included (`undoDoubleEncoding`, lib/mfl.js), where
   the text holds a C1 control character, as a real name never does; a doubled `é` or `ñ`, which holds
-  none, is left as sent. `franchiseDatabase` in MFL's page has had the names right.
+  none, is left as sent. `franchiseDatabase` in MFL's page holds the names as typed.
 - **Weeks:** `weeklyResults` reports the last week with results: a week behind in season, and week 17
   all offseason. `injuries` with `W` is that week's report; without it, today's.
   A finished season's pages set `liveScoringWeek` (and `completedWeek`) past the league's `endWeek`:

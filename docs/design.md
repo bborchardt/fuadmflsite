@@ -476,6 +476,10 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
     (no "If the season ended today" on Winners), as it goes by MFL's `completedWeek` reaching the
     championship week (`ui/league.js` seasonOver)
   - once a season: the devices form's rows read for errors, fallbacks and the oldest browsers
+  - when a member reports a team name with stray characters: what MFL's `league` export sends. v2
+    puts back only doubled text with a C1 control character (`undoDoubleEncoding`, docs/mfl.md), so a
+    doubled `é` or `ñ`, or Windows-1252's `â€™`, still shows as sent; MFL's occasional bad load can't be
+    caught ahead
   - before a version becomes the header's, and after any header change: the oldest Safari (Devices)
   - once a season, and after a change to v2's colours: `skins.py --refresh`, so a skin MFL changed
     shows in git diff
