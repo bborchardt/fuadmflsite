@@ -40,6 +40,7 @@ const FUAD = {
     adds: {ownDropBidAfterHours: 48},
     antiTanking: true,
     backupStarters: true,
+    tradeValues: "sf-half-tep",
     playoffs: {teams: 6, divisionWinnersSeededFirst: true, byes: 2, wildcardsBy: "allPlay", allPlayTiesBy: "standings", thirdPlaceGame: true, rounds: []},
     draftOrder: "standingsThenPlayoffFinish",
     payouts: {weeklyHighScore: 15, allPlayPerGameOver500: 0.75, places: [0.55, 0.30, 0.15], divisionWinner: 0},
@@ -225,7 +226,8 @@ test("the time zone is one MFL shows, labelled as MFL labels it", async () => {
 test("FUAD's 2025 site has its rules: today's, with the rookie scale that priced the 2026 draft", () => {
     const listed = {defaults: data.defaults, leagues: seasonEntries(data.leagues, "2025")};
     const {settings: values} = resolveSettings(listed, "48571", null);
-    assert.deepEqual(values, {...FUAD, rookieScale: {firstPick: {QB: 20, RB: 8, WR: 1, TE: 1, PK: 1}, dropPerPick: 0.20}});
+    // no trade values: they're today's, and a past season shows none
+    assert.deepEqual(values, {...FUAD, tradeValues: "none", rookieScale: {firstPick: {QB: 20, RB: 8, WR: 1, TE: 1, PK: 1}, dropPerPick: 0.20}});
 });
 
 test("a listed league's settings ignore a header's", () => {

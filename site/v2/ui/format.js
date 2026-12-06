@@ -44,3 +44,17 @@ export const clock = (seconds) => new Date(seconds * 1000).toLocaleTimeString("e
 export const whenText = (seconds) => `${dayText(seconds)}, ${clock(seconds)}`;
 // "Sun 7:42 p.m."
 export const weekdayClock = (seconds) => `${new Date(seconds * 1000).toLocaleDateString("en-US", {weekday: "short", timeZone: TIME_ZONE})} ${clock(seconds)}`;
+
+// trade values: "10,980", a dash for none
+export const valueText = (value) => (value === null || value === undefined ? "—" : value.toLocaleString("en-US"));
+
+// "▲ 1,129 in 30 days", or null without a trend
+export function trendText(trend) {
+    if (trend === null || trend === undefined) {
+        return null;
+    }
+    return trend === 0 ? "No change in 30 days" : `${trend > 0 ? "▲" : "▼"} ${Math.abs(trend).toLocaleString("en-US")} in 30 days`;
+}
+
+// "Dec 5": the day the values were asked for, in the member's time
+export const askedDay = (asked) => new Date(asked).toLocaleDateString("en-US", {month: "short", day: "numeric"});

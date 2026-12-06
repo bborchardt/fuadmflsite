@@ -465,6 +465,13 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   - once a season, midweek in the regular season: League › Scores' next week shows each team's
     lineup and projections, as MFL's liveScoring lists starters for the week after
     `liveScoringWeek` (docs/mfl.md). Without them it shows only the pairings, logging nothing
+  - once a season, after the league renews: the finished season's Rosters › Players and player popup
+    show no values, as its league export lists the new season under `history`
+    (`ui/context.js` laterSeason; FUAD's saved 2025 export does). The popup's copy of that export is
+    kept a day, so it can take a day after renewal
+  - once a season, in February: the NFL data run's log still gives about 200 players a redraft trend,
+    as FantasyCalc's redraft answer under 50 fails the run each morning (the dynasty values still
+    publishing); its size out of season isn't known
   - once a season, after the championship week's scores are final: League shows the season as over
     (no "If the season ended today" on Winners), as it goes by MFL's `completedWeek` reaching the
     championship week (`ui/league.js` seasonOver)
@@ -646,8 +653,17 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   redraft value for most players (over 11% for 1 in 10, December 2026), and it covers only about 200
   players, so it's read for the trend alone and the rest have none. It's asked for only once the
   dynasty answer reads; if it then fails, the dynasty answer is published with the last file's redraft
-  trends, as it was asked for, and the file's `redraftAsked` still says when they were. No site reads
-  it yet.
+  trends, as it was asked for, and the file's `redraftAsked` still says when they were.
+- **v2 shows the values as FantasyCalc gives them** (`ui/nfl-values.js`), not turned into dollars,
+  in the format a league's `tradeValues` setting names (docs/settings.md), on Rosters › Players and
+  in the player popup, credited and linked beside them, with the day they
+  were asked for (Players' credit names the format too). Only on the league's newest season, as
+  they're today's: a season whose league export lists a later one under `history` shows none. Players
+  adds Redraft and Dynasty after Years, under one Value heading, each sortable; a phone shows two
+  number columns, and its Show row picks points or values, kept as the filters are. The popup shows
+  the two with their 30-day trends; a redraft trend kept over two days (the redraft answer failing)
+  isn't shown. Both load the file once a page, beside what they draw from MFL, and draw again once it's
+  in; one that can't be had leaves the values out, logged.
 - **The hub's page credits each source** (`index.html`, no script), as FantasyCalc's terms ask for
   one link to it anyone can follow without JavaScript or a login.
 

@@ -60,7 +60,8 @@ from AGENTS.md.
   requests.py, a member's Home among them). The exceptions are the
   devices form (Google Forms), which only receives error reports after the page has run, and
   GitHub's API, which only the commissioner's Home asks, after My alerts first draws. The NFL data
-  hub is GitHub Pages too, but another site's, which only the player popup asks, as it opens. The daily job depends on MFL, GitHub, and, for backup starters, nflverse's weekly rosters
+  hub is GitHub Pages too, but another site's, which only the player popup, as it opens, and Rosters ›
+  Players ask. The daily job depends on MFL, GitHub, and, for backup starters, nflverse's weekly rosters
   and DynastyProcess's player IDs; the NFL data hub's run on nflverse's contracts, DynastyProcess's
   player IDs, FantasyCalc's values and the hub's own Pages. Any new outside service is a decision recorded under Accepted decisions, saying what
   happens while it's down.
@@ -147,7 +148,10 @@ from AGENTS.md.
   player popup asks for the NFL contracts once a page, as it first opens, as Pages' cache allows (10
   minutes). While it's down, or the file isn't as the source writes it (logged), the popup leaves the
   section out and is otherwise unaffected. Not this site's Pages (docs/design.md: NFL data).
-  (ui/nfl-contracts.js: `loadContracts`)
+  (ui/nfl-contracts.js: `loadContracts`) The popup and Rosters › Players ask for the players' values
+  the same way, a league's `tradeValues` setting naming the file; while it's down they leave the
+  values out (Players draws without them, and with them once they're in). (ui/nfl-values.js:
+  `loadValues`)
 - nflverse contracts and DynastyProcess player IDs: the NFL data hub's run reads both each morning,
   once for every league, as nothing in them is any league's. While either is down, or they match
   under 300 players, the run fails (emailing the hub's owner) and the hub keeps the last file, which

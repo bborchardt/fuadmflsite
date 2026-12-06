@@ -7,15 +7,12 @@ import {pendingGroups} from "../lib/bids.js";
 import {SALARY_CAP, lineupPositions} from "../lib/rules.js";
 import {esc} from "./html.js";
 import {CAP_TIGHT} from "./format.js";
-import {cached} from "./store.js";
 import {allAtOnce, mflConfirm, mflFetch, mflSend, pageFetch} from "./page-fetch.js";
-import {seasonFacts, seasonStarted} from "./context.js";
+import {leagueSettings, seasonFacts, seasonStarted} from "./context.js";
 import {playerList} from "./player-list.js";
 import {addPhase, pendingWithComments} from "./moves-model.js";
 import {cutDownAt} from "../lib/violations.js";
 import {strict, unlessChanged} from "./checked.js";
-
-const DAY = 24 * 60 * 60 * 1000;
 
 // `more` names further exports a page's checks need fresh (Trades: `pendingTrades`), in `fresh`
 export async function loadData(context, franchiseId, {more = []} = {}) {
@@ -33,8 +30,7 @@ export async function loadData(context, franchiseId, {more = []} = {}) {
     };
     const [players, leagueInfo, calendar, facts, found] = await Promise.all([
         playerList(season, {fresh: true}),
-        // only the teams' names and the league's settings, which don't change in a day
-        cached(`fuad.leagueSettings.${season}.${leagueId}`, DAY, async () => withoutOwners(await fetchExport(exportUrl(host, season, "league", {L: leagueId}), "league", {fetchImpl: pageFetch, check: strict}))),
+        leagueSettings(context),
         fetchExport(exportUrl(host, season, "calendar", {L: leagueId}), "calendar", {fetchImpl: pageFetch, check: strict}).catch(unlessChanged(null)),
         seasonFacts(context).catch(() => ({})),
         freshAtOnce()
@@ -51,17 +47,6 @@ export async function loadData(context, franchiseId, {more = []} = {}) {
     // MFL's limit on conditional bid groups
     const maxGroups = Number(leagueInfo.maxWaiverRounds) || 1;
     return {season, league, mflNames, groups, maxGroups, positions: lineupPositions(leagueInfo), pending: pendingWithComments(pendingWaivers, groups), calendar, facts, franchiseId, fresh: found};
-}
-
-// A member's league export names each owner, with their email: kept under a key any viewer of the
-// device reads, it mustn't carry them (rosters-view.js fillOwners)
-export function withoutOwners(league) {
-    const teams = league && league.franchises && league.franchises.franchise;
-    if (!teams) {
-        return league;
-    }
-    const strip = (team) => Object.fromEntries(Object.entries(team || {}).filter(([field]) => !["owner_name", "email", "lastVisit"].includes(field)));
-    return {...league, franchises: {...league.franchises, franchise: Array.isArray(teams) ? teams.map(strip) : strip(teams)}};
 }
 
 // Every move sent to MFL goes through mflSend, so its 429 holds reads too. This resolves to MFL's

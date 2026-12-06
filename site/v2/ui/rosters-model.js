@@ -226,15 +226,28 @@ const SORTS = {
     points: (a, b) => a.points - b.points,
     projected: (a, b) => (a.projected === null ? -1 : a.projected) - (b.projected === null ? -1 : b.projected),
     salary: (a, b) => (a.salary === null ? -1 : a.salary) - (b.salary === null ? -1 : b.salary),
-    years: (a, b) => (a.years === null ? -1 : a.years) - (b.years === null ? -1 : b.years)
+    years: (a, b) => (a.years === null ? -1 : a.years) - (b.years === null ? -1 : b.years),
+    redraft: (a, b) => (a.redraft === null ? -1 : a.redraft) - (b.redraft === null ? -1 : b.redraft),
+    dynasty: (a, b) => (a.dynasty === null ? -1 : a.dynasty) - (b.dynasty === null ? -1 : b.dynasty)
 };
 // names read A–Z first; the numbers highest first
-export const FIRST_DIRECTION = {name: 1, bye: 1, points: -1, projected: -1, salary: -1, years: -1};
+export const FIRST_DIRECTION = {name: 1, bye: 1, points: -1, projected: -1, salary: -1, years: -1, redraft: -1, dynasty: -1};
+// the sorts that need the players' values
+export const VALUE_SORTS = ["redraft", "dynasty"];
 
-// a figure not known (NaN) goes last either way
+// the pool with each player's redraft and dynasty values (ui/nfl-values-model.js readValues), null
+// for one FantasyCalc doesn't value
+export function withValues(pool, values) {
+    return pool.map((player) => {
+        const value = values.players.get(player.id);
+        return {...player, redraft: value ? value.redraft : null, dynasty: value ? value.dynasty : null};
+    });
+}
+
+// a figure not known (NaN), or a value FantasyCalc doesn't give, goes last either way
 export function sortPlayers(list, key, direction = FIRST_DIRECTION[key]) {
     const field = SORTS[key] ? key : "points";
-    const unknown = (player) => Number(Number.isNaN(player[field]));
+    const unknown = (player) => Number(Number.isNaN(player[field]) || (VALUE_SORTS.includes(field) && player[field] === null));
     return list.slice().sort((a, b) => unknown(a) - unknown(b) || direction * SORTS[field](a, b) || SORTS.name(a, b));
 }
 

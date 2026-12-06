@@ -1829,6 +1829,11 @@ body .fuad-load textarea {
     .fuad-popup .fuad-tile-value a:hover { color: var(--fuad-accent) !important; }
 }
 
+/* the players' values (ui/nfl-values-view.js): close under the contract's tiles, the credit under them */
+.fuad-popup .fuad-value-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: -14px; }
+
+.fuad-popup .fuad-values-credit { margin-top: -14px; }
+
 .fuad-cut { margin-top: -8px !important; font-size: 14px; color: var(--fuad-muted); font-variant-numeric: tabular-nums; }
 
 .fuad-cut strong { color: var(--fuad-text); }
@@ -3377,6 +3382,21 @@ body #fuad-home select {
 /* Players: the find box and chips, then the table; on desktop it scrolls inside itself */
 #fuad-rosters .fuad-players { padding-bottom: 12px; }
 
+#fuad-rosters .fuad-players .fuad-values-credit { margin: 12px 0 0; }
+
+/* Players' Value label over its two columns (the same width), ruled to show which: a desktop's, as
+   a phone's Show row says which they are */
+#fuad-rosters .fuad-value-head { display: none; }
+
+@media (min-width: 64.01em) {
+    #fuad-rosters .fuad-valued thead th { padding-top: 26px; }
+    #fuad-rosters .fuad-valued .fuad-col-redraft { position: relative; }
+    #fuad-rosters .fuad-value-head { display: block; position: absolute; top: 0; left: 6px; width: calc(200% - 12px); padding-bottom: 4px; border-bottom: 1px solid var(--fuad-rule); text-align: center; }
+}
+
+/* a chip row's name, as Players' Show */
+#fuad-rosters .fuad-chip-row-label { align-self: center; margin-right: 4px; }
+
 #fuad-rosters .fuad-find input {
     box-sizing: border-box;
     width: 100%;
@@ -3596,6 +3616,9 @@ body #fuad-home select {
 
 #fuad-rosters .fuad-player-table .fuad-col-years { width: 72px; }
 
+#fuad-rosters .fuad-player-table .fuad-col-redraft,
+#fuad-rosters .fuad-player-table .fuad-col-dynasty { width: 84px; }
+
 /* the owner shares what's left with the name, so neither is squeezed */
 #fuad-rosters .fuad-player-table .fuad-col-owner { width: auto; }
 
@@ -3605,6 +3628,8 @@ body #fuad-home select {
     #fuad-rosters .fuad-player-table .fuad-col-projected,
     #fuad-rosters .fuad-player-table .fuad-col-points,
     #fuad-rosters .fuad-player-table .fuad-col-salary { width: 60px; }
+    #fuad-rosters .fuad-player-table .fuad-col-redraft,
+    #fuad-rosters .fuad-player-table .fuad-col-dynasty { width: 68px; }
 }
 
 /* past a phone's width, every column leaves a name under 140px until 912px (an iPhone's app turned
@@ -3616,6 +3641,24 @@ body #fuad-home select {
     #fuad-rosters .fuad-player-table .fuad-col-projected,
     #fuad-rosters .fuad-player-table .fuad-col-points,
     #fuad-rosters .fuad-player-table .fuad-col-salary { width: 60px; }
+    #fuad-rosters .fuad-player-table .fuad-col-redraft,
+    #fuad-rosters .fuad-player-table .fuad-col-dynasty { width: 68px; }
+}
+
+/* the two value columns take a name under 140px until 1024px: a table with them stays a phone's until
+   then, its Show row picking points or values wherever it is */
+@media (min-width: 57.01em) and (max-width: 64em) {
+    #fuad-rosters .fuad-valued .fuad-wide { display: none; }
+    #fuad-rosters .fuad-valued .fuad-phone-only { display: block !important; }
+    #fuad-rosters .fuad-valued .fuad-col-projected,
+    #fuad-rosters .fuad-valued .fuad-col-points,
+    #fuad-rosters .fuad-valued .fuad-col-salary { width: 60px; }
+    #fuad-rosters .fuad-valued .fuad-col-redraft,
+    #fuad-rosters .fuad-valued .fuad-col-dynasty { width: 68px; }
+}
+
+@media (min-width: 64.01em) {
+    #fuad-rosters .fuad-show-row { display: none; }
 }
 
 /* a highlighted row (yours) gets room around its text; the text stays in line with the other rows */

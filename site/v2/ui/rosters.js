@@ -11,16 +11,17 @@ import {cached} from "./store.js";
 import {lenient} from "./checked.js";
 import {pageFetch} from "./page-fetch.js";
 import {lineupPositions} from "../lib/rules.js";
-import {beforeWeek1} from "./context.js";
+import {beforeWeek1, laterSeason} from "./context.js";
 import {basicHref, playerHref, proposalHref, rebuiltFor, sections} from "./nav.js";
 import {franchiseView} from "./franchise-view.js";
 import {careers, champions, series} from "./history.js";
 import {watchList, whenPopupClosed} from "./watch.js";
 import {allPlayRecords, bracketCount, byRounds, placeBrackets, placesByRounds, playoffPicture, standings} from "./league-model.js";
 import {
-    FIRST_DIRECTION, boardPicksOf, byeWeeks, draftBoard, draftOrder, drafted, filterPlayers, pickNumbers, picksOf, playerPool, playoffFinish, pointsById,
+    FIRST_DIRECTION, VALUE_SORTS, boardPicksOf, byeWeeks, draftBoard, draftOrder, drafted, filterPlayers, pickNumbers, picksOf, playerPool, withValues, playoffFinish, pointsById,
     sortPlayers, teamSheets
 } from "./rosters-model.js";
+import {loadValues} from "./nfl-values.js";
 import {draftMarkup, fillOwners, historyMarkup, ownersOf, picksPanels, playerChips, playerLayout, playerRows, playersFrame, teamMarkup, teamsMarkup} from "./rosters-view.js";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -272,7 +273,7 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
         players: (mount, route, refreshes) => {
             // the sort the list starts on, once it's known whether the season has begun
             let firstSort = null;
-            const fresh = () => ({positions: [], years: [], owners: [], watching: false, text: "", sort: firstSort, direction: firstSort && FIRST_DIRECTION[firstSort]});
+            const fresh = () => ({positions: [], years: [], owners: [], watching: false, text: "", sort: firstSort, direction: firstSort && FIRST_DIRECTION[firstSort], show: "points"});
             const state = fresh();
             // the filters, search and sort, as each way here expects (ui/kept.js)
             const keep = () => keepHere("players", state);
@@ -287,6 +288,7 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                     });
                     next.watching = kept.watching === true;
                     next.text = typeof kept.text === "string" ? kept.text : "";
+                    next.show = kept.show === "value" ? "value" : "points";
                     if (Object.prototype.hasOwnProperty.call(FIRST_DIRECTION, kept.sort)) {
                         next.sort = kept.sort;
                         next.direction = kept.direction === 1 || kept.direction === -1 ? kept.direction : null;
@@ -332,6 +334,25 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                     }
                 });
             }
+            // the players' values, today's, so only on the league's newest season (ui/nfl-values.js): the
+            // list draws without them and again once they're in
+            let values = null;
+            let valuesIn = () => {};
+            // asked as the list draws, and again by a later draw while there are none (the league not
+            // loading, which the list says itself)
+            let asking = null;
+            const askValues = () => {
+                asking = asking || Promise.all([loadValues(), league()]).then(([read, {settings}]) => {
+                    values = read && !laterSeason(settings, season) ? read : null;
+                    if (values) {
+                        valuesIn();
+                    } else {
+                        asking = null;
+                    }
+                }, () => {
+                    asking = null;
+                }).catch((error) => console.error("[fuad] Players couldn't draw the values:", error));
+            };
             // drawn again when loaded again: its taps go to the latest drawing's
             let onTap = () => {};
             let tapsWired = false;
@@ -361,52 +382,109 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                 },
                 render: ({pool, before, positions}, body) => {
                     mount.classList.remove("fuad-panel");
+                    askValues();
                     firstSort = before ? "points" : "projected";
                     const sorted = () => {
                         state.sort = state.sort || firstSort;
                         state.direction = state.direction || FIRST_DIRECTION[state.sort];
                     };
                     sorted();
-                    const layout = playerLayout({before, season});
-                    body.innerHTML = playersFrame(layout, state.text);
-                    const tbody = body.querySelector("tbody");
-                    const chips = body.querySelector(".fuad-chips-block");
-                    const none = body.querySelector(".fuad-none");
+                    // a value sort kept from a page that had values sorts as the list starts until they're in
+                    const sortKey = () => (VALUE_SORTS.includes(state.sort) && !values ? firstSort : state.sort);
+                    let layout = null;
+                    let listed = pool;
+                    let tbody = null;
+                    let chips = null;
+                    let none = null;
                     const redraw = () => {
-                        chips.innerHTML = playerChips(state, {positions, yearChips: layout.yearChips, viewer, watched});
-                        const shown = sortPlayers(filterPlayers(pool, {...state, viewer, watched: state.watching ? watched : null}), state.sort, state.direction);
+                        const key = sortKey();
+                        const direction = key === state.sort ? state.direction : FIRST_DIRECTION[key];
+                        chips.innerHTML = playerChips(state, {positions, yearChips: layout.yearChips, viewer, watched, values: Boolean(values)});
+                        const shown = sortPlayers(filterPlayers(listed, {...state, viewer, watched: state.watching ? watched : null}), key, direction);
                         tbody.innerHTML = playerRows(shown, layout, {before, viewer});
                         none.hidden = shown.length > 0;
                         none.querySelector("button").hidden = !(state.positions.length || state.years.length || state.owners.length || state.watching);
                         body.querySelectorAll(".fuad-sort").forEach((button) => {
-                            const on = button.dataset.sort === state.sort;
-                            button.closest("th").setAttribute("aria-sort", on ? (state.direction > 0 ? "ascending" : "descending") : "none");
-                            button.querySelector(".fuad-sort-mark").textContent = on ? (state.direction > 0 ? " ▲" : " ▼") : "";
+                            const on = button.dataset.sort === key;
+                            button.closest("th").setAttribute("aria-sort", on ? (direction > 0 ? "ascending" : "descending") : "none");
+                            button.querySelector(".fuad-sort-mark").textContent = on ? (direction > 0 ? " ▲" : " ▼") : "";
                         });
                     };
-                    // kept once typing stops: Safari refuses a page's history changes past ~100 a short while
-                    let typing = null;
-                    body.querySelector("input").addEventListener("input", (event) => {
-                        state.text = event.target.value;
+                    // the frame, drawn whole once a load; for the values arriving and for Show, which change
+                    // the columns, only the table and the credit, so the search box a member may be typing in
+                    // stays (iOS won't raise the keyboard again for a box a script focuses)
+                    let framed = false;
+                    const drawFrame = () => {
+                        listed = values ? withValues(pool, values) : pool;
+                        layout = playerLayout({before, season, values, show: state.show});
+                        const panel = framed && body.querySelector(".fuad-players");
+                        // a refresh's placeholders or failure in its place: its next drawing has the values
+                        if (framed && !panel) {
+                            return;
+                        }
+                        if (panel) {
+                            const next = document.createElement("div");
+                            next.innerHTML = playersFrame(layout, state.text);
+                            panel.querySelector(".fuad-players-scroll").replaceWith(next.querySelector(".fuad-players-scroll"));
+                            const [was, now] = [panel.querySelector(".fuad-values-credit"), next.querySelector(".fuad-values-credit")];
+                            if (was) {
+                                was.remove();
+                            }
+                            if (now) {
+                                panel.appendChild(now);
+                            }
+                            tbody = body.querySelector("tbody");
+                            redraw();
+                            return;
+                        }
+                        framed = true;
+                        body.innerHTML = playersFrame(layout, state.text);
+                        tbody = body.querySelector("tbody");
+                        chips = body.querySelector(".fuad-chips-block");
+                        none = body.querySelector(".fuad-none");
+                        // kept once typing stops: Safari refuses a page's history changes past ~100 a short while
+                        let typing = null;
+                        body.querySelector("input").addEventListener("input", (event) => {
+                            state.text = event.target.value;
+                            redraw();
+                            clearTimeout(typing);
+                            typing = setTimeout(keep, 500);
+                        });
+                        // leaving the box (a tap on a link) keeps it at once, in this entry
+                        body.querySelector("input").addEventListener("change", () => {
+                            clearTimeout(typing);
+                            keep();
+                        });
                         redraw();
-                        clearTimeout(typing);
-                        typing = setTimeout(keep, 500);
-                    });
-                    // leaving the box (a tap on a link) keeps it at once, in this entry
-                    body.querySelector("input").addEventListener("change", () => {
-                        clearTimeout(typing);
-                        keep();
-                    });
+                    };
+                    drawFrame();
+                    valuesIn = () => redrawn(drawFrame);
                     showState = () => {
                         sorted();
                         body.querySelector("input").value = state.text;
-                        redraw();
+                        drawFrame();
                     };
                     if (!tapsWired) {
                         tapsWired = true;
                         body.addEventListener("click", (event) => onTap(event));
                     }
                     onTap = (event) => {
+                        const show = event.target.closest("[data-show]");
+                        if (show) {
+                            state.show = show.dataset.show;
+                            // the sort follows to a column now shown, as a phone shows no other's mark
+                            const shownKeys = playerLayout({before, season, values, show: state.show}).phoneKeys;
+                            const hidden = [...VALUE_SORTS, "projected", "points"].includes(state.sort) && !shownKeys.includes(state.sort);
+                            if (hidden && window.matchMedia("(max-width: 64em)").matches) {
+                                state.sort = shownKeys[shownKeys.length - 1];
+                                state.direction = FIRST_DIRECTION[state.sort];
+                                sorted();
+                            }
+                            drawFrame();
+                            keep();
+                            body.querySelector(`[data-show="${show.dataset.show}"]`).focus();
+                            return;
+                        }
                         const chip = event.target.closest("[data-chip]");
                         if (chip && chip.dataset.chip === "watching") {
                             state.watching = !state.watching;
@@ -433,7 +511,10 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                         const sort = event.target.closest("[data-sort]");
                         if (sort) {
                             const key = sort.dataset.sort;
-                            state.direction = key === state.sort ? -state.direction : FIRST_DIRECTION[key];
+                            // the sort shown, which a kept value sort isn't until the values are in
+                            const shown = sortKey();
+                            const direction = shown === state.sort ? state.direction : FIRST_DIRECTION[shown];
+                            state.direction = key === shown ? -direction : FIRST_DIRECTION[key];
                             state.sort = key;
                             redraw();
                             keep();
@@ -451,19 +532,20 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                     };
                     // a redraw from outside (the list arriving, a star changed) keeps focus on the chip or
                     // player it was on
-                    redrawn = () => {
+                    redrawn = (draw = redraw) => {
                         const active = document.activeElement;
-                        const chip = active && active.dataset && active.dataset.chip ? `[data-chip="${active.dataset.chip}"][data-value="${CSS.escape(active.dataset.value || "")}"]` : null;
-                        const player = active && active.dataset && active.dataset.player ? `[data-player="${CSS.escape(active.dataset.player)}"]` : null;
+                        const data = (active && active.dataset) || {};
+                        const chip = data.chip ? `[data-chip="${data.chip}"][data-value="${CSS.escape(data.value || "")}"]`
+                            : data.sort ? `[data-sort="${CSS.escape(data.sort)}"]` : data.show ? `[data-show="${CSS.escape(data.show)}"]` : null;
+                        const player = data.player ? `[data-player="${CSS.escape(data.player)}"]` : null;
                         const had = (chip || player) && body.contains(active);
-                        redraw();
+                        draw();
                         // a player no longer on the list leaves focus on the Watching chip
                         const again = had && (body.querySelector(chip || player) || body.querySelector('[data-chip="watching"]'));
                         if (again) {
                             again.focus();
                         }
                     };
-                    redraw();
                 }
             });
         },

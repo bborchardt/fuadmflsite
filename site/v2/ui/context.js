@@ -149,3 +149,28 @@ export async function loadContext(context) {
         draftDays: facts.draftDays
     });
 }
+
+// MFL's league export for the teams' names and the league's settings (its seasons included), which
+// don't change in a day: kept a day, owners left out
+export function leagueSettings({season, leagueId}) {
+    return cached(`fuad.leagueSettings.${season}.${leagueId}`, DAY, async () => withoutOwners(await fetchExport(exportUrl(window.location.origin, season, "league", {L: leagueId}), "league", {fetchImpl: pageFetch, check: strict})));
+}
+
+// A member's league export names each owner, with their email: kept under a key any viewer of the
+// device reads, it mustn't carry them (rosters-view.js fillOwners)
+export function withoutOwners(league) {
+    const teams = league && league.franchises && league.franchises.franchise;
+    if (!teams) {
+        return league;
+    }
+    const strip = (team) => Object.fromEntries(Object.entries(team || {}).filter(([field]) => !["owner_name", "email", "lastVisit"].includes(field)));
+    return {...league, franchises: {...league.franchises, franchise: Array.isArray(teams) ? teams.map(strip) : strip(teams)}};
+}
+
+// Whether MFL's league export (its `league`) lists a season after `season`: the league has renewed,
+// and the values, which are today's, aren't that season's. One without a history (a league's first
+// season) has none.
+export function laterSeason(league, season) {
+    const history = league && league.history;
+    return asArray(history && history.league).some((entry) => Number(entry && entry.year) > Number(season));
+}
