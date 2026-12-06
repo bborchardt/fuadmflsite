@@ -11,6 +11,9 @@ export const FORMATS = {
     "sf-half-tep": {file: "values/v1/sf-half-tep.json", name: "superflex, TE premium"}
 };
 export const valuesUrl = (format) => `${NFL_DATA}${FORMATS[format].file}`;
+// a season's copy of the file, which the league's daily job keeps while the season is the league's
+// newest and publishes with its snapshots (jobs/values-copy.mjs, which names it the same way)
+export const copyFile = (format, season) => FORMATS[format].file.replace(/^values\/(v\d+)\/([\w-]+)\.json$/, `values-${season}-$2-$1.json`);
 // a redraft trend kept from an earlier answer (the redraft answer failing) is shown for this long
 const TREND_KEPT = 2 * 24 * 60 * 60 * 1000;
 
@@ -42,6 +45,16 @@ export function readValues(json) {
     }
     const picks = new Map(Object.entries(json.picks && typeof json.picks === "object" ? json.picks : {}).filter(([, value]) => count(value)));
     return read.size ? {asked, players: read, picks} : null;
+}
+
+// a season's copy read without its trends: they're the 30 days before it was last kept, which a
+// member looking back would take for the season's
+export function withoutTrends(read) {
+    if (!read) {
+        return null;
+    }
+    const players = new Map([...read.players].map(([id, player]) => [id, {...player, dynastyTrend: null, redraftTrend: null}]));
+    return {...read, players};
 }
 
 // The name FantasyCalc gives a pick: "2027 1st (Early)" by its slot, a third of the draft each, where

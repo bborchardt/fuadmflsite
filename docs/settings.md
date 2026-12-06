@@ -83,7 +83,7 @@ league's header.
 | Setting | Value | Meaning |
 |---|---|---|
 | `wordmark` | "FUAD" | The league's short name, at the top of every page; the default is "MFL". |
-| `data` | "https://bborchardt.github.io/fuad-league/data/" | Where the league's daily job publishes its franchise snapshots and team icons: its repository's Pages address with `data/`, an https address ending in `/`, kept the same by hand. Every listed league names one. The default, `""`, is a test league's: Rosters and Load results show franchise salaries projected from the rosters as they stand, and lists show no team icons. A test league reads the snapshots of the league it `extends`, and no others: its header line can't set `data`. |
+| `data` | "https://bborchardt.github.io/fuad-league/data/" | Where the league's daily job publishes its franchise snapshots, team icons and each season's copy of the trade values (docs/design.md: A season keeps the values it ended with): its repository's Pages address with `data/`, an https address ending in `/`, kept the same by hand. Every listed league names one. The default, `""`, is a test league's: Rosters and Load results show franchise salaries projected from the rosters as they stand, and lists show no team icons. A test league reads the snapshots of the league it `extends`, and no others: its header line can't set `data`. |
 | `timeZone` | "CT" | MFL's Time Zone setting for the league: `"ET"`, `"CT"`, `"MT"`, `"PT"`, `"AKT"`, `"HT"` or `"GMT"`. Times show in it, labelled with it. |
 
 ## Money and roster
@@ -131,7 +131,7 @@ roster checks run until the championship is over.
 | `adds.ownDropBidAfterHours` | 48 | A team can't bid on a player it dropped for this long. MFL's own lock on dropped players ("Dropped Players are Locked Until") applies to every team, and v2 follows it separately. 0 turns this off. |
 | `antiTanking` | true | Starting an injured or suspended player in the regular season is flagged. False turns the flag off; a member's own lineup alerts stay. |
 | `backupStarters` | true | Lineup lets a member pick each starter's backup (bylaw 16.5), saved in the lineup's Optional Message, and Scores shows each team's pairs once locked. With false, neither shows backups, and members write them in that message on MFL's own lineup page or post them in the board's "Conditional starters" thread. Whether the daily job swaps backups in is its own `BACKUP_STARTERS` variable: `apply`, `log` to only log them, and unset the job doesn't read or flag them at all. |
-| `tradeValues` | "sf-half-tep" | The format of the players' trade values Rosters › Players, Moves › Add and Trades, the player popup and Teams and each team's page (in cap dollars by season) show: FantasyCalc's, from the NFL data hub (docs/design.md: NFL data), which publishes `"sf-half-tep"` (superflex, half PPR, TE premium). `"none"`, the default, shows none; a format the hub doesn't publish is added to its job first. |
+| `tradeValues` | "sf-half-tep" | The format of the players' trade values Rosters › Players, Moves › Add and Trades, the player popup and Teams and each team's page (in cap dollars by season) show: FantasyCalc's, from the NFL data hub (docs/design.md: NFL data), which publishes `"sf-half-tep"` (superflex, half PPR, TE premium). A season the league has renewed from shows its copy on Rosters and in the popup, from the league's `data`. `"none"`, the default, shows none; a format the hub doesn't publish is added to its job first. |
 
 How many bid groups a team can have is MFL's ("Maximum Number of Conditional Blind Bid Groups").
 

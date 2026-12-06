@@ -131,7 +131,7 @@ test("Players sort by either value, highest first, a player without one last eit
     assert.deepEqual(sortPlayers(valued, "dynasty", 1).map((player) => player.id), ["13589", "16162", "99"]);
 });
 
-test("the file is asked for once a page; one not there, or not loading, is no values, logged", async () => {
+test("the file is asked for once a page; one not there, or not loading, is no values, logged", () => withStorage(async (items) => {
     let asked = 0;
     const answer = async (url) => {
         asked++;
@@ -162,6 +162,8 @@ test("the file is asked for once a page; one not there, or not loading, is no va
             console.error = error;
         }
     };
+    // each a new page, with nothing kept
+    items.clear();
     await quiet(async () => {
         const {loadValues: missing} = await import("../site/v2/ui/nfl-values.js?missing");
         assert.equal(await missing(async () => ({ok: false, status: 404}), "sf-half-tep"), null);
@@ -178,4 +180,154 @@ test("the file is asked for once a page; one not there, or not loading, is no va
         const {loadValues: changed} = await import("../site/v2/ui/nfl-values.js?changed");
         assert.equal(await changed(async () => ({ok: true, status: 200, json: async () => ({players: {}})}), "sf-half-tep"), null);
     })();
-});
+}));
+
+function withStorage(run) {
+    const items = new Map();
+    globalThis.window = {localStorage: {
+        getItem: (key) => (items.has(key) ? items.get(key) : null),
+        setItem: (key, value) => items.set(key, String(value)),
+        removeItem: (key) => items.delete(key)
+    }};
+    return Promise.resolve().then(() => run(items)).finally(() => {
+        delete globalThis.window;
+    });
+}
+
+const HOUR = 60 * 60 * 1000;
+
+// what's kept under `key`, its time of keeping moved back `by`
+function age(items, key, by) {
+    const name = [...items.keys()].find((stored) => stored === key || stored.startsWith(`${key}@`));
+    const entry = JSON.parse(items.get(name));
+    items.set(name, JSON.stringify({...entry, storedAt: entry.storedAt - by}));
+}
+
+test("the browser keeps the hub's file until its next morning run, so a new page asks again only then", () => withStorage(async (items) => {
+    const asked = new Date(Date.now() - 2 * HOUR).toISOString();
+    let tries = 0;
+    const answer = async () => {
+        tries++;
+        return {ok: true, status: 200, json: async () => file({asked})};
+    };
+    const {loadValues: first} = await import("../site/v2/ui/nfl-values.js?kept-1");
+    assert.equal((await first(answer, "sf-half-tep")).players.size, 3);
+    // the next page, within the day: what's kept, read as it was
+    const {loadValues: second} = await import("../site/v2/ui/nfl-values.js?kept-2");
+    const read = await second(answer, "sf-half-tep");
+    assert.equal(read.players.size, 3);
+    assert.equal(read.format, "superflex, TE premium");
+    assert.equal(tries, 1);
+    // a day and two hours after the values were asked, the next run's are due: asked again
+    const yesterdays = () => {
+        // the hub's file is kept for every league on the host, under one key
+        const kept = "fuad.values.values/v1/sf-half-tep.json";
+        const entry = JSON.parse(items.get(kept));
+        items.set(kept, JSON.stringify({...entry, storedAt: entry.storedAt - 2 * HOUR, value: {...entry.value, asked: new Date(Date.now() - 27 * HOUR).toISOString()}}));
+    };
+    yesterdays();
+    const {loadValues: third} = await import("../site/v2/ui/nfl-values.js?kept-3");
+    await third(answer, "sf-half-tep");
+    assert.equal(tries, 2);
+    // the hub running late: the old file, just kept again, is used for an hour
+    const late = async () => {
+        tries++;
+        return {ok: true, status: 200, json: async () => file({asked: new Date(Date.now() - 27 * HOUR).toISOString()})};
+    };
+    yesterdays();
+    const {loadValues: fourth} = await import("../site/v2/ui/nfl-values.js?kept-4");
+    await fourth(late, "sf-half-tep");
+    const {loadValues: fifth} = await import("../site/v2/ui/nfl-values.js?kept-5");
+    await fifth(late, "sf-half-tep");
+    assert.equal(tries, 3);
+    age(items, "fuad.values.values/v1/sf-half-tep.json", HOUR);
+    const {loadValues: sixth} = await import("../site/v2/ui/nfl-values.js?kept-6");
+    await sixth(late, "sf-half-tep");
+    assert.equal(tries, 4);
+    // GitHub down past then: what's kept, however old
+    yesterdays();
+    const {loadValues: seventh} = await import("../site/v2/ui/nfl-values.js?kept-7");
+    await quietly(async () => assert.equal((await seventh(async () => ({ok: false, status: 503}), "sf-half-tep")).players.size, 3));
+    // or not there, or not as the job writes it
+    const {loadValues: eighth} = await import("../site/v2/ui/nfl-values.js?kept-8");
+    await quietly(async () => assert.equal((await eighth(async () => ({ok: false, status: 404}), "sf-half-tep")).players.size, 3));
+    const {loadValues: ninth} = await import("../site/v2/ui/nfl-values.js?kept-9");
+    const quietError = console.error;
+    console.error = () => {};
+    await quietly(async () => assert.equal((await ninth(async () => ({ok: true, status: 200, json: async () => ({players: {}})}), "sf-half-tep")).players.size, 3));
+    console.error = quietError;
+}));
+
+test("a season the league has renewed from shows its copy, without trends, kept a year; one with none, none", () => withStorage(async (items) => {
+    const urls = [];
+    const answer = async (url) => {
+        urls.push(url);
+        return url.endsWith("values-2026-sf-half-tep-v1.json")
+            ? {ok: true, status: 200, json: async () => file({asked: "2027-03-11T08:10:00.000Z"})}
+            : {ok: false, status: 404};
+    };
+    const {seasonValues, useValueCopies} = await import("../site/v2/ui/nfl-values.js?copies");
+    // a league without the job's data: none, nothing asked
+    assert.equal(await seasonValues(2026, true, answer, "sf-half-tep"), null);
+    useValueCopies(new URL("https://bborchardt.github.io/fuad-league/data/"));
+    const read = await seasonValues(2026, true, answer, "sf-half-tep");
+    assert.deepEqual(urls, ["https://bborchardt.github.io/fuad-league/data/values-2026-sf-half-tep-v1.json"]);
+    assert.equal(read.format, "superflex, TE premium");
+    assert.equal(askedDay(read.asked), "Mar 11");
+    assert.deepEqual(read.players.get("13589"), {dynasty: 4927, dynastyTrend: null, redraft: 2214, redraftTrend: null});
+    // once a page, then from what's kept on the next
+    await seasonValues(2026, true, answer, "sf-half-tep");
+    const {seasonValues: nextPage, useValueCopies: nextBase} = await import("../site/v2/ui/nfl-values.js?copies-next");
+    nextBase(new URL("https://bborchardt.github.io/fuad-league/data/"));
+    assert.equal((await nextPage(2026, true, answer, "sf-half-tep")).players.size, 3);
+    assert.equal(urls.length, 1);
+    // asked for within two days of its values, it may not be the last: asked again after an hour, and
+    // one had later is kept a year
+    const copyKey = "fuad.values.values-2026-sf-half-tep-v1.json";
+    age(items, copyKey, HOUR);
+    const {seasonValues: later, useValueCopies: laterBase} = await import("../site/v2/ui/nfl-values.js?copies-later");
+    laterBase(new URL("https://bborchardt.github.io/fuad-league/data/"));
+    const final = async (url) => {
+        urls.push(url);
+        return {ok: true, status: 200, json: async () => file({asked: new Date(Date.now() - 3 * 24 * HOUR).toISOString()})};
+    };
+    await later(2026, true, final, "sf-half-tep");
+    assert.equal(urls.length, 2);
+    // months on: kept, as it was had well after its values
+    const name = [...items.keys()].find((stored) => stored.startsWith(`${copyKey}@`));
+    const entry = JSON.parse(items.get(name));
+    const by = 20 * 24 * HOUR;
+    items.set(name, JSON.stringify({...entry, storedAt: entry.storedAt - by, value: {...entry.value, asked: new Date(Date.parse(entry.value.asked) - by).toISOString()}}));
+    const {seasonValues: much, useValueCopies: muchBase} = await import("../site/v2/ui/nfl-values.js?copies-much");
+    muchBase(new URL("https://bborchardt.github.io/fuad-league/data/"));
+    assert.equal((await much(2026, true, final, "sf-half-tep")).players.size, 3);
+    assert.equal(urls.length, 2);
+    // a month on, asked again, for a copy mended on league-data
+    age(items, copyKey, 15 * 24 * HOUR);
+    const {seasonValues: month, useValueCopies: monthBase} = await import("../site/v2/ui/nfl-values.js?copies-month");
+    monthBase(new URL("https://bborchardt.github.io/fuad-league/data/"));
+    await month(2026, true, final, "sf-half-tep");
+    assert.equal(urls.length, 3);
+    // a season from before the job kept them: none, and not asked again for a day
+    const asked2025 = urls.length;
+    await quietly(async () => assert.equal(await seasonValues(2025, true, answer, "sf-half-tep"), null));
+    const {seasonValues: again, useValueCopies: againBase} = await import("../site/v2/ui/nfl-values.js?copies-again");
+    againBase(new URL("https://bborchardt.github.io/fuad-league/data/"));
+    const before = urls.length;
+    assert.equal(before, asked2025 + 1);
+    assert.equal(await again(2025, true, answer, "sf-half-tep"), null);
+    assert.equal(urls.length, before);
+    // the newest season: today's file
+    await seasonValues(2027, false, answer, "sf-half-tep");
+    assert.equal(urls[urls.length - 1], "https://bborchardt.github.io/fuad-nfl-data/values/v1/sf-half-tep.json");
+}));
+
+async function quietly(fn) {
+    const warn = console.warn;
+    console.warn = () => {};
+    try {
+        await fn();
+    } finally {
+        console.warn = warn;
+    }
+}

@@ -105,4 +105,4 @@ A second league can try the site with no code change, and any setting can be tri
 | `docs/` | [Design decisions](docs/design.md), [MFL facts](docs/mfl.md), [league settings](docs/settings.md) and the [commissioner's guide](docs/commissioner.md) |
 
 A league's own repository's `league-data` branch holds what the job writes: franchise salary
-snapshots, the team icons' stills and its chore log, published on that repository's Pages.
+snapshots, the team icons' stills, each season's copy of the trade values and its chore log, published on that repository's Pages.

@@ -61,7 +61,7 @@ from AGENTS.md.
   devices form (Google Forms), which only receives error reports after the page has run, and
   GitHub's API, which only the commissioner's Home asks, after My alerts first draws. The NFL data
   hub is GitHub Pages too, but another site's, which only the player popup, as it opens, Rosters ›
-  Players, Teams and a team's page, and Moves › Add and Trades ask. The daily job depends on MFL, GitHub, and, for backup starters, nflverse's weekly rosters
+  Players, Teams and a team's page, and Moves › Add and Trades ask. The daily job depends on MFL, GitHub, the NFL data hub's values file, and, for backup starters, nflverse's weekly rosters
   and DynastyProcess's player IDs; the NFL data hub's run on nflverse's contracts, DynastyProcess's
   player IDs, FantasyCalc's values and the hub's own Pages. Any new outside service is a decision recorded under Accepted decisions, saying what
   happens while it's down.
@@ -149,9 +149,11 @@ from AGENTS.md.
   minutes). While it's down, or the file isn't as the source writes it (logged), the popup leaves the
   section out and is otherwise unaffected. Not this site's Pages (docs/design.md: NFL data).
   (ui/nfl-contracts.js: `loadContracts`) The popup, Rosters › Players and Moves › Add and Trades ask for the players' values
-  the same way, a league's `tradeValues` setting naming the file; while it's down they leave the
-  values out (Players, Add and Trades draw without them, and with them once they're in). (ui/nfl-values.js:
-  `loadValues`) Teams and a team's page draw the same way with the teams' values, which in season
+  once a page too, a league's `tradeValues` setting naming the file, which the browser keeps until the
+  hub's next morning run (a season renewed from: its copy on the league's own Pages, a year); while
+  it's down they show the file kept, however old, or with none leave the values out (Players, Add and
+  Trades draw without them, and with them once they're in). (ui/nfl-values.js: `loadValues`,
+  `seasonValues`) Teams and a team's page draw the same way with the teams' values, which in season
   need the next draft's order: Draft's standings and brackets, which Teams then asks MFL for, only with
   values to show, and again as Draft does when it's shown again (ui/back.js). (ui/rosters.js: `teamWorth`)
 - nflverse contracts and DynastyProcess player IDs: the NFL data hub's run reads both each morning,
@@ -164,6 +166,10 @@ from AGENTS.md.
   under 300 players with MFL's id (its redraft answer: 50), the run fails (emailing the hub's owner)
   and the hub keeps the last file, or for the redraft answer publishes the dynasty one with the last
   file's redraft trends; the next run tries again. (jobs/nfl-values.mjs)
+- The NFL data hub's values file, for the daily job: each run copies it as the season's
+  (jobs/values-copy.mjs). While it's down the copy stays as it was, logged, and the next run catches
+  up; a file not as the hub's job writes it flags. Only the copy's last days before the league renews
+  matter, so a short outage then leaves that season a day or two older.
 - nflverse weekly rosters and DynastyProcess player IDs: backup starters reads them, and only when a
   week has backups waiting. While either is down, the run flags, nothing is written for unsettled
   weeks, payouts wait, and the next run tries again. (jobs/backup-starters.mjs: `loadNflverse`, and

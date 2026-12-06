@@ -22,7 +22,7 @@ import {
     sortPlayers, teamSheets
 } from "./rosters-model.js";
 import {heldPicks, teamValues} from "./team-values-model.js";
-import {loadValues} from "./nfl-values.js";
+import {seasonValues} from "./nfl-values.js";
 import {draftMarkup, fillOwners, historyMarkup, ownersOf, picksPanels, playerChips, playerLayout, playerRows, playersFrame, teamMarkup, teamsMarkup} from "./rosters-view.js";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -170,12 +170,17 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
     });
     const teamWorth = () => {
         worthLoading = worthLoading || (async () => {
-            const [values, {built, settings}, {futureDraftPicks}, board, before] = await Promise.all([loadValues(), league(), extras(), coming(), beforeSeason()]);
+            // the file waits only on the league, which says which season's to ask for
+            const [{built, settings}, values, {futureDraftPicks}, board, before] = await Promise.all([league(),
+                league().then((read) => seasonValues(season, laterSeason(read.settings, season))), extras(), coming(), beforeSeason()]);
+            const pastSeason = laterSeason(settings, season);
             // without MFL's picks, every team's later seasons would be missing theirs: none shown
-            if (!values || laterSeason(settings, season) || !futureDraftPicks) {
+            if (!values || !futureDraftPicks) {
                 return null;
             }
-            const ordered = before || board ? null : await order().catch((error) => {
+            // a season renewed from has held its next draft, or left it to the new site: picks by round,
+            // and its standings aren't asked for
+            const ordered = before || board || pastSeason ? null : await order().catch((error) => {
                 console.warn("[fuad] couldn't order the next draft for its picks' values:", error);
                 return null;
             });
@@ -434,16 +439,17 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                     }
                 });
             }
-            // the players' values, today's, so only on the league's newest season (ui/nfl-values.js): the
-            // list draws without them and again once they're in
+            // the players' values, today's or the season's copy (ui/nfl-values.js): the list draws
+            // without them and again once they're in
             let values = null;
             let valuesIn = () => {};
             // asked as the list draws, and again by a later draw while there are none (the league not
             // loading, which the list says itself)
             let asking = null;
             const askValues = () => {
-                asking = asking || Promise.all([loadValues(), league()]).then(([read, {settings}]) => {
-                    values = read && !laterSeason(settings, season) ? read : null;
+                // the list draws from the league, so it's in, and the file waits on nothing
+                asking = asking || league().then(({settings}) => seasonValues(season, laterSeason(settings, season))).then((read) => {
+                    values = read;
                     if (values) {
                         valuesIn();
                     } else {

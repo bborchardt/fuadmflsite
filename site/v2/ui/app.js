@@ -9,6 +9,7 @@ import {seasonWeeks} from "../lib/rules.js";
 import {leagueIdIn} from "../lib/settings.js";
 import {dropUnusedKeys, upToDate} from "./store.js";
 import {useTeamPictures} from "./team-pictures.js";
+import {useValueCopies} from "./nfl-values.js";
 import {playerList} from "./player-list.js";
 import {MOVES_KEPT, mflFetch, pageFetch} from "./page-fetch.js";
 import {strict, unlessChanged} from "./checked.js";
@@ -154,6 +155,7 @@ function startHome(context, league, {beta, inBeta, drawn, dataBase}) {
 export async function start({dataBase, beta = null, inBeta = null, onTrouble = () => {}, onDrawn = () => {}}) {
     dropUnusedKeys();
     useTeamPictures({dataBase});
+    useValueCopies(dataBase);
     const context = pageContext();
     // each view draws its placeholders before its first wait, so they're in the page once it returns
     const drawn = (value) => {

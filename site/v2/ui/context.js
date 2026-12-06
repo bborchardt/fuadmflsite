@@ -168,7 +168,7 @@ export function withoutOwners(league) {
 }
 
 // Whether MFL's league export (its `league`) lists a season after `season`: the league has renewed,
-// and the values, which are today's, aren't that season's. One without a history (a league's first
+// so today's values aren't that season's (it shows its copy, ui/nfl-values.js). One without a history (a league's first
 // season) has none.
 export function laterSeason(league, season) {
     const history = league && league.history;

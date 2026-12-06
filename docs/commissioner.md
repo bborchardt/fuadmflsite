@@ -72,6 +72,9 @@ GitHub runs it every morning at about 07:40 UTC, as the "Daily chores" workflow 
 tab of FUAD's own repository, [bborchardt/fuad-league](https://github.com/bborchardt/fuad-league),
 which holds its schedule, secrets, variables and data. It:
 - snapshots each franchise's salaries at the trade deadline;
+- copies the day's trade values (FantasyCalc's, from the NFL data hub) as the season's, published
+  with the site, so once the league renews the finished season's Rosters and player popup show the
+  values it turned over with. A commit and a publish most days; nothing for you to do;
 - makes small stills of the team icons for v2's lists, published with the site; an icon it can't
   make one of ("Team icons: … can't be made into a still") shows as uploaded, and is the owner's to
   change;

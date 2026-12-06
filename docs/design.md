@@ -465,10 +465,13 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   - once a season, midweek in the regular season: League › Scores' next week shows each team's
     lineup and projections, as MFL's liveScoring lists starters for the week after
     `liveScoringWeek` (docs/mfl.md). Without them it shows only the pairings, logging nothing
-  - once a season, after the league renews: the finished season's Rosters › Players, Moves › Add and
-    Trades and player popup show no values, as its league export lists the new season under `history`
-    (`ui/context.js` laterSeason; FUAD's saved 2025 export does). The popup's copy of that export is
-    kept a day, so it can take a day after renewal
+  - once a season, after the league renews: the finished season's Moves › Add and Trades show no
+    values, and its Rosters and player popup show its copy rather than today's, as its league export
+    lists the new season under `history` (`ui/context.js` laterSeason; FUAD's saved 2025 export
+    does). The popup's copy of that export is kept a day, so it can take a day after renewal. The
+    daily job's values copy stops then too, and goes by the same `history` (its `year` checked in
+    `lib/shapes.js`; a `history` left out altogether reads as not renewed, so it's this check's): the
+    league's `league-data` holds no new commit of the finished season's copy after renewal
   - once a season, in February: the NFL data run's log still gives about 200 players a redraft trend,
     as FantasyCalc's redraft answer under 50 fails the run each morning (the dynasty values still
     publishing); its size out of season isn't known
@@ -661,8 +664,10 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
 - **v2 shows the values as FantasyCalc gives them** (`ui/nfl-values.js`), not turned into dollars,
   in the format a league's `tradeValues` setting names (docs/settings.md), on Rosters › Players,
   Moves › Add and Trades and in the player popup, credited and linked beside them, with the day they
-  were asked for (Players', Add's and Trades' credits name the format too). Only on the league's newest season, as
-  they're today's: a season whose league export lists a later one under `history` shows none. Players
+  were asked for (Players', Add's and Trades' credits name the format too). The league's newest season
+  shows today's; a season whose league export lists a later one under `history` shows its copy (below)
+  on Rosters and in the popup, as it stood when the league turned over, and none on Add and Trades,
+  where nothing is decided any more. Players
   adds Redraft and Dynasty after Years, under one Value heading, each sortable; a phone shows two
   number columns, and its Show row picks points or values, kept as the filters are. Add puts them after Pts in its free agents' list as Players does;
   a phone's Show swaps the projection for them, sorted by dynasty, and like the rest of Add's list
@@ -675,7 +680,23 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   slot is known, a later one's without, which would need the Draft tab's order. The popup shows
   the two with their 30-day trends; a redraft trend kept over two days (the redraft answer failing)
   isn't shown. Each loads the file once a page, beside what they draw from MFL, and draw again once it's
-  in; one that can't be had leaves the values out, logged.
+  in; one that can't be had leaves the values out, logged. The browser keeps the file (store.js) until
+  a day and two hours after it was asked for, the hub's next morning run, as the values change once a
+  day and a few hours late is no matter; one kept an hour is used even past that, so a late run isn't
+  asked after on every page.
+- **A season keeps the values it ended with** (`jobs/values-copy.mjs`): each league's daily job copies
+  the hub's file in its format to `league-data` (`data/values-2026-sf-half-tep-v1.json`) on each run
+  that finds it changed, and publishes it with the snapshots. Once the league renews (its export lists
+  the next season, as v2 goes by, even in December, while the run's season is still the year's), the
+  copy is left alone, so the last is the season's values when it turned over, whenever its league does
+  that (FUAD's in March, at the NFL's new year; others at their own), with nothing to set. A
+  season's values move until then, for the drops before penalties clear and offseason trades. v2
+  reads a past season's copy once and keeps it a year (one had within two days of its values, the
+  job's last perhaps not yet published, is asked for again hourly until a later one is, and a final
+  one monthly, for a copy mended by hand), without its trends (Teams values its picks
+  by round, without asking MFL for that season's standings), which are the 30 days
+  before the turnover; its credit's date says when it's from. A season from before the job kept them,
+  or a league without the job's data, shows none, its 404 kept a day so it isn't asked on every page.
 - **A team's value by season is in cap dollars** (`ui/team-values-model.js`), beside its cap used:
   Rosters › Teams gives each team a Cap row and a Value row under the five seasons shown, and a team's page each
   season box both, with each player's two values at the roster's end and each pick's value (a phone

@@ -135,6 +135,9 @@ SCREENS = {
     "winners": (f"/2026/home/{LEAGUE}#league-winners", {}),
     "rosters": (f"/2026/home/{LEAGUE}#rosters-players", {}),
     "rosters-teams": (f"/2026/home/{LEAGUE}#rosters-teams", {}),
+    # once the league has renewed (its export lists 2027): the season's copy of the values, from March
+    "rosters-renewed": (f"/2026/home/{LEAGUE}#rosters-players", {"renewed": True}),
+    "rosters-teams-renewed": (f"/2026/home/{LEAGUE}#rosters-teams", {"renewed": True}),
     "rosters-my-team": (f"/2026/home/{LEAGUE}#rosters-my-team", {}),
     "rosters-draft": (f"/2026/home/{LEAGUE}#rosters-draft", {}),
     # a rookie scale set by salary rank (rookieScale.firstPickFromRank), as a test league has it: from
@@ -785,6 +788,10 @@ class Mfl:
             return json.dumps({"pendingTrades": {"pendingTrade": self.trades} if self.trades else {}})
         if kind == "transactions" and query.get("TRANS_TYPE") == ["TRADE"] and self.moves:
             return json.dumps({"transactions": {"transaction": self.made} if self.made else {}})
+        if kind == "league" and self.swaps.get("renewed"):
+            league = json.loads(sample("league.json"))
+            league["league"]["history"] = {"league": [league["league"]["history"]["league"], {"year": "2027", "url": f"https://www44.myfantasyleague.com/2027/home/{LEAGUE}"}]}
+            return json.dumps(league)
         if kind in self.swaps:
             return sample(self.swaps[kind])
         if kind == "rosters" and self.noteam:
@@ -820,6 +827,12 @@ class Mfl:
                 if not hub.is_file():
                     return route.fulfill(status=404, body="", headers={"access-control-allow-origin": "*"})
                 return route.fulfill(body=hub.read_text(), content_type="application/json", headers={"access-control-allow-origin": "*"})
+            # the league's copy of the values for a season it has renewed from (jobs/values-copy.mjs): the
+            # hub's sample, as kept in March
+            if self.swaps.get("renewed") and url.path == "/fuad-league/data/values-2026-sf-half-tep-v1.json":
+                copy = json.loads((SAMPLES / "nfl-data" / "values" / "v1" / "sf-half-tep.json").read_text())
+                copy["asked"] = copy["redraftAsked"] = "2027-03-11T08:10:00.000Z"
+                return route.fulfill(body=json.dumps(copy), content_type="application/json", headers={"access-control-allow-origin": "*"})
             path = url.path.replace("/fuadmflsite/", "", 1)
             if path.startswith("data/"):
                 return route.fulfill(status=404, body="")
