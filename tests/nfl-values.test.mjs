@@ -29,8 +29,8 @@ test("a player without MFL's id or a whole value is left out; one without a tier
     const {players} = readValues([...many(), row("UNK", 900), row("UNK", 800), row(1, 1.5), row(2, -1), row(3, 700, {maybeTier: null, trend30Day: null, redraftValue: null}), row(10000, 1)]);
     // FantasyCalc's "UNK", a value that isn't a whole number of 0 or more: left out
     assert.ok(!players.has("UNK") && !players.has("1") && !players.has("2"));
-    // no tier, trend or redraft value: none, 0 and none
-    assert.deepEqual(players.get("3"), {value: 700, trend: 0, tier: null, redraft: null, redraftTrend: null});
+    // no tier, trend or redraft value: none of each, a trend not 0 ("No change")
+    assert.deepEqual(players.get("3"), {value: 700, trend: null, tier: null, redraft: null, redraftTrend: null});
     // an id given twice: the first, its higher value, as FantasyCalc lists by value
     assert.equal(players.get("10000").value, 5000);
 });

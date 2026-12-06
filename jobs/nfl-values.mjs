@@ -80,9 +80,10 @@ export function readRedraftTrends(rows) {
 }
 
 // {players: Map(mflId → {value, trend, tier, redraft, redraftTrend}), picks: Map(name → value)} from
-// FantasyCalc's dynasty answer, and `redraftTrends` from its redraft one: a player it has no redraft
-// value or trend for has null. Throws on an answer whose fields aren't there, or with too few players
-// to be the list it was, rather than write a file that reads as "no values".
+// FantasyCalc's dynasty answer, and `redraftTrends` from its redraft one: a trend, tier or redraft
+// value it doesn't give is null, not 0, which the popup would show as "No change". Throws on an
+// answer whose fields aren't there, or with too few players to be the list it was, rather than write
+// a file that reads as "no values".
 export function readValues(rows, redraftTrends = new Map()) {
     return withTrends(readDynasty(rows), redraftTrends);
 }
@@ -115,7 +116,7 @@ function readDynasty(rows) {
         const id = mflId(player);
         if (id && !players.has(id)) {
             players.set(id, {
-                value: row.value, trend: whole(row.trend30Day) ? row.trend30Day : 0, tier: whole(row.maybeTier) ? row.maybeTier : null,
+                value: row.value, trend: whole(row.trend30Day) ? row.trend30Day : null, tier: whole(row.maybeTier) ? row.maybeTier : null,
                 redraft: whole(row.redraftValue) && row.redraftValue >= 0 ? row.redraftValue : null
             });
         }
