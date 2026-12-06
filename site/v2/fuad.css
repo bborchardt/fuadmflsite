@@ -6860,12 +6860,12 @@ body #fuad-all-bids .fuad-run-who h3 { margin: 0; padding: 0; border: 0; backgro
 /* a proposal's two values after Salary, under a Value label, where both sides have room */
 @media (min-width: 64.01em) {
     #fuad-trades .fuad-trades-valued .fuad-trades-pick-row { grid-template-columns: 28px minmax(0, 1fr) 44px 52px 52px 60px 60px; }
-    #fuad-trades .fuad-trades-valued .fuad-trades-columns { padding-top: 20px; }
+    #fuad-trades .fuad-trades-valued .fuad-trades-columns { padding-top: 28px; }
     #fuad-trades .fuad-trades-value-cell,
     #fuad-trades .fuad-trades-by-value .fuad-trades-contract-cell { display: block; }
     #fuad-trades .fuad-trades-show { display: none; }
     #fuad-trades .fuad-trades-credit:not(.fuad-trades-credit-on) { display: block; }
     #fuad-trades .fuad-trades-by-value .fuad-trades-pick-row:not(.fuad-trades-columns) .fuad-trades-value-cell { font-weight: 400; }
     #fuad-trades .fuad-trades-value-col { position: relative; }
-    #fuad-trades .fuad-trades-value-head { display: block; position: absolute; top: -18px; left: 0; width: calc(200% + 8px); padding-bottom: 2px; border-bottom: 1px solid var(--fuad-rule); text-align: center; }
+    #fuad-trades .fuad-trades-value-head { display: block; position: absolute; top: -26px; left: 0; width: calc(200% + 8px); padding-bottom: 2px; border-bottom: 1px solid var(--fuad-rule); text-align: center; }
 }
