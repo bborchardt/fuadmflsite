@@ -6419,6 +6419,13 @@ html:not(.fuad-trades-on) #fuad-trades { display: none; }
     cursor: pointer;
 }
 
+#fuad-trades .fuad-trades-values { display: block; color: var(--fuad-soft); }
+
+/* a narrow column breaks between the two values, not inside one */
+#fuad-trades .fuad-trades-values > span { white-space: nowrap; }
+
+#fuad-trades .fuad-values-credit { margin: 12px 0 0; }
+
 /* stylelint-disable-next-line property-disallowed-list -- an extra: without it, the browser's own colour */
 #fuad-trades .fuad-trades-pick-row input { width: 20px; height: 20px; margin: 0; accent-color: var(--fuad-accent); }
 
@@ -6567,6 +6574,9 @@ html:not(.fuad-trades-on) #fuad-trades { display: none; }
     #fuad-trades .fuad-trades-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
     #fuad-trades .fuad-trades-side { min-width: 0; padding: 14px 16px 10px; }
     #fuad-trades .fuad-trades-side .fuad-trades-pick-row { grid-template-columns: 28px minmax(0, 1fr) 52px 64px 56px; gap: 0 8px; min-height: 40px; border-radius: 6px; font-size: 14px; cursor: default; }
+    /* the values as a line under each name until the two sides have room for their columns */
+    #fuad-trades .fuad-trades-value-cell { display: none; }
+    #fuad-trades .fuad-trades-who .fuad-trades-values { flex-basis: 100%; }
     #fuad-trades .fuad-trades-side .fuad-trades-pick-row input { width: 18px; height: 18px; margin-left: 4px; cursor: pointer; }
     #fuad-trades .fuad-trades-on-row { background: var(--fuad-accent-tint); }
     #fuad-trades .fuad-trades-who { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
@@ -6823,4 +6833,14 @@ body #fuad-all-bids .fuad-run-who h3 { margin: 0; padding: 0; border: 0; backgro
 @media (min-width: 48.01em) {
     #fuad-rules .fuad-setting { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
     #fuad-rules .fuad-setting-label { font-size: 15px; }
+}
+
+/* a proposal's two values after Salary, under a Value label, where both sides have room */
+@media (min-width: 64.01em) {
+    #fuad-trades .fuad-trades-valued .fuad-trades-pick-row { grid-template-columns: 28px minmax(0, 1fr) 44px 52px 52px 60px 60px; }
+    #fuad-trades .fuad-trades-valued .fuad-trades-columns { padding-top: 20px; }
+    #fuad-trades .fuad-trades-value-cell { display: block; }
+    #fuad-trades .fuad-trades-value-col { position: relative; }
+    #fuad-trades .fuad-trades-value-head { position: absolute; top: -18px; left: 0; width: calc(200% + 8px); padding-bottom: 2px; border-bottom: 1px solid var(--fuad-rule); text-align: center; }
+    #fuad-trades .fuad-trades-who .fuad-trades-values { display: none; }
 }

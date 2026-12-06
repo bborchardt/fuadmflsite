@@ -2,6 +2,7 @@
 // they are and how they read. No DOM or fetching.
 
 import {NFL_DATA} from "./nfl-contracts-model.js";
+import {ordinal} from "../lib/payouts.js";
 
 // each league format the hub publishes values for (jobs/nfl-values.mjs PROFILES), as a league's
 // `tradeValues` setting names it: its file, versioned (a change readers of this one can't take
@@ -41,4 +42,19 @@ export function readValues(json) {
     }
     const picks = new Map(Object.entries(json.picks && typeof json.picks === "object" ? json.picks : {}).filter(([, value]) => count(value)));
     return read.size ? {asked, players: read, picks} : null;
+}
+
+// The name FantasyCalc gives a pick: "2027 1st (Early)" by its slot, a third of the draft each, where
+// it values the draft so; "2027 1st" otherwise. A draft it doesn't value the round in yet takes the
+// latest one that it does. Null: none (it values only the first few rounds).
+export function pickValue(picks, {year, round, slot = null, teams}) {
+    const suffix = ` ${ordinal(round)}`;
+    const years = [...picks.keys()].filter((name) => name.slice(4).startsWith(suffix)).map((name) => Number(name.slice(0, 4))).filter((known) => known <= year);
+    if (!years.length) {
+        return null;
+    }
+    const name = `${Math.max(...years)}${suffix}`;
+    const third = slot && teams ? (slot <= teams / 3 ? "Early" : slot > teams * 2 / 3 ? "Late" : "Mid") : null;
+    const named = third && picks.has(`${name} (${third})`) ? `${name} (${third})` : name;
+    return picks.has(named) ? picks.get(named) : null;
 }

@@ -9,6 +9,7 @@ import {ROSTER_MAX, ROSTER_MIN, SALARY_CAP, withOthers} from "../lib/rules.js";
 import {firstLast, isIR, projection, surname} from "./moves-model.js";
 import {cents, clock, contractYears, dayText, money} from "./format.js";
 import {TIME_ZONE, zoneOffset} from "../lib/zone.js";
+import {pickValue} from "./nfl-values-model.js";
 
 const HOUR = 3600;
 // how close to a traded player's kickoff accepting warns that lineups need fixing
@@ -171,6 +172,20 @@ export function readPick(id) {
     }
     found = /^DP_(\d+)_(\d+)$/.exec(id);
     return found ? {round: Number(found[1]) + 1, pick: Number(found[2]) + 1} : null;
+}
+
+// An asset's trade values (ui/nfl-values.js): a player's {redraft, dynasty}, a pick's dynasty
+// value alone, by its round, or this year's by its third of the draft (nfl-values-model.js
+// pickValue); each null where FantasyCalc gives none. `teams`: the league's.
+export function assetValue(values, id, {season, teams}) {
+    const pick = readPick(id);
+    if (pick) {
+        const dynasty = pick.year ? pickValue(values.picks, {year: pick.year, round: pick.round, teams})
+            : pickValue(values.picks, {year: season, round: pick.round, slot: pick.pick, teams});
+        return {redraft: null, dynasty};
+    }
+    const value = values.players.get(id);
+    return {redraft: value ? value.redraft : null, dynasty: value ? value.dynasty : null};
 }
 
 // What an asset reads as: a player with his position, team and contract; a pick with whose it was.

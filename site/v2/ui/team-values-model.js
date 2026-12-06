@@ -7,26 +7,11 @@
 // worth every team's cap between them: one price for redraft, one for dynasty, set from the players
 // alone, as today's full rosters stand for what a full league is worth.
 
-import {ordinal} from "../lib/payouts.js";
+import {pickValue} from "./nfl-values-model.js";
 import {SALARY_CAP} from "../lib/rules.js";
 
 // a pick counts as a player signed this many seasons from its draft, the draft's own included
 export const PICK_SEASONS = 5;
-
-// The name FantasyCalc gives a pick: "2027 1st (Early)" by its slot, a third of the draft each, where
-// it values the draft so; "2027 1st" otherwise. A draft it doesn't value the round in yet takes the
-// latest one that it does. Null: none (it values only the first few rounds).
-export function pickValue(picks, {year, round, slot = null, teams}) {
-    const suffix = ` ${ordinal(round)}`;
-    const years = [...picks.keys()].filter((name) => name.slice(4).startsWith(suffix)).map((name) => Number(name.slice(0, 4))).filter((known) => known <= year);
-    if (!years.length) {
-        return null;
-    }
-    const name = `${Math.max(...years)}${suffix}`;
-    const third = slot && teams ? (slot <= teams / 3 ? "Early" : slot > teams * 2 / 3 ? "Late" : "Mid") : null;
-    const named = third && picks.has(`${name} (${third})`) ? `${name} (${third})` : name;
-    return picks.has(named) ? picks.get(named) : null;
-}
 
 // The picks each team holds for the drafts that count in the seasons shown: Map(teamId → [{year,
 // round, slot}]). `board`: the coming draft's (rosters-model.js draftBoard) before it's held;

@@ -3,8 +3,8 @@
 
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {heldPicks, pickValue, teamValues} from "../site/v2/ui/team-values-model.js";
-import {readValues} from "../site/v2/ui/nfl-values-model.js";
+import {heldPicks, teamValues} from "../site/v2/ui/team-values-model.js";
+import {pickValue, readValues} from "../site/v2/ui/nfl-values-model.js";
 import {capPanel, picksPanels, rosterTable, teamsMarkup} from "../site/v2/ui/rosters-view.js";
 import {SALARY_CAP} from "../site/v2/lib/rules.js";
 
