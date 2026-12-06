@@ -6419,7 +6419,8 @@ html:not(.fuad-trades-on) #fuad-trades { display: none; }
     cursor: pointer;
 }
 
-#fuad-trades .fuad-trades-values { display: block; color: var(--fuad-soft); }
+/* below the name and its team line, not competing with them */
+#fuad-trades .fuad-trades-values { display: block; font-size: 12px; color: var(--fuad-muted); }
 
 /* a narrow column breaks between the two values, not inside one */
 #fuad-trades .fuad-trades-values > span { white-space: nowrap; }
