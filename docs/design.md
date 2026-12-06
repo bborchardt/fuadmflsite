@@ -662,9 +662,12 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   adds Redraft and Dynasty after Years, under one Value heading, each sortable; a phone shows two
   number columns, and its Show row picks points or values, kept as the filters are. Add puts them after Pts in its free agents' list as Players does;
   a phone's Show swaps the projection for them, sorted by dynasty, and like the rest of Add's list
-  starts afresh each visit, as Add writes. Trades shows each player's two and each pick's one, on an
-  offer to the member and in a proposal (a desktop's columns after Salary, a phone's line under each),
-  with no totals: a pick's is FantasyCalc's for its round, this year's draft's by its third, as its
+  starts afresh each visit, as Add writes. Trades shows each player's two and each pick's one, with no
+  totals. A proposal's sides add Redraft and Dynasty after Salary from 1024px; narrower, each side
+  shows two headed columns, Years and Salary or with Show the two values (starting afresh, as Trades
+  writes), since a line of both under each name was busy. An offer to the member and the phone's
+  review, with no columns to head, give a quiet line under each player's contract ("Redraft 2,214 ·
+  Dynasty 4,927"; a pick's "Dynasty 2,931"), so both sides of a trade see them. A pick's is FantasyCalc's for its round, this year's draft's by its third, as its
   slot is known, a later one's without, which would need the Draft tab's order. The popup shows
   the two with their 30-day trends; a redraft trend kept over two days (the redraft answer failing)
   isn't shown. Each loads the file once a page, beside what they draw from MFL, and draw again once it's

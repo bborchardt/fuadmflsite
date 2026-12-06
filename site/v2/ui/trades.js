@@ -127,7 +127,7 @@ export async function drawTrades({context, franchiseId, addHref, teamHref, listH
         // the list: each offer's answer, comment and failure; which offer asks "Withdraw?"
         answer: {}, comment: {}, failure: {}, asking: null,
         // the proposal
-        give: new Set(), get: new Set(), step: "give", editing: false, depth: 0, expires: null, expKey: null, message: "", counter: null
+        give: new Set(), get: new Set(), show: "contract", step: "give", editing: false, depth: 0, expires: null, expKey: null, message: "", counter: null
     };
 
     const names = () => new Map([...state.data.league.franchises.values()].map((team) => [team.franchiseId, String(team.teamName || "").trim()]));
@@ -457,6 +457,11 @@ export async function drawTrades({context, franchiseId, addHref, teamHref, listH
         },
         keep: () => {
             state.asking = null;
+            render();
+        },
+        // a phone's, or an upright iPad's, Contract or Value columns
+        show: (target) => {
+            state.show = target.dataset.show;
             render();
         },
         withdraw: (target, offer) => withdraw(offer()),
