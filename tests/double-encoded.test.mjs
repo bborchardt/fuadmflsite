@@ -7,15 +7,17 @@ const doubled = (text) => String.fromCharCode(...new TextEncoder().encode(text))
 
 test("a team name sent with its UTF-8 bytes as characters is put back", () => {
     assert.equal(doubled("So your saying there’s a chance?"), "So your saying thereâ\u0080\u0099s a chance?");
-    for (const name of ["So your saying there’s a chance?", "Señor Sacks", "Über 🏈 Alles"]) {
+    for (const name of ["So your saying there’s a chance?", "Über 🏈 Alles", "Peyton—Manning’s Neck"]) {
         assert.equal(undoDoubleEncoding(doubled(name)), name);
     }
 });
 
 test("a name that's right is left as it is", () => {
-    for (const name of ["So your saying there’s a chance?", "Señor Sacks", "Café Ölü", "Ã and nothing after", "We Made a Kicker", ""]) {
+    for (const name of ["So your saying there’s a chance?", "Señor Sacks", "2×½ Champs", "Café Ölü", "Ã and nothing after", "We Made a Kicker", ""]) {
         assert.equal(undoDoubleEncoding(name), name);
     }
+    // without a C1 control character a doubled name can't be told from a real one, so it's left too
+    assert.equal(undoDoubleEncoding(doubled("Señor Sacks")), "SeÃ±or Sacks");
 });
 
 test("the league export's names are put right as read, kept copy or not", async () => {
