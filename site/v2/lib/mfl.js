@@ -107,6 +107,31 @@ export function networkError(error) {
     return `network error (${String((error && error.message) || error)}${code ? `: ${code}` : ""})`;
 }
 
+// MFL now and then sends text with each of its UTF-8 bytes as a character of its own, as it always
+// does in its message board and draft notes: "there’s" as "thereâ\u0080\u0099s". Such text holds a C1 control
+// character (U+0080-U+009F), which no real name does, so only text with one is put back, each run
+// that decodes as UTF-8; a correct name, "2×½" included, is left as it is.
+const C1 = /[\u0080-\u009f]/;
+const DOUBLE_ENCODED = /[\u00c2-\u00df][\u0080-\u00bf]|[\u00e0-\u00ef][\u0080-\u00bf]{2}|[\u00f0-\u00f4][\u0080-\u00bf]{3}/g;
+let utf8 = null;
+export function undoDoubleEncoding(text) {
+    if (!C1.test(text)) {
+        return text;
+    }
+    return text.replace(DOUBLE_ENCODED, (run) => {
+        try {
+            utf8 = utf8 || new TextDecoder("utf-8", {fatal: true});
+            return utf8.decode(Uint8Array.from(run, (char) => char.charCodeAt(0)));
+        } catch (error) {
+            return run;
+        }
+    });
+}
+const undoneIn = (value) => (typeof value === "string" ? undoDoubleEncoding(value)
+    : Array.isArray(value) ? value.map(undoneIn)
+        : value && typeof value === "object" ? Object.fromEntries(Object.entries(value).map(([key, each]) => [key, undoneIn(each)]))
+            : value);
+
 // `check(section, body)`, when given, gives back the section or throws (the job's lib/shapes.js checkShape).
 // `fetchImpl` has no default: v2's reads go through ui/page-fetch.js, which a browser's own fetch
 // would skip unnoticed, and the job sends its own headers.
@@ -137,7 +162,9 @@ export async function fetchExport(url, section, {fetchImpl, init, check} = {}) {
     if (!(section in body)) {
         throw new MflError(section, `the response had no "${section}" section`);
     }
-    return check ? check(section, body[section]) : body[section];
+    // the league export holds the teams' names; a copy page-fetch kept is put right as it's read
+    const read = section === "league" ? undoneIn(body[section]) : body[section];
+    return check ? check(section, read) : read;
 }
 
 // null until MFL publishes the season's schedule: it answers 404 for an unknown season and lists
