@@ -24,6 +24,11 @@ MFL documents little of this.
   ones (`players`, `injuries`, `nflSchedule`, `myleagues`, `login`) to `api.myfantasyleague.com`.
 - **JSON:** a one-item list comes back as a bare object, and an empty one is left out. An unpublished
   season's `nflSchedule` returns 404.
+- **Double-encoded text:** MFL sometimes sends a name's UTF-8 bytes each as a character of its own
+  ("there’s" as `thereâ\u0080\u0099s`). Its message board and `draftResults` comments always do. The
+  `league` export did once in a while: a member's home screen app on 6 Dec 2026 got team names that
+  way for a load, while a fresh read in the same app had them right. v2's `fetchExport` puts the
+  `league` export's text back (`undoDoubleEncoding`, lib/mfl.js), kept copies included.
 - **Weeks:** `weeklyResults` reports the last week with results: a week behind in season, and week 17
   all offseason. `injuries` with `W` is that week's report; without it, today's.
   A finished season's pages set `liveScoringWeek` (and `completedWeek`) past the league's `endWeek`:

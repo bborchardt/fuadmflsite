@@ -110,6 +110,26 @@ export function networkError(error) {
 // `check(section, body)`, when given, gives back the section or throws (the job's lib/shapes.js checkShape).
 // `fetchImpl` has no default: v2's reads go through ui/page-fetch.js, which a browser's own fetch
 // would skip unnoticed, and the job sends its own headers.
+// MFL now and then sends a team's name with each of its UTF-8 bytes as a character of its own, as it
+// always does in its message board and draft notes: "there’s" as "thereâ\u0080\u0099s". A run that
+// decodes as UTF-8 is put back; anything else, a correct name included, is left as it is.
+const DOUBLE_ENCODED = /[Â-ß][\u0080-¿]|[à-ï][\u0080-¿]{2}|[ð-ô][\u0080-¿]{3}/g;
+let utf8 = null;
+export function undoDoubleEncoding(text) {
+    return text.replace(DOUBLE_ENCODED, (run) => {
+        try {
+            utf8 = utf8 || new TextDecoder("utf-8", {fatal: true});
+            return utf8.decode(Uint8Array.from(run, (char) => char.charCodeAt(0)));
+        } catch (error) {
+            return run;
+        }
+    });
+}
+const undoneIn = (value) => (typeof value === "string" ? undoDoubleEncoding(value)
+    : Array.isArray(value) ? value.map(undoneIn)
+        : value && typeof value === "object" ? Object.fromEntries(Object.entries(value).map(([key, each]) => [key, undoneIn(each)]))
+            : value);
+
 export async function fetchExport(url, section, {fetchImpl, init, check} = {}) {
     if (typeof fetchImpl !== "function") {
         throw new TypeError(`fetchExport(${section}) needs a fetchImpl`);
@@ -137,7 +157,9 @@ export async function fetchExport(url, section, {fetchImpl, init, check} = {}) {
     if (!(section in body)) {
         throw new MflError(section, `the response had no "${section}" section`);
     }
-    return check ? check(section, body[section]) : body[section];
+    // the league export holds the teams' names, which every screen shows; a kept copy is put right too
+    const read = section === "league" ? undoneIn(body[section]) : body[section];
+    return check ? check(section, read) : read;
 }
 
 // null until MFL publishes the season's schedule: it answers 404 for an unknown season and lists
