@@ -313,3 +313,15 @@ test("MFL's Add page is taken only with the picker v2 copies, at its version and
     // picker_locked_check's marks, not the rookie's
     assert.deepEqual(["Haskins, Hassan#", "Fant, Noah*", "Moreau, Foster!", "Montgomery, Tyren (R)", "White, Mike"].map(asBidOnMfl), [true, true, true, false, false]);
 });
+
+test("free agents sorted by a trade value, highest first, one FantasyCalc doesn't value last; without values, by the projection", () => {
+    const player = (id, proj) => ({id, name: id, mflName: id, pos: "RB", proj, pts: 0, mark: ""});
+    const agents = [player("a", 9), player("b", 1), player("c", 5)];
+    const values = {players: new Map([["b", {redraft: 0, dynasty: 900}], ["c", {redraft: 300, dynasty: 400}]])};
+    const ids = (rows) => rows.map((row) => row.player.id);
+    assert.deepEqual(ids(freeAgentRows(agents, {sort: "dynasty", values})), ["b", "c", "a"]);
+    assert.deepEqual(ids(freeAgentRows(agents, {sort: "redraft", values})), ["c", "b", "a"]);
+    assert.deepEqual(freeAgentRows(agents, {sort: "dynasty", values})[0].value, {redraft: 0, dynasty: 900});
+    assert.equal(freeAgentRows(agents, {sort: "dynasty", values})[2].value, null);
+    assert.deepEqual(ids(freeAgentRows(agents, {sort: "dynasty"})), ["a", "c", "b"]);
+});

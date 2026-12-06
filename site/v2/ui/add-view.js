@@ -28,7 +28,8 @@ import {
     usedDrops
 } from "./add-model.js";
 import {LENGTHS, changeTone, dropGroups, projection, signed, surname, usedTone} from "./moves-model.js";
-import {contractYears, money} from "./format.js";
+import {contractYears, money, valueText} from "./format.js";
+import {valuesCredit} from "./nfl-values-view.js";
 
 const NOTICE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v5M12 16.5v.5"></path></svg>';
 const PLUS = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>';
@@ -48,7 +49,15 @@ export const moveChecks = (v) => composeCheck(v.team, v.state.compose, {phase: v
 
 // the free agents listed, as filtered and sorted
 export const freeAgentList = (v) => freeAgentRows(v.lists.add, {blocked: droppedByTeam(v.team.players, v.franchiseId, v.now), text: v.state.q, pos: v.state.pos,
-    sort: v.state.sort, bids: v.runsLeft, watched: v.state.watching ? v.watched : null});
+    sort: v.state.sort, bids: v.runsLeft, watched: v.state.watching ? v.watched : null, values: v.values});
+
+// a free agent's value, or a dash where FantasyCalc gives none
+const valueCell = (row, kind, cls = "") => {
+    const value = row.value ? row.value[kind] : null;
+    return `<span${cls || value === null ? ` class="${[cls, value === null ? "fuad-muted" : ""].filter(Boolean).join(" ")}"` : ""}>${esc(valueText(value))}</span>`;
+};
+// under the list: FantasyCalc credited, with the format
+const creditMarkup = (v) => (v.values ? valuesCredit(v.values, {format: v.values.format}) : "");
 
 function fmtProj(value) {
     return value === null || value === undefined ? "—" : String(Math.round(value * 10) / 10);
@@ -179,11 +188,13 @@ export function freeAgentRowsMarkup(v, list = freeAgentList(v)) {
     const window_ = v.banner.kind === "window";
     if (v.wide) {
         const block = addBlock(v.team, {phase: v.phase});
-        return list.map((row) => freeAgentLine(row, {window_, block})).join("");
+        return list.map((row) => freeAgentLine(row, {window_, block, valued: Boolean(v.values)})).join("");
     }
+    const byValue = Boolean(v.values) && v.state.show === "value";
     return list.map((row) => `<li><button type="button" class="fuad-add-fa" data-act="pick-fa" data-id="${esc(row.player.id)}"${row.off ? " disabled" : ""}>
         <span class="fuad-add-name">${esc(row.player.name)}</span>
-        <span class="fuad-add-proj${row.player.proj ? "" : " fuad-muted"}">${esc(fmtProj(row.player.proj || 0))}</span>
+        ${byValue ? `<span class="fuad-add-values">${valueCell(row, "redraft")}${valueCell(row, "dynasty")}</span>`
+        : `<span class="fuad-add-proj${row.player.proj ? "" : " fuad-muted"}">${esc(fmtProj(row.player.proj || 0))}</span>`}
         <span class="fuad-meta">${faMeta(row.player, {showBidOnly: window_ && row.bid})}${row.why ? ` · <strong>${esc(row.why)}</strong>` : ""}</span>
     </button></li>`).join("");
 }
@@ -191,10 +202,14 @@ export function freeAgentRowsMarkup(v, list = freeAgentList(v)) {
 // the phone's list of free agents to pick from
 export function phonePlayers(v) {
     const list = freeAgentList(v);
+    const byValue = Boolean(v.values) && v.state.show === "value";
+    const choice = (value, label) => `<button type="button" class="fuad-add-pos" data-act="show" data-show="${value}" aria-pressed="${v.state.show === value}">${label}</button>`;
+    const sortBy = (key, label) => `<button type="button" class="fuad-add-sort fuad-num" data-act="sort" data-sort="${key}" aria-pressed="${v.state.sort === key}">${label}${v.state.sort === key ? " ↓" : ""}</button>`;
     return `${searchMarkup(v.state)}${chipsMarkup(v)}
-    <div class="fuad-add-sorted fuad-meta"><span>Proj ↓</span></div>
+    ${v.values ? `<div class="fuad-add-show" role="group" aria-label="Show"><span class="fuad-meta">Show</span>${choice("proj", "Proj")}${choice("value", "Value")}</div>` : ""}
+    <div class="fuad-add-sorted fuad-meta${byValue ? " fuad-add-sorted-by" : ""}">${byValue ? `<span class="fuad-add-values">${sortBy("redraft", 'Redraft<span class="fuad-hidden"> value</span>')}${sortBy("dynasty", 'Dynasty<span class="fuad-hidden"> value</span>')}</span>` : "<span>Proj ↓</span>"}</div>
     <ul class="fuad-add-fas" data-fa-list>${freeAgentRowsMarkup(v, list)}</ul>
-    ${noMatch(list)}`;
+    ${noMatch(list)}${creditMarkup(v)}`;
 }
 
 // the team's players to drop for the composed move, by position, and No drop
@@ -323,7 +338,7 @@ function bidsTable(v) {
     </section>`;
 }
 
-function freeAgentLine(row, {window_, block}) {
+function freeAgentLine(row, {window_, block, valued}) {
     const action = row.bid ? "Bid" : "Add";
     const injury = injuryText(row.player.inj);
     const injuryTone = /^(Out|IR|Suspended)$/.test(injury) ? "bad" : "caution";
@@ -332,6 +347,7 @@ function freeAgentLine(row, {window_, block}) {
     <span role="cell" class="fuad-mid fuad-muted">${esc(row.player.pos)}</span>
     <span role="cell" class="fuad-num fuad-add-proj-num${row.player.proj ? "" : " fuad-muted"}">${esc(fmtProj(row.player.proj || 0))}</span>
     <span role="cell" class="fuad-num">${esc(fmtProj(row.player.pts))}</span>
+    ${valued ? `${valueCell(row, "redraft", "fuad-num").replace("<span", '<span role="cell"')}${valueCell(row, "dynasty", "fuad-num").replace("<span", '<span role="cell"')}` : ""}
     <span role="cell" class="fuad-mid fuad-muted">${esc(row.player.nfl)}</span>
     <span role="cell" class="fuad-mid fuad-muted">${esc(/^bye$/i.test(row.player.opp) ? "Bye" : row.player.opp)}</span>
     <span role="cell" class="fuad-mid fuad-muted">${esc(row.player.bye || "—")}</span>
@@ -350,11 +366,11 @@ export function deskHome(v) {
     ${banner.kind === "bids" || v.groups.length ? bidsTable(v) : ""}
     <section class="fuad-panel fuad-add-free" aria-labelledby="fuad-add-free">
         <div class="fuad-add-free-head"><h2 id="fuad-add-free">Free agents</h2>${searchMarkup(state)}${chipsMarkup(v)}</div>
-        <div class="fuad-table-scroll"><div class="fuad-add-fa-table" role="table" aria-label="Free agents">
-            <div class="fuad-add-fa-line fuad-add-columns" role="row"><span role="columnheader">${head("name", "Player")}</span><span role="columnheader" class="fuad-mid">Pos</span><span role="columnheader" class="fuad-num">${head("proj", "Proj", " fuad-num")}</span><span role="columnheader" class="fuad-num">${head("pts", "Pts", " fuad-num")}</span><span role="columnheader" class="fuad-mid">NFL</span><span role="columnheader" class="fuad-mid">Opp</span><span role="columnheader" class="fuad-mid">Bye</span><span role="columnheader"></span></div>
+        <div class="fuad-table-scroll"><div class="fuad-add-fa-table${v.values ? " fuad-add-valued" : ""}" role="table" aria-label="Free agents">
+            <div class="fuad-add-fa-line fuad-add-columns" role="row"><span role="columnheader">${head("name", "Player")}</span><span role="columnheader" class="fuad-mid">Pos</span><span role="columnheader" class="fuad-num">${head("proj", "Proj", " fuad-num")}</span><span role="columnheader" class="fuad-num">${head("pts", "Pts", " fuad-num")}</span>${v.values ? `<span role="columnheader" class="fuad-num fuad-add-value-col"><span class="fuad-add-value-head" aria-hidden="true">Value</span>${head("redraft", 'Redraft<span class="fuad-hidden"> value</span>', " fuad-num")}</span><span role="columnheader" class="fuad-num">${head("dynasty", 'Dynasty<span class="fuad-hidden"> value</span>', " fuad-num")}</span>` : ""}<span role="columnheader" class="fuad-mid">NFL</span><span role="columnheader" class="fuad-mid">Opp</span><span role="columnheader" class="fuad-mid">Bye</span><span role="columnheader"></span></div>
             <div role="rowgroup" data-fa-list>${freeAgentRowsMarkup(v, list)}</div>
         </div></div>
-        ${noMatch(list)}
+        ${noMatch(list)}${creditMarkup(v)}
     </section>`;
 }
 
@@ -382,7 +398,7 @@ export function phoneTitle(v, screen) {
 }
 
 // the control a redraw gives focus back to: what it does and the data it acts on
-const NAMED_BY = ["key", "n", "round", "pos", "sort"];
+const NAMED_BY = ["key", "n", "round", "pos", "sort", "show"];
 export function controlSelector(dataset) {
     return `[data-act="${dataset.act}"]${dataset.id !== undefined ? `[data-id="${dataset.id}"]` : ""}${NAMED_BY.filter((name) => dataset[name]).map((name) => `[data-${name}="${dataset[name]}"]`).join("")}`;
 }

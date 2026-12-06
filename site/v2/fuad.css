@@ -5243,6 +5243,30 @@ html:not(.fuad-add-on) .fuad-add-layer { display: none; }
 
 #fuad-add .fuad-add-proj { grid-row: span 2; font: 700 24px var(--fuad-display); text-align: right; }
 
+/* the players' trade values (ui/nfl-values.js): a phone shows them in the projection's place with
+   Show, two columns each under its sort heading */
+#fuad-add .fuad-add-show { display: flex; align-items: center; gap: 6px; margin-top: 10px; }
+
+#fuad-add .fuad-add-show .fuad-meta { margin-right: 4px; }
+
+#fuad-add .fuad-add-show .fuad-add-pos { flex: none; min-width: 64px; }
+
+#fuad-add .fuad-add-values { grid-row: span 2; display: grid; grid-template-columns: 64px 64px; gap: 0 6px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+#fuad-add .fuad-add-sorted .fuad-add-values { font-weight: 400; }
+
+/* the sort headings as the meta line's text, each with a taller tap area */
+#fuad-add .fuad-add-sorted .fuad-add-sort { position: relative; min-height: 0; padding: 0; border-radius: 0; background: none; color: inherit; font: inherit; white-space: nowrap; text-align: right; }
+
+#fuad-add .fuad-add-sorted .fuad-add-sort::after { content: ""; position: absolute; left: -3px; right: -3px; top: -8px; bottom: -4px; }
+
+/* the headings sit above the list, not overlapping its first row as the plain label does */
+#fuad-add .fuad-add-sorted.fuad-add-sorted-by { margin-bottom: 0; }
+
+#fuad-add .fuad-add-sorted .fuad-add-sort[aria-pressed="true"] { color: var(--fuad-text); }
+
+#fuad-add .fuad-values-credit { margin: 12px 0 0; }
+
 #fuad-add .fuad-bid-only,
 .fuad-add-layer .fuad-bid-only { color: var(--fuad-soft); font-weight: 700; }
 
@@ -5522,6 +5546,12 @@ html:not(.fuad-add-on) .fuad-add-layer { display: none; }
         border-top: 1px solid var(--fuad-rule);
         font-size: 14px;
     }
+    /* with the two values after Pts, under a Value label */
+    #fuad-add .fuad-add-valued { min-width: 1060px; }
+    #fuad-add .fuad-add-valued .fuad-add-fa-line { grid-template-columns: minmax(180px, 300px) 56px 64px 72px 84px 84px repeat(3, minmax(48px, 1fr)) 96px; }
+    #fuad-add .fuad-add-valued .fuad-add-columns { padding-top: 24px; }
+    #fuad-add .fuad-add-value-col { position: relative; }
+    #fuad-add .fuad-add-value-head { position: absolute; top: -22px; left: 0; width: calc(200% + 8px); padding-bottom: 3px; border-bottom: 1px solid var(--fuad-rule); text-align: center; }
     /* the row's 14px is declared after the headings' 12px */
     #fuad-add .fuad-add-fa-line.fuad-add-columns { border-top: 0; font-size: 12px; }
     #fuad-add .fuad-add-sort { position: relative; min-height: 0; padding: 0; border-radius: 0; text-align: left; }

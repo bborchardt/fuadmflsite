@@ -19,6 +19,8 @@ import {httpStatus} from "../lib/mfl.js";
 import {postToContractTopic} from "./lengths-form.js";
 import {CONTRACT_WINDOW_TEXT} from "../lib/adds.js";
 import {watchList, whenPopupClosed} from "./watch.js";
+import {loadValues} from "./nfl-values.js";
+import {laterSeason, leagueSettings} from "./context.js";
 import {
     addBlock,
     addsClosed,
@@ -187,7 +189,7 @@ export async function drawAdd({context, franchiseId, source = document, mount: g
     const flash = given ? left || {} : takeFlash(FLASH_KEY);
 
     const state = {
-        data: null, screen: "home", compose: null, q: "", pos: "ALL", watching: false, sort: "proj",
+        data: null, screen: "home", compose: null, q: "", pos: "ALL", watching: false, sort: "proj", show: "proj",
         open: null, flash: flash.highlight, done: flash.done, error: flash.error || "", busy: false
     };
     const layer = document.createElement("div");
@@ -215,6 +217,23 @@ export async function drawAdd({context, franchiseId, source = document, mount: g
             render();
         }
     }, (error) => console.warn("[fuad] couldn't load the watch list:", error));
+    // the players' trade values (ui/nfl-values.js), on the league's newest season only, as they're
+    // today's. Asked once the data is in, so the league's seasons come from the export loadData just
+    // kept (moves.js), and only for a league with values, not asking MFL again.
+    let values = null;
+    let askedValues = false;
+    function askValues() {
+        if (askedValues) {
+            return;
+        }
+        askedValues = true;
+        loadValues().then((read) => read && leagueSettings(context).then((league) => (laterSeason(league, context.season) ? null : read))).then((found) => {
+            values = found || null;
+            if (values && state.data && shown()) {
+                render();
+            }
+        }, (error) => console.warn("[fuad] couldn't load the players' values:", error));
+    }
     window.addEventListener("fuad-watch", () => {
         if (state.watching && state.data && mount.isConnected) {
             whenPopupClosed(render);
@@ -251,7 +270,7 @@ export async function drawAdd({context, franchiseId, source = document, mount: g
     function view() {
         return {
             state, team: team(), phase: checks(), banner: theBanner(), groups: views(), rounds: rounds(), nextRound: nextRound(), maxGroups: state.data.maxGroups, positions: state.data.positions, lists, names,
-            wide: wide.matches, watched, runsLeft: runsLeft(), now: now(), franchiseId, canMove: (action, key) => Boolean(claimLink(source, action, key))
+            wide: wide.matches, watched, values, runsLeft: runsLeft(), now: now(), franchiseId, canMove: (action, key) => Boolean(claimLink(source, action, key))
         };
     }
 
@@ -743,6 +762,12 @@ export async function drawAdd({context, franchiseId, source = document, mount: g
             state.sort = target.dataset.sort;
             render();
         },
+        // a phone's Proj or Value, the list sorted by what it then shows
+        show: (target) => {
+            state.show = target.dataset.show;
+            state.sort = state.show === "value" ? "dynasty" : "proj";
+            render();
+        },
         toggle: (target) => {
             state.open = state.open === target.dataset.key ? null : target.dataset.key;
             state.flash = null;
@@ -840,6 +865,10 @@ export async function drawAdd({context, franchiseId, source = document, mount: g
             state.screen = "review";
             window.history.pushState({fuadAdd: "review", depth}, "", stepUrl("review"));
         }
+        // a phone sorts only by what its Show shows, and says so
+        if (!wide.matches) {
+            state.sort = state.show !== "value" ? "proj" : ["redraft", "dynasty"].includes(state.sort) ? state.sort : "dynasty";
+        }
         // the dialog closes for the phone's screens without dropping the move
         keepCompose = true;
         render();
@@ -874,6 +903,7 @@ export async function drawAdd({context, franchiseId, source = document, mount: g
             return;
         }
         render();
+        askValues();
         // Rosters' Add opens with its player chosen (`#player-<id>`, on the home page `#moves-add/player-<id>`)
         const asked = askedPlayer(given ? "moves-add" : null);
         if (asked && state.data && !addsClosed(phase())) {

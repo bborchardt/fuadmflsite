@@ -127,3 +127,24 @@ test("a redraw finds the control that had focus by what it does and what it acts
     assert.equal(controlSelector({act: "copy", key: "1_x_2_0000", round: "3"}), '[data-act="copy"][data-key="1_x_2_0000"][data-round="3"]');
     assert.equal(controlSelector({act: "submit"}), '[data-act="submit"]');
 });
+
+test("with trade values: a desktop's Redraft and Dynasty columns under Value, a phone's Show, and the credit", () => {
+    const values = {asked: "2026-12-05T08:10:00.000Z", format: "superflex, TE premium", players: new Map([["higbee", {redraft: 654, dynasty: 1567}]])};
+    const desk = deskHome(viewOf({wide: true, values, state: {sort: "dynasty"}}));
+    assert.match(desk, /<span class="fuad-add-value-head" aria-hidden="true">Value<\/span>/);
+    assert.match(desk, /data-sort="dynasty" aria-pressed="true">Dynasty<span class="fuad-hidden"> value<\/span> ↓/);
+    assert.match(desk, /<span role="cell" class="fuad-num">654<\/span><span role="cell" class="fuad-num">1,567<\/span>/);
+    // a free agent FantasyCalc doesn't value
+    assert.match(desk, /<span role="cell" class="fuad-num fuad-muted">—<\/span>/);
+    assert.match(desk, /Values: <a href="https:\/\/fantasycalc\.com"[^>]*>FantasyCalc<\/a>, Dec \d+ \(superflex, TE premium\)/);
+    assert.doesNotMatch(deskHome(viewOf({wide: true})), /Redraft|FantasyCalc/);
+
+    const proj = phonePlayers(viewOf({values, state: {show: "proj"}}));
+    assert.match(proj, /data-show="proj" aria-pressed="true">Proj/);
+    assert.match(proj, /<span>Proj ↓<\/span>/);
+    const value = phonePlayers(viewOf({values, state: {show: "value", sort: "dynasty"}}));
+    assert.match(value, /<span class="fuad-add-values"><span>654<\/span><span>1,567<\/span><\/span>/);
+    assert.match(value, /data-sort="dynasty" aria-pressed="true">Dynasty<span class="fuad-hidden"> value<\/span> ↓/);
+    assert.doesNotMatch(value, /fuad-add-proj/);
+    assert.doesNotMatch(phonePlayers(viewOf()), /data-show/);
+});
