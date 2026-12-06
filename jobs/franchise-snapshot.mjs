@@ -54,7 +54,8 @@ export async function run(ctx, year) {
     return true;
 }
 
-// the snapshots the site doesn't have, including ones committed or corrected by hand on league-data
+// the files in data/ the site doesn't have (the snapshots, and the values copies, jobs/values-copy.mjs),
+// including ones committed or corrected by hand on league-data
 export async function toPublish({dataDir, dataIsThisLeagues, pagesData, userAgent, log}) {
     if (!dataIsThisLeagues) {
         return [];

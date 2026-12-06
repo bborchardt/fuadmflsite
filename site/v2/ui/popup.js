@@ -17,7 +17,7 @@ import {playerList} from "./player-list.js";
 import {setWatched, watchList, watchState} from "./watch.js";
 import {cents, money, ordinal, yearsText} from "./format.js";
 import {contractSection, loadContracts} from "./nfl-contracts.js";
-import {loadValues, valueSection} from "./nfl-values.js";
+import {seasonValues as valuesFor, valueSection, valuesShown} from "./nfl-values.js";
 import {laterSeason, leagueSettings} from "./context.js";
 
 const CAP_AGE = 2 * 60 * 1000;
@@ -144,12 +144,13 @@ function actionButtons(player, {mine, ownerId, actions, franchiseId}) {
     return shown.length ? `<div class="fuad-popup-actions">${shown.map(([label, href]) => `<a class="fuad-button fuad-button-outline" href="${esc(href)}">${esc(label)}</a>`).join("")}</div>` : "";
 }
 
-// the players' values, or null: none on a season the league has renewed from, as they're today's.
-// MFL is asked for the league's seasons only once there are values to show
+// the players' values, or null: today's, or the season's copy on one the league has renewed from.
+// MFL is asked for the league's seasons only in a league that shows values
 function seasonValues(context) {
-    return loadValues()
-        .then((values) => values && leagueSettings(context).then((league) => (laterSeason(league, context.season) ? null : values)))
-        .catch(() => null);
+    if (!valuesShown()) {
+        return Promise.resolve(null);
+    }
+    return leagueSettings(context).then((league) => valuesFor(context.season, laterSeason(league, context.season))).catch(() => null);
 }
 
 function drawPlayer(body, player, {context, franchiseId, teamNames, teamHref, currentWeek, contracts, values, actions = null}) {

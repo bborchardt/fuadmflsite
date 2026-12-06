@@ -31,8 +31,9 @@ export const storage = {
 };
 
 // Leagues on one MFL host share a browser's storage, so what's kept is kept per league, and per
-// settings for a test league. MFL's player list, NFL kickoffs and byes are the same for every league.
-const SHARED = /^fuad\.(playerList|kickoff|byes)\./;
+// settings for a test league. MFL's player list, NFL kickoffs and byes, and the NFL data hub's values
+// file are the same for every league.
+const SHARED = /^fuad\.(playerList|kickoff|byes|values\.values\/)/;
 const keyOf = (key) => (SHARED.test(key) ? key : `${key}@${league.keyId}`);
 
 // what's kept from before it was kept per league, a bid run for up to a year, a list v2 no longer

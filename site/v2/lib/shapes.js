@@ -22,7 +22,8 @@ export const WEEK_ROSTERS = [
 
 export const SHAPES = {
     players: [{path: ["player"], need: ["id", "name", "position"]}],
-    league: [{path: ["franchises", "franchise"], need: ["id", "name"]}],
+    // the seasons it's had, which tell a season the league has renewed from (the values copy, v2's laterSeason)
+    league: [{path: ["franchises", "franchise"], need: ["id", "name"]}, {path: ["history", "league"], need: ["year"], numbers: ["year"]}],
     rosters: [
         {path: ["franchise"], need: ["id"]},
         {path: ["franchise", "player"], need: ["id", "status", "salary", "contractYear"], numbers: ["salary", "contractYear"]}

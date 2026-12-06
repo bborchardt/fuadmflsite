@@ -378,8 +378,24 @@ test("after the trade deadline the snapshot is taken, and the site is to be publ
 
 test("a snapshot changed by hand on league-data is published again", () => {
     const result = run({scenario: {published: {"franchise-2025.json": '{"season":2025,"old":true}\n'}}});
-    assert.ok(result.entries.includes("Publishing snapshots that are new or changed since the site was last published: franchise-2025.json."));
+    assert.ok(result.entries.includes("Publishing files that are new or changed since the site was last published: franchise-2025.json."));
     assert.equal(result.output.publish, "true");
+});
+
+test("the day's trade values are kept as the season's copy, committed and published; once renewed, left as they were", () => {
+    const hub = JSON.stringify({asked: "2026-10-20T08:10:00.000Z", players: {"13589": {value: 4927, trend: null, tier: 9, redraft: 2214, redraftTrend: null}}, picks: {}});
+    const result = run({scenario: {published: {"franchise-2025.json": SNAPSHOT_2025, "sf-half-tep.json": hub}}});
+    assert.equal(result.status, 0, result.stdout);
+    assert.equal(readFileSync(join(result.dataDir, "data", "values-2026-sf-half-tep-v1.json"), "utf8"), hub);
+    assert.match(result.stdout, /Copied the values to values-2026-sf-half-tep-v1\.json\./);
+    assert.deepEqual(result.output, {changed: "true", publish: "true"});
+    assert.ok(result.requests.some((request) => request.url === "https://bborchardt.github.io/fuad-nfl-data/values/v1/sf-half-tep.json"));
+    // the league's export listing 2027: renewed in December, while the run's season is still 2026's
+    const exports = league();
+    const renewed = {...exports.league, history: {league: [{year: "2026"}, {year: "2027"}]}};
+    const later = run({scenario: {exports: {...exports, league: renewed}, published: {"franchise-2025.json": SNAPSHOT_2025, "sf-half-tep.json": hub}}});
+    assert.equal(later.status, 0, later.stdout);
+    assert.equal(existsSync(join(later.dataDir, "data", "values-2026-sf-half-tep-v1.json")), false);
 });
 
 test("GitHub Pages unreachable: what's published isn't known, so nothing is published, the run passes, and the next run checks again", () => {
@@ -387,7 +403,7 @@ test("GitHub Pages unreachable: what's published isn't known, so nothing is publ
     assert.equal(result.status, 0, result.stdout);
     assert.match(result.stdout, /Couldn't check whether franchise-2025\.json is published \(fetch failed: ENOTFOUND\); will check again tomorrow\./);
     assert.equal(result.output.publish, "false");
-    assert.ok(!result.entries.some((entry) => /Publishing snapshots/.test(entry)), result.entries.join("\n"));
+    assert.ok(!result.entries.some((entry) => /Publishing files/.test(entry)), result.entries.join("\n"));
 });
 
 test("with nothing to do the chore log is left alone, but gets a heartbeat once a month", () => {
@@ -759,7 +775,7 @@ test("a dry run on the real league goes by its snapshots; another league's aren'
     const files = {"data/franchise-2025.json": SNAPSHOT_2025, "data/franchise-2026.json": '{"season":2026}\n'};
     const own = run({env: DRY, files, now: after});
     assert.match(own.stdout, /The 2026 franchise snapshot already exists/);
-    assert.match(own.stdout, /Dry run: would publish snapshots.*franchise-2026\.json/);
+    assert.match(own.stdout, /Dry run: would publish files.*franchise-2026\.json/);
     assert.deepEqual(own.output, {changed: "false", publish: "false"});
     const other = run({env: {...DRY, MFL_LEAGUE_ID: "99999"}, files, now: after});
     assert.doesNotMatch(other.stdout, /already exists/);
