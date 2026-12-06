@@ -5241,7 +5241,8 @@ html:not(.fuad-add-on) .fuad-add-layer { display: none; }
 #fuad-add .fuad-add-drop:disabled .fuad-add-name,
 .fuad-add-layer .fuad-add-drop:disabled .fuad-add-name { color: var(--fuad-muted); }
 
-#fuad-add .fuad-add-proj { grid-row: span 2; font: 700 24px var(--fuad-display); text-align: right; }
+/* as bold as the values Show puts in its place, so switching changes the numbers, not their look */
+#fuad-add .fuad-add-proj { grid-row: span 2; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
 
 /* the players' trade values (ui/nfl-values.js): a phone shows them in the projection's place with
    Show, two columns each under its sort heading */
@@ -5561,7 +5562,6 @@ html:not(.fuad-add-on) .fuad-add-layer { display: none; }
     #fuad-add .fuad-add-fa-name { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; }
     #fuad-add .fuad-add-fa-name .fuad-bid-only,
     #fuad-add .fuad-add-why { font-size: 12px; font-weight: 700; }
-    #fuad-add .fuad-add-proj-num { font: 700 19px var(--fuad-display); }
     #fuad-add .fuad-add-fa-name .fuad-tag { padding: 0 6px; border-radius: 5px; font-size: 12px; }
     #fuad-add .fuad-add-row-action {
         position: relative;
