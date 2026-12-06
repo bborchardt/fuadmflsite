@@ -153,10 +153,11 @@ from AGENTS.md.
   under 300 players, the run fails (emailing the hub's owner) and the hub keeps the last file, which
   the popup goes on showing; the next run tries again. A hub that can't be read publishes nothing.
   (jobs/nfl-data.mjs, jobs/nfl-contracts.mjs)
-- FantasyCalc's dynasty values: the NFL data hub's run asks for each league format once each morning,
-  within its terms (docs/design.md: NFL data). While it's down, or answers under 300 players with
-  MFL's id, the run fails (emailing the hub's owner) and the hub keeps the last file; the next run
-  tries again. (jobs/nfl-values.mjs)
+- FantasyCalc's dynasty and redraft values: the NFL data hub's run asks for each league format's two
+  answers once each morning, within its terms (docs/design.md: NFL data). While it's down, or answers
+  under 300 players with MFL's id (its redraft answer: 50), the run fails (emailing the hub's owner)
+  and the hub keeps the last file, or for the redraft answer publishes the dynasty one with the last
+  file's redraft trends; the next run tries again. (jobs/nfl-values.mjs)
 - nflverse weekly rosters and DynastyProcess player IDs: backup starters reads them, and only when a
   week has backups waiting. While either is down, the run flags, nothing is written for unsettled
   weeks, payouts wait, and the next run tries again. (jobs/backup-starters.mjs: `loadNflverse`, and

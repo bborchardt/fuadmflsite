@@ -441,7 +441,7 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   | The daily job's check (`jobs/mfl-check.mjs`) | every morning | An export, page or feed v2 reads that MFL changed or removed, as the commissioner's team sees it; MFL's picker script's pick or bid rule changed from the saved copy Add follows | How a page draws; MFL's other scripts; the message board's pages; what only a member's own settings change; the commissioner's own pages |
   | `lib/rounds.js` (`roundPlaces`), in a league with `playoffs.rounds` | each time League › Winners or Rosters › Draft loads in the playoffs | The commissioner's playoff-week matchups not fitting the rounds: a round's weeks not MFL's, a week with none, a team back after going out, a head-to-head round's winners not going on, or a ranked round's top scores, or its `advance`, not going on; all but the last two show a note in place of the places | Matchups that fit the rounds but aren't what the league decided; on League › Scores, a ranked round's card is left out when a round's team has no matchup that week, with nothing said |
   | The NFL data hub's contracts (`jobs/nfl-contracts.mjs`) | every morning | nflverse's contracts file without a column the job reads, DynastyProcess's ids without MFL's or the NFL's, or the two matching under 300 players: the run fails, emailing the hub's owner, and the hub keeps the last file | A contract OverTheCap has wrong or late; a player the id list gives the wrong MFL id |
-  | The NFL data hub's values (`jobs/nfl-values.mjs`) | every morning | FantasyCalc's answer without a field the job reads, or under 300 players with MFL's id: the run fails, emailing the hub's owner, and the hub keeps the last file | A value FantasyCalc has wrong; a player it gives the wrong MFL id; a change to its terms |
+  | The NFL data hub's values (`jobs/nfl-values.mjs`) | every morning | FantasyCalc's answers without a field the job reads, or under 300 players with MFL's id (its redraft answer: 50): the run fails, emailing the hub's owner, and the hub keeps the last file, or for the redraft answer publishes the dynasty answer with the last file's redraft trends | A value FantasyCalc has wrong; a player it gives the wrong MFL id; a change to its terms |
   | The devices form's rows (Devices) | each page with errors | A fallback, a "Couldn't load" or an "MFL's … has changed" a member met | What no member opened |
 
 - **Checked by hand,** each when it's due:
@@ -630,7 +630,7 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   the player draws; then as Pages' cache says (10 minutes). A file that isn't there is none for the
   page; one that can't be had leaves the section out; a player not as the source writes him is left
   out, and a file with none whole is logged.
-- **Dynasty values are FantasyCalc's** (`jobs/nfl-values.mjs`), from its values endpoint, the one its
+- **Dynasty and redraft values are FantasyCalc's** (`jobs/nfl-values.mjs`), from its values endpoint, the one its
   terms let a site call: free under 1,000 monthly users, with "FantasyCalc" linked to fantasycalc.com
   beside the values, or anything made from them, wherever they show, and each answer asked for at
   most once in 3 hours and shared by every user, as the hub's daily file is: a file holds when it was
@@ -639,8 +639,15 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   anything that stands in for its trade calculator. FantasyCalc gives MFL's id itself. A file is a
   league format (`values/v1/sf-half-tep.json`: superflex, half PPR, TE premium), as only the QBs and
   the TE premium move its values much (team count and PPR about 1%, December 2026), so leagues
-  share one until one needs another. Each player's value, 30-day trend and tier, and each draft
-  pick's value by FantasyCalc's name for it ("2027 1st (Early)"). No site reads it yet.
+  share one until one needs another. Each player's dynasty value, 30-day trend and tier, and redraft
+  value, from the dynasty answer; and each draft pick's value by FantasyCalc's name for it ("2027 1st
+  (Early)"). The redraft value's 30-day trend is the trend of FantasyCalc's redraft answer, a second
+  call with the same settings: that answer's own values come within about 1% of the dynasty answer's
+  redraft value for most players (over 11% for 1 in 10, December 2026), and it covers only about 200
+  players, so it's read for the trend alone and the rest have none. It's asked for only once the
+  dynasty answer reads; if it then fails, the dynasty answer is published with the last file's redraft
+  trends, as it was asked for, and the file's `redraftAsked` still says when they were. No site reads
+  it yet.
 - **The hub's page credits each source** (`index.html`, no script), as FantasyCalc's terms ask for
   one link to it anyone can follow without JavaScript or a login.
 
@@ -882,7 +889,7 @@ settings file (docs/settings.md); the numbers below are this league's. A rule ch
   signing, and only for players DynastyProcess has MFL's id for (about 95% of active QBs, RBs, WRs,
   TEs and kickers in December 2026; those without are mostly on practice squads).
 - The hub's run counts FantasyCalc's 3 hours from the values it last published: a run that asks but
-  publishes nothing (its deploy failing, or a hub with no index and another source failing) lets the
+  publishes nothing (its deploy failing, or a hub with no index and a source failing) lets the
   next run ask again sooner. Both are rare, and the next run is usually the next morning's. Runs
   don't overlap: the hub's workflow queues each behind the last (its `concurrency`).
 - League › Scores previews lineups one week ahead only: the week after MFL's current one draws as
