@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import * as source from "../jobs/nfl-values.mjs";
-import {ASK_EVERY, FILES, MIN_PLAYERS, PROFILES, readValues, valuesFile, valuesText, valuesUrl} from "../jobs/nfl-values.mjs";
+import {ASK_EVERY, FILES, MIN_PLAYERS, MIN_REDRAFT, PROFILES, readRedraftTrends, readValues, valuesFile, valuesText, valuesUrl} from "../jobs/nfl-values.mjs";
 import {SOURCES, build, creditsPage} from "../jobs/nfl-data.mjs";
 
 // a row as FantasyCalc's values endpoint gives it (December 2026), with only the fields that matter here
@@ -13,20 +13,24 @@ const row = (mflId, value, more = {}) => ({
 const pick = (name, value) => row(`FP_${name}`, value, {player: {name, position: "PICK"}});
 // MIN_PLAYERS players with MFL ids, so a case can add to them
 const many = () => Array.from({length: MIN_PLAYERS}, (_, i) => row(10000 + i, 5000 - i));
+// FantasyCalc's redraft answer: MIN_REDRAFT of those players, each with a trend of -5
+const redraftRows = () => many().slice(0, MIN_REDRAFT).map((each) => ({...each, trend30Day: -5}));
 
-test("the job keeps each player's value, 30-day trend and tier by MFL's id, and each pick's value by name", () => {
-    const {players, picks} = readValues([...many(), pick("2027 1st (Early)", 5152), pick("2027 1st", 4800)]);
+test("the job keeps each player's values, their 30-day trends and tier by MFL's id, and each pick's value by name", () => {
+    const {players, picks} = readValues([...many(), pick("2027 1st (Early)", 5152), pick("2027 1st", 4800)], readRedraftTrends(redraftRows()));
     assert.equal(players.size, MIN_PLAYERS);
-    assert.deepEqual(players.get("10000"), {value: 5000, trend: 12, tier: 3});
+    assert.deepEqual(players.get("10000"), {value: 5000, trend: 12, tier: 3, redraft: 100, redraftTrend: -5});
+    // FantasyCalc's redraft answer covers fewer players: the rest have no redraft trend
+    assert.equal(players.get(String(10000 + MIN_REDRAFT)).redraftTrend, null);
     assert.deepEqual([...picks], [["2027 1st (Early)", 5152], ["2027 1st", 4800]]);
 });
 
-test("a player without MFL's id or a whole value is left out; one without a tier or trend kept", () => {
-    const {players} = readValues([...many(), row("UNK", 900), row("UNK", 800), row(1, 1.5), row(2, -1), row(3, 700, {maybeTier: null, trend30Day: null}), row(10000, 1)]);
+test("a player without MFL's id or a whole value is left out; one without a tier, trend or redraft value kept", () => {
+    const {players} = readValues([...many(), row("UNK", 900), row("UNK", 800), row(1, 1.5), row(2, -1), row(3, 700, {maybeTier: null, trend30Day: null, redraftValue: null}), row(10000, 1)]);
     // FantasyCalc's "UNK", a value that isn't a whole number of 0 or more: left out
     assert.ok(!players.has("UNK") && !players.has("1") && !players.has("2"));
-    // no tier or trend: none and 0
-    assert.deepEqual(players.get("3"), {value: 700, trend: 0, tier: null});
+    // no tier, trend or redraft value: none, 0 and none
+    assert.deepEqual(players.get("3"), {value: 700, trend: 0, tier: null, redraft: null, redraftTrend: null});
     // an id given twice: the first, its higher value, as FantasyCalc lists by value
     assert.equal(players.get("10000").value, 5000);
 });
@@ -39,7 +43,13 @@ test("values that have changed are refused, not written as no values", () => {
     assert.throws(() => readValues([{...rows[0], player: {name: "x", position: "WR"}}, ...rows.slice(1)]), /no player\.mflId/);
     assert.throws(() => readValues({values: rows}), /FantasyCalc's values aren't a list/);
     assert.throws(() => readValues([]), /aren't a list/);
-    assert.throws(() => readValues([null, 5]), /FantasyCalc's values have changed: no value, trend30Day, maybeTier, player\.mflId/);
+    assert.throws(() => readValues([null, 5]), /FantasyCalc's values have changed: no value, trend30Day, maybeTier, redraftValue, player\.mflId/);
+    // the redraft answer, read only for its trends, checked the same way
+    assert.throws(() => readRedraftTrends({values: []}), /FantasyCalc's redraft values aren't a list/);
+    assert.throws(() => readRedraftTrends([{player: {mflId: "1", position: "WR"}}]), /FantasyCalc's redraft values have changed: no trend30Day/);
+    assert.throws(() => readRedraftTrends(redraftRows().slice(1)), /only 49 of FantasyCalc's redraft players had MFL's id and a trend, under the 50 expected: its ids may have changed/);
+    // trends no longer whole: said so, not taken for the ids
+    assert.throws(() => readRedraftTrends(redraftRows().map((each) => ({...each, trend30Day: 1.5}))), /only 0 .*: 50 had no whole trend/);
     // a row that isn't one is left out
     assert.equal(readValues([null, ...rows]).players.size, MIN_PLAYERS);
     assert.throws(() => readValues(rows.slice(1)), /only 299 of FantasyCalc's players had MFL's id and a value, under the 300 expected: its ids may have changed/);
@@ -48,12 +58,12 @@ test("values that have changed are refused, not written as no values", () => {
 });
 
 test("the file is a player a line, by id, the same each time for the same values", () => {
-    const values = readValues([...many().reverse(), pick("2027 1st", 4800)]);
+    const values = readValues([...many().reverse(), pick("2027 1st", 4800)], readRedraftTrends(redraftRows()));
     const text = valuesText("sf-half-tep", "2026-12-05T08:10:00.000Z", values);
-    assert.equal(text, valuesText("sf-half-tep", "2026-12-05T08:10:00.000Z", readValues([...many(), pick("2027 1st", 4800)])));
+    assert.equal(text, valuesText("sf-half-tep", "2026-12-05T08:10:00.000Z", readValues([...many(), pick("2027 1st", 4800)], readRedraftTrends(redraftRows().reverse()))));
     const lines = text.split("\n");
-    assert.equal(lines[0], `{"source":"FantasyCalc","profile":{"numQbs":2,"numTeams":10,"ppr":0.5,"tep":"te+"},"asked":"2026-12-05T08:10:00.000Z","players":{`);
-    assert.equal(lines[1], `"10000":{"value":5000,"trend":12,"tier":3},`);
+    assert.equal(lines[0], `{"source":"FantasyCalc","profile":{"numQbs":2,"numTeams":10,"ppr":0.5,"tep":"te+"},"asked":"2026-12-05T08:10:00.000Z","redraftAsked":"2026-12-05T08:10:00.000Z","players":{`);
+    assert.equal(lines[1], `"10000":{"value":5000,"trend":12,"tier":3,"redraft":100,"redraftTrend":-5},`);
     const read = JSON.parse(text);
     assert.equal(Object.keys(read.players).length, MIN_PLAYERS);
     assert.deepEqual(read.picks, {"2027 1st": 4800});
@@ -63,11 +73,12 @@ test("each profile is asked for with FantasyCalc's own settings, and written to 
     assert.deepEqual(FILES, ["values/v1/sf-half-tep.json"]);
     assert.equal(valuesFile("sf-half-tep"), FILES[0]);
     assert.equal(valuesUrl("sf-half-tep"), "https://api.fantasycalc.com/values/current?isDynasty=true&numQbs=2&numTeams=10&ppr=0.5&tep=te%2B");
+    assert.equal(valuesUrl("sf-half-tep", false), "https://api.fantasycalc.com/values/current?isDynasty=false&numQbs=2&numTeams=10&ppr=0.5&tep=te%2B");
     assert.deepEqual(Object.keys(PROFILES), ["sf-half-tep"]);
     assert.ok(SOURCES.includes(source));
 });
 
-// the hub's run, FantasyCalc answering as `answer` says
+// the hub's run, FantasyCalc answering as `answer` says, given whether it's the dynasty values asked for
 const HUB = "https://example.github.io/hub/";
 const NOW = new Date("2026-12-05T08:10:00Z");
 function runWith(answer, hub = {}) {
@@ -77,31 +88,32 @@ function runWith(answer, hub = {}) {
             const body = hub[url.slice(HUB.length).replace(/\?t=\d+$/, "")];
             return body === undefined ? new Response("", {status: 404}) : new Response(body);
         }
-        assert.equal(url, valuesUrl("sf-half-tep"));
-        return answer();
+        assert.ok([valuesUrl("sf-half-tep"), valuesUrl("sf-half-tep", false)].includes(url), url);
+        return answer(url === valuesUrl("sf-half-tep"));
     };
     return {done: build({hub: HUB, sources: [source], now: NOW, log: (line) => logged.push(line), fetchImpl}), logged};
 }
 
 test("the hub's run publishes the values with when they were asked for, and credits FantasyCalc", async () => {
-    const run = runWith(() => Response.json([...many(), pick("2027 1st", 4800)]));
+    const run = runWith((dynasty) => Response.json(dynasty ? [...many(), pick("2027 1st", 4800)] : redraftRows()));
     const {files, changed, failed} = await run.done;
     assert.deepEqual(failed, []);
     assert.equal(changed, true);
-    assert.deepEqual(run.logged, ["Dynasty values: sf-half-tep 300 players, 1 picks, values/v1/sf-half-tep.json changed."]);
+    assert.deepEqual(run.logged, ["Dynasty values: sf-half-tep 300 players (50 with a redraft trend), 1 picks, values/v1/sf-half-tep.json changed."]);
     assert.equal(JSON.parse(files.get("values/v1/sf-half-tep.json")).asked, "2026-12-05T08:10:00.000Z");
     assert.equal(files.get("index.html"), creditsPage([source]));
-    assert.match(files.get("index.html"), /<li>Dynasty trade values: <a href="https:\/\/fantasycalc\.com">FantasyCalc<\/a><\/li>/);
+    assert.match(files.get("index.html"), /<li>Dynasty and redraft trade values: <a href="https:\/\/fantasycalc\.com">FantasyCalc<\/a><\/li>/);
 });
 
 test("FantasyCalc down, refusing or answering otherwise keeps the hub's file, and the run says so", async () => {
     const hub = {"index.json": JSON.stringify({files: {"values/v1/sf-half-tep.json": {source: "Dynasty values", updated: "2026-12-04T08:10:00.000Z"}}}), "values/v1/sf-half-tep.json": "kept", "index.html": creditsPage([source])};
     const url = valuesUrl("sf-half-tep");
+    const redraft = (dynasty) => Response.json(dynasty ? many() : redraftRows());
     for (const [answer, message] of [
-        [() => new Response("", {status: 429}), `Couldn't load ${url}: HTTP 429`],
-        [() => Promise.reject(new TypeError("fetch failed")), `Couldn't load ${url}: network error (fetch failed)`],
-        [() => new Response("<html>", {status: 200}), `Couldn't read ${url}: not JSON`],
-        [() => Response.json(many().slice(1)), "only 299 of FantasyCalc's players had MFL's id and a value, under the 300 expected: its ids may have changed"]
+        [(dynasty) => (dynasty ? new Response("", {status: 429}) : redraft(dynasty)), `Couldn't load ${url}: HTTP 429`],
+        [(dynasty) => (dynasty ? Promise.reject(new TypeError("fetch failed")) : redraft(dynasty)), `Couldn't load ${url}: network error (fetch failed)`],
+        [(dynasty) => (dynasty ? new Response("<html>", {status: 200}) : redraft(dynasty)), `Couldn't read ${url}: not JSON`],
+        [(dynasty) => Response.json(dynasty ? many().slice(1) : redraftRows()), "only 299 of FantasyCalc's players had MFL's id and a value, under the 300 expected: its ids may have changed"]
     ]) {
         const result = await runWith(answer, hub).done;
         assert.deepEqual(result.failed, [`Dynasty values: ${message}`]);
@@ -121,7 +133,7 @@ test("a format published under 3 hours ago isn't asked for again, as FantasyCalc
     assert.equal(result.files.get("values/v1/sf-half-tep.json"), "kept");
     assert.deepEqual(run.logged, ["Dynasty values: sf-half-tep asked for under 3 hours ago, so kept, unchanged."]);
     // 3 hours on: asked, and published with the new time
-    const later = await runWith(() => Response.json(many()), indexed(new Date(NOW - ASK_EVERY).toISOString())).done;
+    const later = await runWith((dynasty) => Response.json(dynasty ? many() : redraftRows()), indexed(new Date(NOW - ASK_EVERY).toISOString())).done;
     assert.equal(later.changed, true);
     assert.equal(JSON.parse(later.files.get("values/v1/sf-half-tep.json")).asked, NOW.toISOString());
     assert.match(later.files.get("index.json"), /"updated": "2026-12-05T08:10:00.000Z"/);
@@ -141,4 +153,46 @@ test("a dry run doesn't ask FantasyCalc, and a format that fails fails alone", a
         if (copy.maybeTier === undefined) delete copy.maybeTier;
         return copy;
     })).picks.get("2027 1st"), 4800);
+});
+
+test("the redraft values are asked for only after the dynasty values read, and failing keep the last run's trends", async () => {
+    const asked = [];
+    const answers = (dynasty, redraft) => async (url) => {
+        asked.push(url === valuesUrl("sf-half-tep") ? "dynasty" : "redraft");
+        return url === valuesUrl("sf-half-tep") ? dynasty() : redraft();
+    };
+    // the dynasty values failing: the redraft ones not asked for
+    await source.make({now: NOW, fetchImpl: answers(() => Response.json(many().slice(1)), () => Response.json(redraftRows()))});
+    assert.deepEqual(asked, ["dynasty"]);
+    // the redraft values down or unreachable: the dynasty values published, as they were asked for,
+    // with the hub's file's redraft trends, and the run failing
+    const last = valuesText("sf-half-tep", "2026-12-04T08:10:00.000Z", readValues(many(), new Map([["10000", 40]])));
+    for (const [redraft, message] of [
+        [() => new Response("", {status: 503}), "HTTP 503"],
+        [() => Promise.reject(new TypeError("fetch failed")), "network error (fetch failed)"]
+    ]) {
+        const made = await source.make({now: NOW, fetchImpl: answers(() => Response.json(many()), redraft), current: new Map([["values/v1/sf-half-tep.json", last]])});
+        assert.deepEqual(made.failed, [`Couldn't load ${valuesUrl("sf-half-tep", false)}: ${message}, so the last run's redraft trends were kept`]);
+        const read = JSON.parse(made.files["values/v1/sf-half-tep.json"]);
+        assert.equal(read.asked, NOW.toISOString());
+        // the kept trends say when they were asked for
+        assert.equal(read.redraftAsked, "2026-12-04T08:10:00.000Z");
+        assert.equal(read.players["10000"].redraftTrend, 40);
+        assert.equal(read.players["10001"].redraftTrend, null);
+    }
+    // no file yet: no trends
+    const first = await source.make({now: NOW, fetchImpl: answers(() => Response.json(many()), () => new Response("", {status: 503}))});
+    const none = JSON.parse(first.files["values/v1/sf-half-tep.json"]);
+    assert.equal(none.players["10000"].redraftTrend, null);
+    assert.equal(none.redraftAsked, null);
+});
+
+test("the hub's run hands the values their file, for the trends a failed redraft answer keeps", async () => {
+    const last = valuesText("sf-half-tep", "2026-12-04T08:10:00.000Z", readValues(many(), new Map([["10000", 40]])));
+    const hub = {"index.json": JSON.stringify({files: {"values/v1/sf-half-tep.json": {source: "Dynasty values", updated: "2026-12-04T08:10:00.000Z"}}}), "values/v1/sf-half-tep.json": last, "index.html": creditsPage([source])};
+    const run = runWith((dynasty) => (dynasty ? Response.json(many()) : new Response("", {status: 429})), hub);
+    const result = await run.done;
+    assert.equal(result.changed, true);
+    assert.equal(JSON.parse(result.files.get("values/v1/sf-half-tep.json")).players["10000"].redraftTrend, 40);
+    assert.deepEqual(result.failed, [`Dynasty values: Couldn't load ${valuesUrl("sf-half-tep", false)}: HTTP 429, so the last run's redraft trends were kept`]);
 });

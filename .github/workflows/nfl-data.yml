@@ -1,8 +1,8 @@
 # The NFL data hub (docs/design.md: NFL data), called by the hub repository's own workflow
 # (bborchardt/fuad-nfl-data), which holds only its schedule: this runs this repository's code and
 # publishes to the caller's GitHub Pages, with the caller's permissions, so no secret is needed. A
-# source that fails keeps its files as they were, the rest still publish, and the run fails, emailing
-# the hub's owner. A dry run reads and checks everything and publishes nothing.
+# source that fails keeps its files as they were (or, failing in part, publishes what it says it
+# kept), the rest still publish, and the run fails, emailing the hub's owner. A dry run reads and checks everything and publishes nothing.
 
 name: NFL data
 
@@ -91,5 +91,5 @@ jobs:
       - name: Fail on a failed source or step
         if: needs.build.result != 'success' || (needs.deploy.result != 'success' && needs.deploy.result != 'skipped') || needs.build.outputs.failed == 'true'
         run: |
-          echo "::error title=NFL data::A source or step failed; its files stay as they were. See the build job's errors."
+          echo "::error title=NFL data::A source or step failed; the build job's errors say what was kept. See them."
           exit 1

@@ -92,7 +92,7 @@ export async function build({hub, sources = SOURCES, fetchImpl = fetch, now = ne
     const failed = [];
     for (const source of sources) {
         try {
-            const made = await source.make({now, fetchImpl, published: {...entries}, dryRun});
+            const made = await source.make({now, fetchImpl, published: {...entries}, current: new Map(files), dryRun});
             const differ = Object.entries(made.files).filter(([path, text]) => files.get(path) !== text);
             for (const [path, text] of differ) {
                 files.set(path, text);
@@ -100,10 +100,11 @@ export async function build({hub, sources = SOURCES, fetchImpl = fetch, now = ne
             }
             changed = changed || differ.length > 0;
             log(`${source.NAME}: ${made.summary}, ${differ.length ? `${differ.map(([path]) => path).join(", ")} changed` : "unchanged"}.`);
-            // a source that made some of its files and failed on others: those stay as the hub has them
+            // a source that failed in part: a file it didn't make stays as the hub has it, and its
+            // message says what it published without
             for (const message of made.failed || []) {
                 failed.push(`${source.NAME}: ${message}`);
-                log(`${source.NAME} failed in part, so those files stay as they are: ${message}`);
+                log(`${source.NAME} failed in part: ${message}`);
             }
         } catch (error) {
             // its files stay as the hub has them
