@@ -1,0 +1,180 @@
+// The players' values on v2: the NFL data hub's file read (ui/nfl-values-model.js), loaded
+// (ui/nfl-values.js), and shown on Rosters › Players and in the player popup.
+
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {FORMATS, readValues} from "../site/v2/ui/nfl-values-model.js";
+import {laterSeason} from "../site/v2/ui/context.js";
+import {withSettings} from "./fixtures/settings.mjs";
+import {askedDay, trendText, valueText} from "../site/v2/ui/format.js";
+import {valueSection, valuesCredit} from "../site/v2/ui/nfl-values-view.js";
+import {loadValues} from "../site/v2/ui/nfl-values.js";
+import {playerChips, playerLayout, playerRows, playersFrame} from "../site/v2/ui/rosters-view.js";
+import {FIRST_DIRECTION, sortPlayers, withValues} from "../site/v2/ui/rosters-model.js";
+
+// the hub's file as jobs/nfl-values.mjs writes it
+const file = (more = {}) => ({
+    source: "FantasyCalc", profile: {numQbs: 2}, asked: "2026-12-05T08:10:00.000Z", redraftAsked: "2026-12-05T08:10:00.000Z",
+    players: {
+        "13589": {value: 4927, trend: -154, tier: 9, redraft: 2214, redraftTrend: -1603},
+        "16162": {value: 10980, trend: 780, tier: 1, redraft: 10599, redraftTrend: null},
+        "1": {value: 7, trend: 0, tier: null, redraft: null, redraftTrend: null}
+    },
+    picks: {"2027 1st": 4800},
+    ...more
+});
+
+test("the hub's file reads as each player's two values and their trends, by MFL's id", () => {
+    const read = readValues(file());
+    assert.equal(read.asked, Date.parse("2026-12-05T08:10:00.000Z"));
+    assert.deepEqual(read.players.get("13589"), {dynasty: 4927, dynastyTrend: -154, redraft: 2214, redraftTrend: -1603});
+    assert.deepEqual(read.players.get("1"), {dynasty: 7, dynastyTrend: 0, redraft: null, redraftTrend: null});
+    assert.equal(FORMATS["sf-half-tep"].file, "values/v1/sf-half-tep.json");
+});
+
+test("a file not as the job writes it is none, and a player not whole is left out", () => {
+    assert.equal(readValues(null), null);
+    assert.equal(readValues({players: []}), null);
+    assert.equal(readValues(file({asked: "never"})), null);
+    assert.equal(readValues(file({players: {"1": {value: -1}}})), null);
+    const read = readValues(file({players: {"1": {value: 1.5}, "2": {value: 40, redraft: "x"}}}));
+    assert.deepEqual([...read.players.keys()], ["2"]);
+    assert.equal(read.players.get("2").redraft, null);
+});
+
+test("redraft trends kept from an answer over two days older than the values aren't shown", () => {
+    // the redraft answer failed for three days: the file kept its trends, with when they were
+    const stale = readValues(file({redraftAsked: "2026-12-02T08:10:00.000Z"}));
+    assert.equal(stale.players.get("13589").redraftTrend, null);
+    assert.equal(stale.players.get("13589").dynastyTrend, -154);
+    assert.equal(readValues(file({redraftAsked: "2026-12-03T08:10:00.000Z"})).players.get("13589").redraftTrend, -1603);
+    // no trends at all
+    assert.equal(readValues(file({redraftAsked: null})).players.get("13589").redraftTrend, null);
+});
+
+test("a season the league has renewed from shows no values: FUAD's 2025 export lists 2026", () => {
+    const fuad2025 = JSON.parse(readFileSync(new URL("../tools/verify/screens/2025/league.json", import.meta.url), "utf8")).league;
+    assert.equal(laterSeason(fuad2025, 2025), true);
+    assert.equal(laterSeason(fuad2025, 2026), false);
+    // a league in its first season: one entry, or none
+    assert.equal(laterSeason({history: {league: {year: "2026"}}}, 2026), false);
+    assert.equal(laterSeason({}, 2026), false);
+});
+
+test("values and trends read as numbers with commas, a trend by its direction", () => {
+    assert.equal(valueText(10980), "10,980");
+    assert.equal(valueText(null), "—");
+    assert.equal(trendText(1129), "▲ 1,129 in 30 days");
+    assert.equal(trendText(-12), "▼ 12 in 30 days");
+    assert.equal(trendText(0), "No change in 30 days");
+    assert.equal(trendText(null), null);
+    assert.match(askedDay(Date.parse("2026-12-05T18:00:00Z")), /^Dec \d+$/);
+});
+
+test("the popup's tiles: each value with its trend, and FantasyCalc credited and linked", () => {
+    const read = readValues(file());
+    const html = valueSection(read.players.get("16162"), read);
+    assert.match(html, /<span class="fuad-label">Redraft value<\/span><span class="fuad-tile-value">10,599<\/span><\/div>/);
+    assert.match(html, /<span class="fuad-label">Dynasty value<\/span><span class="fuad-tile-value">10,980<\/span><span class="fuad-meta">▲ 780 in 30 days<\/span>/);
+    assert.match(html, /Values: <a href="https:\/\/fantasycalc\.com" target="_blank" rel="noopener">FantasyCalc<\/a>, Dec \d+<\/p>/);
+    assert.match(valuesCredit(read, {format: "superflex, TE premium"}), /, Dec \d+ \(superflex, TE premium\)<\/p>/);
+});
+
+const pool = [
+    {id: "13589", name: "Lamar Jackson", position: "QB", nfl: "BAL", bye: 13, projected: 21, points: 101, salary: 68, years: 1, owner: "0001", ownerName: "Mine"},
+    {id: "16162", name: "Jahmyr Gibbs", position: "RB", nfl: "DET", bye: 6, projected: null, points: 140, salary: 90, years: 3, owner: "0002", ownerName: "Kings"},
+    {id: "99", name: "Unvalued Kicker", position: "PK", nfl: "BUF", bye: 7, projected: 8, points: 60, salary: 1, years: 1, owner: "0002", ownerName: "Kings"}
+];
+
+test("Players with values: Redraft and Dynasty after Years under one Value heading, a phone picking them with Show", () => {
+    const read = {...readValues(file()), format: "superflex, TE premium"};
+    const points = playerLayout({before: false, season: 2026, values: read});
+    assert.deepEqual(points.columns.map(([key]) => key), ["name", "position", "nfl", "bye", "projected", "points", "salary", "years", "redraft", "dynasty", "owner"]);
+    assert.deepEqual(points.phoneKeys, ["projected", "points"]);
+    const frame = playersFrame(points, "");
+    // one header row, for the fixed layout's widths: the Value label drawn from the first's cell, and
+    // each read as a value
+    assert.equal((frame.match(/<tr>/g) || []).length, 1);
+    assert.match(frame, /<th scope="col" class="fuad-col-redraft fuad-wide fuad-num"><span class="fuad-value-head" aria-hidden="true">Value<\/span><button type="button" class="fuad-sort" data-sort="redraft">Redraft<span class="fuad-hidden"> value<\/span>/);
+    assert.match(frame, /<table class="fuad-table fuad-player-table fuad-valued">/);
+    assert.match(frame, /Values: <a href="https:\/\/fantasycalc\.com"[^>]*>FantasyCalc<\/a>, Dec \d+ \(superflex, TE premium\)/);
+    // Show: Value on a phone, the two values in place of Proj and Pts
+    const value = playerLayout({before: false, season: 2026, values: read, show: "value"});
+    assert.deepEqual(value.phoneKeys, ["redraft", "dynasty"]);
+    assert.match(playersFrame(value, ""), /class="fuad-col-redraft fuad-num"/);
+    assert.match(playersFrame(value, ""), /class="fuad-col-projected fuad-wide fuad-num"/);
+    const rows = playerRows(withValues(pool, read), value, {before: false, viewer: "0001"});
+    assert.match(rows, /<td class="fuad-num">2,214<\/td><td class="fuad-num">4,927<\/td>/);
+    // a player FantasyCalc doesn't value: a dash
+    assert.match(rows, /<td class="fuad-num fuad-muted">—<\/td><td class="fuad-num fuad-muted">—<\/td>/);
+    // the Show row, a phone's only, with its choice pressed
+    const chips = playerChips({positions: [], years: [], owners: [], show: "value"}, {positions: ["QB"], yearChips: ["All"], viewer: "0001", watched: null, values: true});
+    assert.match(chips, /<div class="fuad-chip-row-group fuad-show-row" role="group" aria-label="Show">/);
+    assert.match(chips, /aria-pressed="false" data-show="points">Points<\/button><button type="button" class="fuad-filter" aria-pressed="true" data-show="value">Value<\/button>/);
+});
+
+test("Players without values: no value columns, Show row or credit", () => {
+    const layout = playerLayout({before: false, season: 2026, show: "value"});
+    assert.ok(!layout.columns.some(([key]) => key === "redraft"));
+    assert.deepEqual(layout.phoneKeys, ["projected", "points"]);
+    assert.doesNotMatch(playersFrame(layout, ""), /Value|FantasyCalc|fuad-valued/);
+    assert.doesNotMatch(playerChips({positions: [], years: [], owners: [], show: "value"}, {positions: ["QB"], yearChips: ["All"], viewer: "0001", watched: null}), /data-show/);
+});
+
+test("Players sort by either value, highest first, a player without one last either way", () => {
+    const valued = withValues(pool, readValues(file()));
+    assert.equal(FIRST_DIRECTION.dynasty, -1);
+    assert.deepEqual(sortPlayers(valued, "dynasty").map((player) => player.id), ["16162", "13589", "99"]);
+    assert.deepEqual(sortPlayers(valued, "redraft").map((player) => player.id), ["16162", "13589", "99"]);
+    assert.deepEqual(sortPlayers(valued, "dynasty", 1).map((player) => player.id), ["13589", "16162", "99"]);
+});
+
+test("the file is asked for once a page; one not there, or not loading, is no values, logged", async () => {
+    let asked = 0;
+    const answer = async (url) => {
+        asked++;
+        assert.equal(url, "https://bborchardt.github.io/fuad-nfl-data/values/v1/sf-half-tep.json");
+        return {ok: true, status: 200, json: async () => file()};
+    };
+    const read = await loadValues(answer, "sf-half-tep");
+    assert.equal(read.players.size, 3);
+    assert.equal(read.format, "superflex, TE premium");
+    assert.equal((await loadValues(answer, "sf-half-tep")).players.size, 3);
+    assert.equal(asked, 1);
+    // a league whose settings name no format (the default), or one the hub doesn't publish: none, and
+    // nothing asked
+    assert.equal(await loadValues(answer, "none"), null);
+    assert.equal(await loadValues(answer, "1qb-ppr"), null);
+    // left out, the format is the league's setting as it is when asked
+    await withSettings({tradeValues: "none"}, async () => assert.equal(await loadValues(answer), null));
+    await withSettings({tradeValues: "sf-half-tep"}, async () => assert.equal((await loadValues(answer)).players.size, 3));
+    assert.equal(asked, 1);
+    const quiet = (fn) => async () => {
+        const [warn, error] = [console.warn, console.error];
+        console.warn = () => {};
+        console.error = () => {};
+        try {
+            await fn();
+        } finally {
+            console.warn = warn;
+            console.error = error;
+        }
+    };
+    await quiet(async () => {
+        const {loadValues: missing} = await import("../site/v2/ui/nfl-values.js?missing");
+        assert.equal(await missing(async () => ({ok: false, status: 404}), "sf-half-tep"), null);
+        const {loadValues: down} = await import("../site/v2/ui/nfl-values.js?down");
+        let tries = 0;
+        const failing = async () => {
+            tries++;
+            return {ok: false, status: 503};
+        };
+        assert.equal(await down(failing, "sf-half-tep"), null);
+        // a failure is asked again by the next view that wants them
+        assert.equal(await down(failing, "sf-half-tep"), null);
+        assert.equal(tries, 2);
+        const {loadValues: changed} = await import("../site/v2/ui/nfl-values.js?changed");
+        assert.equal(await changed(async () => ({ok: true, status: 200, json: async () => ({players: {}})}), "sf-half-tep"), null);
+    })();
+});

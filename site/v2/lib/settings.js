@@ -12,7 +12,8 @@ const CHOICES = {
     timeZone: Object.keys(ZONES),
     "playoffs.wildcardsBy": ["allPlay", "standings"],
     "playoffs.allPlayTiesBy": ["standings", "points"],
-    draftOrder: ["standingsThenPlayoffFinish", "allPlayThenPlayoffFinish"]
+    draftOrder: ["standingsThenPlayoffFinish", "allPlayThenPlayoffFinish"],
+    tradeValues: ["none", "sf-half-tep"]
 };
 // taken whole: its positions are the ones a league uses
 const WHOLE = ["rookieScale.firstPick", "rookieScale.firstPickFromRank"];

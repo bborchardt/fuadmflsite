@@ -2,5 +2,6 @@
     "wordmark": "FUAD",
     "data": "https://bborchardt.github.io/fuad-league/data/",
     "backupStarters": true,
+    "tradeValues": "sf-half-tep",
     "renumberedFranchises": [{ "was": "0009", "now": "0005", "through": 2020 }]
 }

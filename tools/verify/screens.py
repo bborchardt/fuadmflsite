@@ -813,6 +813,13 @@ class Mfl:
         url = urlparse(request.url)
         query = parse_qs(url.query)
         if url.netloc == "bborchardt.github.io":
+            # the NFL data hub's files saved here (nfl-data/; the values a sample written by its job's
+            # code for this league's players), as its Pages serves them to MFL's pages
+            if url.path.startswith("/fuad-nfl-data/"):
+                hub = SAMPLES / "nfl-data" / url.path[len("/fuad-nfl-data/"):]
+                if not hub.is_file():
+                    return route.fulfill(status=404, body="", headers={"access-control-allow-origin": "*"})
+                return route.fulfill(body=hub.read_text(), content_type="application/json", headers={"access-control-allow-origin": "*"})
             path = url.path.replace("/fuadmflsite/", "", 1)
             if path.startswith("data/"):
                 return route.fulfill(status=404, body="")

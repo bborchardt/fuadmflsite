@@ -159,7 +159,8 @@ gets it recorded twice.
 
 The "NFL data" workflow, under the Actions tab of the hub repository (bborchardt/fuad-nfl-data),
 runs every morning (docs/design.md: NFL data) for every league at once: it publishes the NFL contracts the
-player popup shows (OverTheCap's, from nflverse) and FantasyCalc's dynasty and redraft values to the hub's Pages,
+player popup shows (OverTheCap's, from nflverse) and FantasyCalc's dynasty and redraft values, which Rosters ›
+Players and the popup show, to the hub's Pages,
 with a page crediting each source. Run it by hand to have a change
 show at once; ticking Dry run reads and checks everything and publishes nothing. A run within 3
 hours of the last one that published the values (even one that failed only on FantasyCalc's redraft
