@@ -651,7 +651,7 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   league format (`values/v1/sf-half-tep.json`: superflex, half PPR, TE premium), as only the QBs and
   the TE premium move its values much (team count and PPR about 1%, December 2026), so leagues
   share one until one needs another. Each player's dynasty value, 30-day trend and tier, and redraft
-  value, from the dynasty answer; and each draft pick's value by FantasyCalc's name for it ("2027 1st
+  value, from the dynasty answer, null where it gives none (a trend's 0 would read as no change); and each draft pick's value by FantasyCalc's name for it ("2027 1st
   (Early)"). The redraft value's 30-day trend is the trend of FantasyCalc's redraft answer, a second
   call with the same settings: that answer's own values come within about 1% of the dynasty answer's
   redraft value for most players (over 11% for 1 in 10, December 2026), and it covers only about 200

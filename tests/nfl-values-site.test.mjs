@@ -19,7 +19,7 @@ const file = (more = {}) => ({
     players: {
         "13589": {value: 4927, trend: -154, tier: 9, redraft: 2214, redraftTrend: -1603},
         "16162": {value: 10980, trend: 780, tier: 1, redraft: 10599, redraftTrend: null},
-        "1": {value: 7, trend: 0, tier: null, redraft: null, redraftTrend: null}
+        "1": {value: 7, trend: null, tier: null, redraft: null, redraftTrend: null}
     },
     picks: {"2027 1st": 4800},
     ...more
@@ -29,7 +29,8 @@ test("the hub's file reads as each player's two values and their trends, by MFL'
     const read = readValues(file());
     assert.equal(read.asked, Date.parse("2026-12-05T08:10:00.000Z"));
     assert.deepEqual(read.players.get("13589"), {dynasty: 4927, dynastyTrend: -154, redraft: 2214, redraftTrend: -1603});
-    assert.deepEqual(read.players.get("1"), {dynasty: 7, dynastyTrend: 0, redraft: null, redraftTrend: null});
+    // a trend FantasyCalc doesn't give: none, not "No change"
+    assert.deepEqual(read.players.get("1"), {dynasty: 7, dynastyTrend: null, redraft: null, redraftTrend: null});
     assert.equal(FORMATS["sf-half-tep"].file, "values/v1/sf-half-tep.json");
 });
 
