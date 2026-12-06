@@ -8,13 +8,16 @@ import {historyLine, titles, versusLine} from "./history-model.js";
 import {drafted, scalePicks, scaleRange, scaleText} from "./rosters-model.js";
 import {contractYears, figure, money, valueText} from "./format.js";
 import {teamPicturesMarkup, withIcon} from "./team-pictures.js";
-import {valuesCredit} from "./nfl-values-view.js";
+import {teamValuesCredit, valuesCredit} from "./nfl-values-view.js";
+import {pickValue} from "./team-values-model.js";
 
 const pts = (value) => figure(value, 1);
 
 // ---- Pieces shared by My team and a team's page ----
 
-export function capPanel(sheet) {
+// `worth`: the team's value by season, in dollars (team-values-model.js), shown under each season's
+// cap used, the rows labelled beside the boxes
+export function capPanel(sheet, worth = null) {
     return `<section class="fuad-panel fuad-cap" aria-label="Cap and roster">
         <div class="fuad-cap-figures">
             <div class="fuad-cap-figure">
@@ -28,43 +31,59 @@ export function capPanel(sheet) {
                 <span class="fuad-meta">${sheet.ir ? `+ ${sheet.ir} on IR` : "None on IR"}</span>
             </div>
         </div>
-        <div class="fuad-cap-seasons">
+        ${worth ? `<div class="fuad-cap-seasons fuad-valued-seasons">
+            <ol class="fuad-season-labels" aria-hidden="true"><li>Season</li><li>Cap</li><li>Value</li></ol>
+            <ol class="fuad-season-boxes">${sheet.seasons.map((season, k) => `<li><span class="fuad-meta">’${String(season.season).slice(2)}</span><span class="${season.tight ? "fuad-caution" : ""}"><span class="fuad-hidden">cap used </span>${esc(money(season.used))}</span><span class="fuad-season-value"><span class="fuad-hidden">value </span>${esc(money(worth[k]))}</span></li>`).join("")}</ol>
+        </div>` : `<div class="fuad-cap-seasons">
             <span class="fuad-label">Used by season</span>
             <ol class="fuad-season-boxes">${sheet.seasons.map((season) => `<li><span class="fuad-meta">’${String(season.season).slice(2)}</span><span class="${season.tight ? "fuad-caution" : ""}">${esc(money(season.used))}</span></li>`).join("")}</ol>
-        </div>
+        </div>`}
     </section>`;
 }
 
 // the roster by position, then this season's penalties as its last group. `cut` adds the cut
-// columns (the member's own team).
-export function rosterTable(sheet, {cut, pointsLabel = "Pts"}) {
-    const columns = cut ? 8 : 6;
+// columns (the member's own team). `values` (ui/nfl-values.js) adds each player's two at the end,
+// under a Value label; a phone shows them in place of the salary and years when `show` is "value"
+export function rosterTable(sheet, {cut, pointsLabel = "Pts", values = null, show = "contract"}) {
+    const valued = Boolean(values);
+    const byValue = valued && show === "value";
+    const columns = (cut ? 8 : 6) + (valued ? 2 : 0);
+    // on a phone, the salary and years, or the values
+    const contract = byValue ? " fuad-wide" : "";
+    const valueCell = byValue ? "" : " fuad-wide";
+    const worth = (row, kind) => {
+        const value = values.players.get(row.id);
+        const shown = value ? value[kind] : null;
+        return `<td class="fuad-num${valueCell}${shown === null ? " fuad-muted" : ""}">${esc(valueText(shown))}</td>`;
+    };
     const player = (row) => `<tr>
         <th scope="row" class="fuad-team">
             <button type="button" class="fuad-name" data-player="${esc(row.id)}">${esc(row.name)}</button>${row.ir ? ' <span class="fuad-tag">IR</span>' : ""}
             <span class="fuad-meta fuad-phone-only">${esc(`${row.nfl || "FA"} · bye ${row.bye || "—"} · ${pts(row.points)} pts`)}</span>
         </th>
-        <td class="fuad-num">${row.rfa ? "—" : esc(money(row.salary))}</td>
-        <td class="fuad-num fuad-muted">${esc(contractYears(row))}</td>
+        <td class="fuad-num${contract}">${row.rfa ? "—" : esc(money(row.salary))}</td>
+        <td class="fuad-num fuad-muted${contract}">${esc(contractYears(row))}</td>
         ${cut ? `<td class="fuad-num fuad-wide">${row.cutPenalty ? esc(money(row.cutPenalty)) : "—"}</td><td class="fuad-num fuad-wide">${esc(money(row.capAfterCut))}</td>` : ""}
-        <td class="fuad-mid fuad-wide">${esc(row.nfl || "FA")}</td><td class="fuad-num fuad-wide">${esc(row.bye || "—")}</td><td class="fuad-num fuad-wide">${esc(pts(row.points))}</td>
+        <td class="fuad-mid fuad-wide">${esc(row.nfl || "FA")}</td><td class="fuad-num fuad-wide">${esc(row.bye || "—")}</td><td class="fuad-num fuad-wide">${esc(pts(row.points))}</td>${valued ? worth(row, "redraft") + worth(row, "dynasty") : ""}
     </tr>`;
-    const head = `<tr><th scope="col">Player</th><th scope="col" class="fuad-num">Salary</th><th scope="col" class="fuad-num">Years</th>
+    const head = `<tr><th scope="col">Player</th><th scope="col" class="fuad-num${contract}">Salary</th><th scope="col" class="fuad-num${contract}">Years</th>
         ${cut ? '<th scope="col" class="fuad-num fuad-wide">Cut penalty</th><th scope="col" class="fuad-num fuad-wide">Cap used after cut</th>' : ""}
-        <th scope="col" class="fuad-mid fuad-wide">NFL</th><th scope="col" class="fuad-num fuad-wide">Bye</th><th scope="col" class="fuad-num fuad-wide">${esc(pointsLabel)}</th></tr>`;
+        <th scope="col" class="fuad-mid fuad-wide">NFL</th><th scope="col" class="fuad-num fuad-wide">Bye</th><th scope="col" class="fuad-num fuad-wide">${esc(pointsLabel)}</th>${valued ? `<th scope="col" class="fuad-num fuad-col-redraft${valueCell}"><span class="fuad-value-head" aria-hidden="true">Value</span>Redraft<span class="fuad-hidden"> value</span></th><th scope="col" class="fuad-num${valueCell}">Dynasty<span class="fuad-hidden"> value</span></th>` : ""}</tr>`;
     // a group's band, with the space above it as its own row (a table row takes no margin)
     const band = (name, note, total) => `<tr class="fuad-band-gap" aria-hidden="true"><td colspan="${columns}"></td></tr>
-        <tr class="fuad-group"><th scope="rowgroup"><span class="fuad-band-pos">${esc(name)}</span><span>${esc(note)}</span></th><td class="fuad-num">${esc(money(total))}</td><td colspan="${columns - 2}"></td></tr>`;
+        <tr class="fuad-group"><th scope="rowgroup"><span class="fuad-band-pos">${esc(name)}</span><span>${esc(note)}</span></th><td class="fuad-num">${byValue ? `<span class="fuad-wide">${esc(money(total))}</span>` : esc(money(total))}</td><td colspan="${columns - 2}"></td></tr>`;
     const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
     const penalties = sheet.penalties.length ? `<tbody>
         ${band("Penalties", count(sheet.penalties.length, "penalty", "penalties"), sheet.penaltyTotal)}
         ${sheet.penalties.map((penalty) => `<tr>
             <th scope="row" class="fuad-team">${esc(penalty.who)}<span class="fuad-meta">${esc([penalty.when && `Cut ${penalty.when}`, penalty.terms].filter(Boolean).join(" · "))}</span></th>
-            <td class="fuad-num">${esc(money(penalty.amount))}</td><td colspan="${columns - 2}"></td>
+            <td class="fuad-num">${byValue ? `<span class="fuad-wide">${esc(money(penalty.amount))}</span>` : esc(money(penalty.amount))}</td><td colspan="${columns - 2}"></td>
         </tr>`).join("")}
     </tbody>` : "";
+    const choice = (value, label) => `<button type="button" class="fuad-filter" aria-pressed="${show === value}" data-show="${value}">${label}</button>`;
     return `<section class="fuad-panel" aria-label="Roster">
-        <div class="fuad-table-scroll"><table class="fuad-table fuad-roster">
+        ${valued ? `<div class="fuad-chip-row-group fuad-roster-show" role="group" aria-label="Show"><span class="fuad-chip-row-label">Show</span>${choice("contract", "Contract")}${choice("value", "Value")}</div>` : ""}
+        <div class="fuad-table-scroll"><table class="fuad-table fuad-roster${valued ? " fuad-roster-valued" : ""}">
             <thead>${head}</thead>
             ${sheet.groups.map((group) => `<tbody>
                 ${band(group.position, count(group.players.length, "player", "players"), group.salary)}
@@ -75,16 +94,23 @@ export function rosterTable(sheet, {cut, pointsLabel = "Pts"}) {
     </section>`;
 }
 
-// `years` null, or a year with no rows: the picks aren't known (rosters-model.js picksOf)
-export function picksPanels(years, {nextYear, live}) {
+// `years` null, or a year with no rows: the picks aren't known (rosters-model.js picksOf). `values`
+// (ui/nfl-values.js) adds each held pick's, by its slot once it has one (team-values-model.js
+// pickValue), under a heading row
+export function picksPanels(years, {nextYear, live, values = null, teams = 0}) {
+    const worth = (year, row) => {
+        const value = row.traded ? null : pickValue(values.picks, {year, round: row.round, slot: Number(String(row.number).split(".")[1]) || null, teams});
+        return `<span class="fuad-pick-value${value === null ? " fuad-muted" : ""}">${row.traded ? "" : esc(valueText(value))}</span>`;
+    };
+    const heading = (year) => `<li class="fuad-pick-head" aria-hidden="true"><span>Round</span><span>${year.rows.some((row) => row.number) ? "Pick" : ""}</span><span class="fuad-pick-value">Value</span></li>`;
     return `<div class="fuad-picks">${(years || [{year: null, rows: null}]).map((year) => !year.rows ? `<section class="fuad-panel" aria-label="Draft picks">
         <h2 class="fuad-panel-heading">${year.year === null ? "" : `${year.year} `}Draft picks</h2>
         <p class="fuad-muted fuad-empty">—</p>
     </section>` : `<section class="fuad-panel" aria-label="${year.year} draft picks">
         <h2 class="fuad-panel-heading">${year.year} draft picks</h2>
         ${year.year === nextYear && live ? '<p class="fuad-meta fuad-if">If the season ended today</p>' : ""}
-        <ul class="fuad-rows fuad-pick-rows">${year.rows.map((row) => `<li class="${row.traded ? "fuad-muted" : ""}">
-            <span>Round ${row.round}</span><span class="fuad-pick-number">${esc(row.number)}</span><span class="fuad-meta">${esc(row.note)}</span>
+        <ul class="fuad-rows fuad-pick-rows${values ? " fuad-pick-valued" : ""}">${values ? heading(year) : ""}${year.rows.map((row) => `<li class="${row.traded ? "fuad-muted" : ""}">
+            <span>Round ${row.round}</span><span class="fuad-pick-number">${esc(row.number)}</span>${values ? worth(year.year, row) : ""}${row.note || !values ? `<span class="fuad-meta fuad-pick-note">${esc(row.note)}</span>` : ""}
         </li>`).join("")}</ul>
     </section>`).join("")}</div>`;
 }
@@ -223,7 +249,9 @@ export function scaleNote(tags, season) {
 // a team in My team's layout, headed by its picture, name, owner (filled in for anyone logged in,
 // fillOwners) and record. `fromTeams`: opened from Teams (the browser's Back and the Teams view lead out), where
 // `tradeHref` is Propose a trade, on another team's page for a member logged in
-export function teamMarkup({sheet, picks, live, own, fromTeams, tradeHref, season}) {
+// `worth`: the teams' values (rosters.js teamWorth), or null while there are none to show; `show` the
+// roster's phone choice, its salaries or its values
+export function teamMarkup({sheet, picks, live, own, fromTeams, tradeHref, season, worth = null, show = "contract"}) {
     const {banner, icon} = teamPicturesMarkup(sheet.id);
     return `
 <div class="fuad-team-head">
@@ -235,9 +263,10 @@ export function teamMarkup({sheet, picks, live, own, fromTeams, tradeHref, seaso
     </div>
     ${fromTeams && tradeHref ? `<a class="fuad-cta" href="${esc(tradeHref)}">Propose a trade</a>` : ""}
 </div>
-${capPanel(sheet)}
-${rosterTable(sheet, {cut: own, pointsLabel: live ? "Pts" : `${season - 1} pts`})}
-<div class="fuad-picks-mount">${picksPanels(picks, {nextYear: season + 1, live})}</div>`;
+${capPanel(sheet, worth && worth.byTeam.get(sheet.id))}
+${rosterTable(sheet, {cut: own, pointsLabel: live ? "Pts" : `${season - 1} pts`, values: worth && worth.values, show})}
+<div class="fuad-picks-mount">${picksPanels(picks, {nextYear: season + 1, live, values: worth && worth.values, teams: worth ? worth.teams : 0})}</div>
+${worth ? teamValuesCredit(worth.values) : ""}`;
 }
 
 // Each team's owner, and on a team's page their email, filled into the page's [data-owner] spots.
@@ -277,8 +306,53 @@ export function historyMarkup(teamId, {career, champions, mine}) {
 
 const capBar = (team, viewer) => `<span class="fuad-power-bar" aria-hidden="true"><span class="${team.id === viewer ? "fuad-bar-mine" : ""}" style="width: ${Math.min(100, Math.round(team.capUsed / SALARY_CAP * 100))}%"></span></span>`;
 
-// every team by cap used: rows on phones, a table with the later seasons on desktop
-export function teamsMarkup(list, {viewer, season}) {
+// every team by cap used: rows on phones, a table with the later seasons on desktop. With `worth`
+// (rosters.js teamWorth), each season's cap used and value as two labelled rows, a team's figures
+// in one block
+const yearText = (season) => `’${String(season).slice(2)}`;
+
+function valuedTeamsMarkup(list, {viewer, worth}) {
+    const seasons = list[0] ? list[0].seasons.map((entry) => entry.season) : [];
+    const picksYear = list[0] ? list[0].picksYear : "";
+    const cap = (entry) => `<span class="${entry.tight ? "fuad-caution" : ""}">${esc(money(entry.used))}</span>`;
+    const roster = (team) => `${team.active} / ${ROSTER_MAX}${team.ir ? ` + ${team.ir}` : ""}`;
+    return `<section class="fuad-panel" aria-label="Teams by cap used">
+    <ul class="fuad-rows fuad-team-list fuad-phone-only">${list.map((team) => {
+        const values = worth.byTeam.get(team.id) || [];
+        return `<li class="${team.id === viewer ? "fuad-row-mine" : ""}">
+        <a class="fuad-team-row" href="#rosters-teams/${esc(team.id)}">
+            <span class="fuad-row-title">${withIcon(team.id, `${esc(team.name)}<span class="fuad-meta fuad-owner" data-owner="${esc(team.id)}" data-name-only></span>`)}</span>
+            <span class="fuad-meta">${team.picksYear} picks ${esc(team.picksLine)} · ${roster(team)}${team.ir ? " IR" : ""}</span>
+            <span class="fuad-season-grid"><span></span>${seasons.map((season) => `<span class="fuad-season-year">${yearText(season)}</span>`).join("")}
+                <span class="fuad-season-label">Cap</span>${team.seasons.map(cap).join("")}
+                <span class="fuad-season-label">Value</span>${values.map((value) => `<span class="fuad-season-value">${esc(money(value))}</span>`).join("")}</span>
+        </a></li>`;
+    }).join("")}</ul>
+    <div class="fuad-table-scroll fuad-desktop-only"><table class="fuad-table fuad-teams fuad-teams-valued">
+        <thead><tr><th scope="col">Team</th><th scope="col"><span class="fuad-hidden">Figure</span></th>${seasons.map((season) => `<th scope="col" class="fuad-num">${yearText(season)}</th>`).join("")}<th scope="col" class="fuad-num">${picksYear} picks</th><th scope="col" class="fuad-num">Roster</th><th scope="col"><span class="fuad-hidden">Open</span></th></tr></thead>
+        ${list.map((team) => {
+            const mine = team.id === viewer ? " fuad-row-mine" : "";
+            const href = `#rosters-teams/${esc(team.id)}`;
+            const values = worth.byTeam.get(team.id) || [];
+            return `<tbody class="fuad-team-pair">
+            <tr class="fuad-row-link${mine}" data-href="${href}">
+                <th scope="rowgroup" rowspan="2" class="fuad-team">${withIcon(team.id, `<a href="${href}">${esc(team.name)}</a><span class="fuad-meta fuad-owner" data-owner="${esc(team.id)}" data-name-only></span>`)}</th>
+                <th scope="row" class="fuad-row-label">Cap</th>${team.seasons.map((entry) => `<td class="fuad-num">${cap(entry)}</td>`).join("")}
+                <td class="fuad-num" rowspan="2">${esc(team.picksLine)}</td><td class="fuad-num" rowspan="2">${roster(team)}</td><td class="fuad-chevron" rowspan="2" aria-hidden="true">›</td>
+            </tr>
+            <tr class="fuad-row-link fuad-value-row${mine}" data-href="${href}">
+                <th scope="row" class="fuad-row-label">Value</th>${values.map((value) => `<td class="fuad-num">${esc(money(value))}</td>`).join("")}
+            </tr></tbody>`;
+        }).join("")}
+    </table></div>
+    ${teamValuesCredit(worth.values)}
+</section>`;
+}
+
+export function teamsMarkup(list, {viewer, season, worth = null}) {
+    if (worth) {
+        return valuedTeamsMarkup(list, {viewer, worth});
+    }
     const later = list[0] ? list[0].seasons.slice(1) : [];
     return `<section class="fuad-panel" aria-label="Teams by cap used">
     <ul class="fuad-rows fuad-team-list fuad-phone-only">${list.map((team) => `<li class="${team.id === viewer ? "fuad-row-mine" : ""}">

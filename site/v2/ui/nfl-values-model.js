@@ -16,10 +16,11 @@ const TREND_KEPT = 2 * 24 * 60 * 60 * 1000;
 const count = (value) => Number.isInteger(value) && value >= 0;
 const change = (value) => Number.isInteger(value);
 
-// {asked (ms), players: Map(mflId → {dynasty, dynastyTrend, redraft, redraftTrend})}, or null for a
-// file not as the job writes it: one with no player whole. A player whose dynasty value isn't whole
-// is left out; a redraft value or trend that isn't is null, as is a redraft trend over two days older
-// than the values.
+// {asked (ms), players: Map(mflId → {dynasty, dynastyTrend, redraft, redraftTrend}), picks: Map(name →
+// value)}, or null for a file not as the job writes it: one with no player whole. A player whose
+// dynasty value isn't whole is left out; a redraft value or trend that isn't is null, as is a redraft
+// trend over two days older than the values. A pick ("2027 1st", "2027 1st (Early)") is left out
+// unless its value is whole.
 export function readValues(json) {
     const players = json && typeof json === "object" ? json.players : null;
     const asked = json && typeof json === "object" ? Date.parse(json.asked) : NaN;
@@ -38,5 +39,6 @@ export function readValues(json) {
             });
         }
     }
-    return read.size ? {asked, players: read} : null;
+    const picks = new Map(Object.entries(json.picks && typeof json.picks === "object" ? json.picks : {}).filter(([, value]) => count(value)));
+    return read.size ? {asked, players: read, picks} : null;
 }

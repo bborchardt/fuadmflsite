@@ -664,6 +664,22 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   the two with their 30-day trends; a redraft trend kept over two days (the redraft answer failing)
   isn't shown. Both load the file once a page, beside what they draw from MFL, and draw again once it's
   in; one that can't be had leaves the values out, logged.
+- **A team's value by season is in cap dollars** (`ui/team-values-model.js`), beside its cap used:
+  Rosters › Teams gives each team a Cap row and a Value row under the five seasons shown, and a team's page each
+  season box both, with each player's two values at the roster's end and each pick's value (a phone
+  picks the salaries or the values with Show, until 1024px, as the columns don't fit an iPad upright).
+  This season counts the players' redraft values, later seasons the dynasty values of the players
+  still signed then, and the picks, each counted for its draft's season and the four after. Each kind
+  is priced so today's rostered players are worth the league's whole cap: one redraft price, one
+  dynasty price, from the players alone, as a full league's rosters stand for what a full league is
+  worth. Dollars, not points, as FantasyCalc's redraft values fall off faster than its dynasty
+  values (about two thirds of their sum), so raw sums would rise from this season to the next as
+  contracts end; and as dollars can't be mistaken for a sum of the players' values beside them. The
+  next draft's picks are valued by their third of it (Early, Mid, Late) once the order is known (in
+  season, Draft's standings and brackets; before the draft, the board), else by round; a draft MFL
+  doesn't list yet counts each team's own picks, and one FantasyCalc doesn't value yet its latest
+  draft's values; without MFL's picks, no values show. Drawn without the values, then with them once
+  they're in.
 - **The hub's page credits each source** (`index.html`, no script), as FantasyCalc's terms ask for
   one link to it anyone can follow without JavaScript or a login.
 

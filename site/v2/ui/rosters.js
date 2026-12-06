@@ -18,9 +18,10 @@ import {careers, champions, series} from "./history.js";
 import {watchList, whenPopupClosed} from "./watch.js";
 import {allPlayRecords, bracketCount, byRounds, placeBrackets, placesByRounds, playoffPicture, standings} from "./league-model.js";
 import {
-    FIRST_DIRECTION, VALUE_SORTS, boardPicksOf, byeWeeks, draftBoard, draftOrder, drafted, filterPlayers, pickNumbers, picksOf, playerPool, withValues, playoffFinish, pointsById,
+    FIRST_DIRECTION, SEASONS_SHOWN, VALUE_SORTS, boardPicksOf, byeWeeks, draftBoard, draftOrder, drafted, filterPlayers, pickNumbers, picksOf, playerPool, withValues, playoffFinish, pointsById,
     sortPlayers, teamSheets
 } from "./rosters-model.js";
+import {heldPicks, teamValues} from "./team-values-model.js";
 import {loadValues} from "./nfl-values.js";
 import {draftMarkup, fillOwners, historyMarkup, ownersOf, picksPanels, playerChips, playerLayout, playerRows, playersFrame, teamMarkup, teamsMarkup} from "./rosters-view.js";
 
@@ -159,6 +160,42 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
         return teamSheets(built, {salaryAdjustments, futureDraftPicks, byes, points, season, names, board});
     });
 
+    // Each team's value by season (team-values-model.js) and the values it's from, or null while there
+    // are none to show, asked again by the next drawing then; not part of what the panels save. In
+    // season the next draft's picks by their slots, once the order is known (its standings and
+    // brackets, Draft's own load).
+    let worthLoading = null;
+    renewed.push(() => {
+        worthLoading = null;
+    });
+    const teamWorth = () => {
+        worthLoading = worthLoading || (async () => {
+            const [values, {built, settings}, {futureDraftPicks}, board, before] = await Promise.all([loadValues(), league(), extras(), coming(), beforeSeason()]);
+            // without MFL's picks, every team's later seasons would be missing theirs: none shown
+            if (!values || laterSeason(settings, season) || !futureDraftPicks) {
+                return null;
+            }
+            const ordered = before || board ? null : await order().catch((error) => {
+                console.warn("[fuad] couldn't order the next draft for its picks' values:", error);
+                return null;
+            });
+            const teamIds = [...built.franchises.values()].map((team) => team.franchiseId);
+            const held = heldPicks({board, futureDraftPicks, numbers: ordered && ordered.rows ? pickNumbers(ordered.rows) : new Map(), season, seasons: SEASONS_SHOWN, teamIds});
+            const players = built.rosteredPlayers.map((player) => ({id: player.playerId, team: player.franchise.franchiseId, years: player.years}));
+            return {values, teams: teamIds.length, byTeam: teamValues(values, {players, held, season, seasons: SEASONS_SHOWN})};
+        })().then((worth) => {
+            if (!worth) {
+                worthLoading = null;
+            }
+            return worth;
+        }, (error) => {
+            worthLoading = null;
+            console.warn("[fuad] couldn't work out the teams' values:", error);
+            return null;
+        });
+        return worthLoading;
+    };
+
     const root = document.createElement("main");
     root.id = "fuad-rosters";
     root.innerHTML = VIEWS.map((view) => `<div class="fuad-rosters-view" data-view="${view}" hidden></div>`).join("");
@@ -205,7 +242,24 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
 
     // a team in My team's layout: yours with the cut columns, another's with Propose a trade
     // `fromTeams`: opened from Teams, with Propose a trade
-    const teamPage = (mount, teamId, {fromTeams, refreshes}) => {
+    const teamPage = (mount, view, teamId, {fromTeams, refreshes}) => {
+        // a phone's roster shows the salaries or the values, kept as Players' choices are (ui/kept.js)
+        let show = "contract";
+        let redraw = () => {};
+        const take = (kept) => {
+            show = kept && kept.show === "value" ? "value" : "contract";
+        };
+        take(keptHere("team"));
+        shown.set(view, {
+            resume: () => {
+                take(keptHere("team"));
+                redraw();
+            },
+            reset: () => {
+                take(null);
+                redraw();
+            }
+        });
         drawPanel(mount, {
             what: teamId === viewer ? "your team" : "this team", key: `fuad.rosters.team.${season}.${teamId}`, maxAge: 2 * MINUTE, rows: 10, refreshes,
             basic: basicHref("Rosters/Team", {base: `${host}/${season}`, leagueId: context.leagueId, team: teamId}),
@@ -224,49 +278,95 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
             render: ({sheet, picks, live}, body) => {
                 const own = teamId === viewer;
                 mount.classList.remove("fuad-panel");
-                body.innerHTML = teamMarkup({sheet, picks, live, own, fromTeams, tradeHref: fromTeams && viewer && !own ? actions.trade(teamId) : null, season});
-                showOwners(body);
                 // the team's all-time record and titles (the record alone if the champions can't be had),
                 // then on another team's page the viewer's record against it, from the viewer's series
-                Promise.all([
+                const history = Promise.all([
                     careers(context), champions(context).catch(() => null),
                     viewer && !own ? series(context, viewer).catch(() => null) : null
-                ]).then(([career, list, mine]) => {
-                    const history = body.querySelector("[data-history]");
-                    if (history) {
-                        history.innerHTML = historyMarkup(teamId, {career, champions: list, mine});
-                    }
-                }).catch((error) => console.warn("[fuad] couldn't load the team's history:", error));
+                ]).then(([career, list, mine]) => historyMarkup(teamId, {career, champions: list, mine}))
+                    .catch((error) => console.warn("[fuad] couldn't load the team's history:", error));
                 // next year's pick numbers once the order is known (it needs the standings)
-                if (live) {
-                    order().then((ordered) => {
-                        const mountPicks = body.querySelector(".fuad-picks-mount");
-                        if (mountPicks && mount.contains(mountPicks) && ordered.rows) {
-                            return Promise.all([league(), extras()]).then(([{names}, {futureDraftPicks}]) => {
-                                mountPicks.innerHTML = picksPanels(picksOf(teamId, futureDraftPicks, {names, numbers: pickNumbers(ordered.rows), nextYear: season + 1}), {nextYear: season + 1, live});
-                            });
+                const numbered = live ? order().then((ordered) => (ordered.rows ? Promise.all([league(), extras()]).then(([{names}, {futureDraftPicks}]) =>
+                    picksOf(teamId, futureDraftPicks, {names, numbers: pickNumbers(ordered.rows), nextYear: season + 1})) : null))
+                    .catch((error) => console.warn("[fuad] couldn't number the picks:", error)) : Promise.resolve(null);
+                // drawn again as the values come in and as Show changes, but not over a refresh's
+                // placeholders or failure, which drew since; each drawing fills in the rest
+                const drawing = {};
+                body.fuadDrawing = drawing;
+                const ours = () => body.fuadDrawing === drawing && Boolean(body.querySelector(".fuad-team-head"));
+                let worth = null;
+                const draw = () => {
+                    body.innerHTML = teamMarkup({sheet, picks, live, own, fromTeams, tradeHref: fromTeams && viewer && !own ? actions.trade(teamId) : null, season, worth, show});
+                    showOwners(body);
+                    history.then((markup) => {
+                        const line = body.querySelector("[data-history]");
+                        if (markup && line && body.fuadDrawing === drawing) {
+                            line.innerHTML = markup;
                         }
-                    }).catch((error) => console.warn("[fuad] couldn't number the picks:", error));
-                }
+                    });
+                    numbered.then((years) => {
+                        const mountPicks = body.querySelector(".fuad-picks-mount");
+                        if (years && mountPicks && body.fuadDrawing === drawing) {
+                            mountPicks.innerHTML = picksPanels(years, {nextYear: season + 1, live, values: worth && worth.values, teams: worth ? worth.teams : 0});
+                        }
+                    });
+                };
+                redraw = () => {
+                    if (ours()) {
+                        draw();
+                    }
+                };
+                draw();
+                teamWorth().then((found) => {
+                    if (found && ours()) {
+                        worth = found;
+                        draw();
+                    }
+                });
+                body.onclick = (event) => {
+                    const choice = event.target.closest("[data-show]");
+                    if (choice) {
+                        show = choice.dataset.show;
+                        keepHere("team", {show});
+                        draw();
+                        const again = body.querySelector(`[data-show="${show}"]`);
+                        if (again) {
+                            again.focus();
+                        }
+                    }
+                };
             }
         });
     };
 
     const views = {
-        "my-team": (mount, route, refreshes) => teamPage(mount, viewer, {fromTeams: false, refreshes}),
+        "my-team": (mount, route, refreshes) => teamPage(mount, "my-team", viewer, {fromTeams: false, refreshes}),
         teams: (mount, route, refreshes) => {
             if (route.team) {
-                teamPage(mount, route.team, {fromTeams: true, refreshes});
+                teamPage(mount, "teams", route.team, {fromTeams: true, refreshes});
                 return;
             }
+            shown.delete("teams");
             drawPanel(mount, {
                 what: "teams", key: `fuad.rosters.teams.${season}`, maxAge: 2 * MINUTE, rows: 10, refreshes,
                 basic: basicHref("Rosters/Teams", {base: `${host}/${season}`, leagueId: context.leagueId}),
                 load: async () => (await sheets()).map((sheet) => ({id: sheet.id, name: sheet.name, capUsed: sheet.capUsed, tight: sheet.tight, picksLine: sheet.picksLine, picksYear: sheet.picksYear, active: sheet.active, ir: sheet.ir, seasons: sheet.seasons})),
                 render: (list, body) => {
                     mount.classList.remove("fuad-panel");
-                    body.innerHTML = teamsMarkup(list, {viewer, season});
-                    showOwners(body);
+                    // with the values once they're in, as they're loaded apart from the list
+                    const drawing = {};
+                    body.fuadDrawing = drawing;
+                    const draw = (worth) => {
+                        body.innerHTML = teamsMarkup(list, {viewer, season, worth});
+                        showOwners(body);
+                    };
+                    draw(null);
+                    // not over a refresh's placeholders or failure, which drew since
+                    teamWorth().then((worth) => {
+                        if (worth && body.fuadDrawing === drawing && body.querySelector(".fuad-teams")) {
+                            draw(worth);
+                        }
+                    });
                 }
             });
         },

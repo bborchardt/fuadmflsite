@@ -3397,6 +3397,71 @@ body #fuad-home select {
 /* a chip row's name, as Players' Show */
 #fuad-rosters .fuad-chip-row-label { align-self: center; margin-right: 4px; }
 
+/* A team's values (team-values-model.js). Its page: each season box's value under its cap used, the
+   rows named beside the boxes, so each line has the same height in both */
+#fuad-rosters .fuad-valued-seasons { flex-direction: row; gap: 6px; }
+
+#fuad-rosters .fuad-season-labels { list-style: none; margin: 0; padding: 8px 0; font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--fuad-muted); }
+
+#fuad-rosters .fuad-season-labels li,
+#fuad-rosters .fuad-valued-seasons .fuad-season-boxes li > span { display: block; height: 20px; line-height: 20px; }
+
+#fuad-rosters .fuad-season-labels li:first-child,
+#fuad-rosters .fuad-valued-seasons .fuad-season-boxes li > span:first-child { height: 18px; line-height: 18px; margin-bottom: 2px; }
+
+#fuad-rosters .fuad-valued-seasons .fuad-season-boxes li { justify-content: flex-start; gap: 0; }
+
+#fuad-rosters .fuad-season-value { font-weight: 400; color: var(--fuad-soft); }
+
+/* the roster's values: a phone picks them with Show; wider, they're at the end under a Value label */
+#fuad-rosters .fuad-roster-show { margin-bottom: 8px; }
+
+#fuad-rosters .fuad-roster-valued .fuad-col-redraft { position: relative; }
+
+#fuad-rosters .fuad-values-credit { margin: 12px 0 0; }
+
+/* the pick panels' values: a third of the row each for the round, the pick and its value, a note
+   under them */
+#fuad-rosters .fuad-pick-valued > li { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+#fuad-rosters .fuad-pick-valued .fuad-pick-number,
+#fuad-rosters .fuad-pick-valued .fuad-pick-value,
+#fuad-rosters .fuad-pick-valued .fuad-pick-head > :nth-child(2) { text-align: center; font-variant-numeric: tabular-nums; }
+
+#fuad-rosters .fuad-pick-valued .fuad-pick-note { grid-column: 1 / -1; margin-top: -8px; }
+
+#fuad-rosters .fuad-pick-valued .fuad-pick-head { min-height: 28px; font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--fuad-muted); }
+
+/* Teams: each team's cap used and value by season, two labelled rows read as one block */
+#fuad-rosters .fuad-teams-valued .fuad-row-label { width: 56px; font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--fuad-muted); text-align: left; }
+
+#fuad-rosters .fuad-teams-valued .fuad-team-pair > tr:first-child > * { border-bottom: 0; padding-bottom: 2px; }
+
+#fuad-rosters .fuad-teams-valued .fuad-value-row > * { border-top: 0; padding-top: 2px; }
+
+#fuad-rosters .fuad-teams-valued .fuad-value-row td { font-weight: 400; color: var(--fuad-soft); }
+
+#fuad-rosters .fuad-season-grid { display: grid; grid-template-columns: 44px repeat(5, minmax(0, 1fr)); gap: 2px 4px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+
+#fuad-rosters .fuad-season-grid > span { text-align: right; }
+
+#fuad-rosters .fuad-season-grid .fuad-season-year { font-size: 12px; color: var(--fuad-muted); }
+
+#fuad-rosters .fuad-season-grid .fuad-season-label { align-self: center; text-align: left; font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--fuad-muted); }
+
+/* the two values leave the roster too wide for an iPad upright: until 1024px a roster with them is a
+   phone's, its Show row picking the contracts or the values */
+@media (min-width: 48.01em) and (max-width: 64em) {
+    #fuad-rosters .fuad-roster-valued .fuad-wide { display: none; }
+    #fuad-rosters .fuad-roster-valued .fuad-phone-only { display: block !important; }
+}
+
+@media (min-width: 64.01em) {
+    #fuad-rosters .fuad-roster-show.fuad-chip-row-group { display: none; }
+    #fuad-rosters .fuad-roster-valued thead th { padding-top: 26px; }
+    #fuad-rosters .fuad-roster-valued .fuad-value-head { display: block; position: absolute; top: 0; left: 6px; width: calc(200% - 12px); padding-bottom: 4px; border-bottom: 1px solid var(--fuad-rule); text-align: center; }
+}
+
 #fuad-rosters .fuad-find input {
     box-sizing: border-box;
     width: 100%;
