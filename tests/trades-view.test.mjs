@@ -128,3 +128,40 @@ test("a redraw finds the control that had focus by what it does and what it acts
     assert.equal(controlSelector({act: "edit", step: "give"}), '[data-act="edit"][data-step="give"]');
     assert.equal(controlSelector({act: "send"}), '[data-act="send"]');
 });
+
+test("with trade values: each player's two and each pick's one, on offers, the desktop's columns and the phone's lines, credited", () => {
+    const values = {asked: Date.parse("2026-12-05T08:10:00.000Z"), format: "superflex, TE premium",
+        players: new Map([["lamar", {redraft: 2214, dynasty: 4927}], ["olave", {redraft: 0, dynasty: 1200}]]),
+        picks: new Map([["2027 1st", 2931], ["2026 1st (Mid)", 5000], ["2026 1st", 3000]])};
+    const list = listMarkup(viewOf({values}));
+    assert.match(list, /<span class="fuad-meta fuad-trades-values"><span>Redraft 2,214<\/span> · <span>Dynasty 4,927<\/span><\/span>/);
+    assert.match(list, /Values: <a href="https:\/\/fantasycalc\.com"[^>]*>FantasyCalc<\/a>/);
+    assert.doesNotMatch(listMarkup(viewOf()), /fuad-trades-values|FantasyCalc/);
+
+    const picks = {...proposal, mine: [...proposal.mine, {id: "FP_0001_2027_1"}, {id: "DP_0_0"}]};
+    const desk = deskProposal(viewOf({values, proposal: picks}));
+    assert.match(desk, /<span class="fuad-trades-value-head">Value<\/span>Redraft<\/span><span class="fuad-num fuad-trades-value-cell">Dynasty<\/span>/);
+    assert.match(desk, /<span class="fuad-num fuad-trades-value-cell"><span class="fuad-hidden">Redraft <\/span>0<\/span><span class="fuad-num fuad-trades-value-cell"><span class="fuad-hidden">Dynasty <\/span>1,200<\/span>/);
+    // a player FantasyCalc doesn't value; a future pick by its round; this year's by its third (of two teams, 1.01 is the middle one)
+    assert.match(desk, /<span class="fuad-num fuad-trades-value-cell fuad-muted"><span class="fuad-hidden">Redraft <\/span>—<\/span><span class="fuad-num fuad-trades-value-cell fuad-muted"><span class="fuad-hidden">Dynasty <\/span>—<\/span>/);
+    assert.match(desk, /<span class="fuad-num fuad-trades-value-cell fuad-muted"><span class="fuad-hidden">Redraft <\/span>—<\/span><span class="fuad-num fuad-trades-value-cell"><span class="fuad-hidden">Dynasty <\/span>2,931<\/span>/);
+    assert.match(desk, /<span class="fuad-num fuad-trades-value-cell fuad-muted"><span class="fuad-hidden">Redraft <\/span>—<\/span><span class="fuad-num fuad-trades-value-cell"><span class="fuad-hidden">Dynasty <\/span>5,000<\/span>/);
+
+    // a phone: Show picks a side's two columns, the contract's first, under their headings
+    const phone = phoneProposal(viewOf({values, proposal: picks, wide: false, state: {show: "contract"}}));
+    assert.match(phone, /data-show="contract" aria-pressed="true">Contract/);
+    assert.match(phone, /<span class="fuad-num">Years<\/span><span class="fuad-num">Salary<\/span>/);
+    assert.match(phone, /<span class="fuad-trades-name">Chris Olave<\/span><\/span><span class="fuad-meta">DET<\/span><\/span><span class="fuad-num fuad-muted">1 yr<\/span><span class="fuad-num"><strong>\$5<\/strong><\/span>/);
+    const byValue = phoneProposal(viewOf({values, proposal: picks, wide: false, state: {show: "value"}}));
+    assert.match(byValue, /fuad-trades-side fuad-trades-by-value/);
+    assert.match(byValue, /<span class="fuad-num">Redraft<\/span><span class="fuad-num">Dynasty<\/span>/);
+    assert.match(byValue, /<span class="fuad-meta">DET<\/span><\/span><span class="fuad-num fuad-trades-value-cell"><span class="fuad-hidden">Redraft <\/span>0<\/span>/);
+    // without values, the contract's columns and no Show
+    const plain = phoneProposal(viewOf({proposal, wide: false}));
+    assert.doesNotMatch(plain, /data-show/);
+    assert.match(plain, /<span class="fuad-num">Years<\/span><span class="fuad-num">Salary<\/span>/);
+    // a pick's line on the review step and an offer: its dynasty value
+    const review = phoneProposal(viewOf({values, proposal: picks, wide: false, state: {step: "review", give: new Set(["FP_0001_2027_1"])}}));
+    assert.match(review, /<span class="fuad-meta fuad-trades-values"><span>Dynasty 2,931<\/span><\/span>/);
+    assert.doesNotMatch(deskProposal(viewOf({proposal})), /Redraft/);
+});

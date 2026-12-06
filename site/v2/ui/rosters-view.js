@@ -9,7 +9,7 @@ import {drafted, scalePicks, scaleRange, scaleText} from "./rosters-model.js";
 import {contractYears, figure, money, valueText} from "./format.js";
 import {teamPicturesMarkup, withIcon} from "./team-pictures.js";
 import {teamValuesCredit, valuesCredit} from "./nfl-values-view.js";
-import {pickValue} from "./team-values-model.js";
+import {pickValue} from "./nfl-values-model.js";
 
 const pts = (value) => figure(value, 1);
 
@@ -95,7 +95,7 @@ export function rosterTable(sheet, {cut, pointsLabel = "Pts", values = null, sho
 }
 
 // `years` null, or a year with no rows: the picks aren't known (rosters-model.js picksOf). `values`
-// (ui/nfl-values.js) adds each held pick's, by its slot once it has one (team-values-model.js
+// (ui/nfl-values.js) adds each held pick's, by its slot once it has one (nfl-values-model.js
 // pickValue), under a heading row
 export function picksPanels(years, {nextYear, live, values = null, teams = 0}) {
     const worth = (year, row) => {

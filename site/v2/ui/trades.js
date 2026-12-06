@@ -8,7 +8,8 @@
 
 import {API_BASE, exportUrl, fetchExport} from "../lib/mfl.js";
 import {TRADE_DEADLINE_WEEK} from "../lib/rules.js";
-import {kickoffAt} from "./context.js";
+import {kickoffAt, laterSeason, leagueSettings} from "./context.js";
+import {loadValues} from "./nfl-values.js";
 import {pageFetch} from "./page-fetch.js";
 import {strict, unlessChanged} from "./checked.js";
 import {pageChanged, placeholders} from "./panel.js";
@@ -126,7 +127,7 @@ export async function drawTrades({context, franchiseId, addHref, teamHref, listH
         // the list: each offer's answer, comment and failure; which offer asks "Withdraw?"
         answer: {}, comment: {}, failure: {}, asking: null,
         // the proposal
-        give: new Set(), get: new Set(), step: "give", editing: false, depth: 0, expires: null, expKey: null, message: "", counter: null
+        give: new Set(), get: new Set(), show: "contract", step: "give", editing: false, depth: 0, expires: null, expKey: null, message: "", counter: null
     };
 
     const names = () => new Map([...state.data.league.franchises.values()].map((team) => [team.franchiseId, String(team.teamName || "").trim()]));
@@ -139,8 +140,26 @@ export async function drawTrades({context, franchiseId, addHref, teamHref, listH
     function view() {
         return {
             state, franchiseId, season: context.season, names: names(), positions: state.data.positions, proposal, partners: page.partners, now: now(), phase: phase(),
-            limits: limitsApply(state.data, now() * 1000), closed: closed(), pastDeadline: Boolean(pastDeadline()), wide: wide.matches, addHref, listUrl: list, proposeUrl, teamHref
+            limits: limitsApply(state.data, now() * 1000), closed: closed(), pastDeadline: Boolean(pastDeadline()), wide: wide.matches, addHref, listUrl: list, proposeUrl, teamHref, values
         };
+    }
+
+    // the players' and picks' trade values (ui/nfl-values.js), on the league's newest season only, as
+    // they're today's. Asked once the data is in, so the league's seasons come from the export
+    // loadData just kept (moves.js), and only for a league with values, not asking MFL again.
+    let values = null;
+    let askedValues = false;
+    function askValues() {
+        if (askedValues) {
+            return;
+        }
+        askedValues = true;
+        loadValues().then((read) => read && leagueSettings(context).then((league) => (laterSeason(league, context.season) ? null : read))).then((found) => {
+            values = found || null;
+            if (values && state.data && shown()) {
+                render();
+            }
+        }, (error) => console.warn("[fuad] couldn't load the players' values:", error));
     }
     const nameOf = (id) => names().get(id) || "another team";
     const offers = () => offersOf(state.data.fresh.pendingTrades, franchiseId);
@@ -163,6 +182,10 @@ export async function drawTrades({context, franchiseId, addHref, teamHref, listH
     };
 
     function render() {
+        // the values only where they'd show: an open proposal, or an offer made to the member
+        if (state.data && (proposal ? !closed() : offers().some((offer) => offer.received))) {
+            askValues();
+        }
         markSaving(mount, Boolean(state.busy));
         const active = document.activeElement;
         const acted = active && mount.contains(active) && active.dataset && active.dataset.act ? controlSelector(active.dataset) : null;
@@ -434,6 +457,11 @@ export async function drawTrades({context, franchiseId, addHref, teamHref, listH
         },
         keep: () => {
             state.asking = null;
+            render();
+        },
+        // a phone's, or an upright iPad's, Contract or Value columns
+        show: (target) => {
+            state.show = target.dataset.show;
             render();
         },
         withdraw: (target, offer) => withdraw(offer()),

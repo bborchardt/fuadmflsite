@@ -16,10 +16,11 @@ import {placeholders} from "./panel.js";
 import {alertLine, capTone, doneLine} from "./moves.js";
 import {teamState} from "./moves-model.js";
 import {
-    assetList, assetView, bidsAfter, blockReason, zoneParts, expiresText, expiryChoices, kickoffText, lockedText, offersOf, pickGroups, pickedSummary,
+    assetList, assetValue, assetView, bidsAfter, blockReason, zoneParts, expiresText, expiryChoices, kickoffText, lockedText, offersOf, pickGroups, pickedSummary,
     rosterNotices, throughGames, tradeEffect
 } from "./trades-model.js";
-import {contractYears, dayText, money, whenText} from "./format.js";
+import {contractYears, dayText, money, valueText, whenText} from "./format.js";
+import {valuesCredit} from "./nfl-values-view.js";
 
 const BACK = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>';
 
@@ -28,6 +29,31 @@ const activeTone = (count, limits) => (limits && count > ROSTER_MAX ? "fuad-caut
 export const nameOf = (v, id) => v.names.get(id) || "another team";
 export const offers = (v) => offersOf(v.state.data.fresh.pendingTrades, v.franchiseId);
 const asset = (v, id, holder) => assetView(id, {league: v.state.data.league, mflNames: v.state.data.mflNames, holder, names: v.names, season: v.season});
+// an asset's trade values, or null without them (assetValue)
+const valueOf = (v, item) => (v.values ? assetValue(v.values, item.id, {season: v.season, teams: v.state.data.league.franchises.size}) : null);
+// the values as a line under an asset: a player's two, a pick's one
+function valuesLine(v, item) {
+    const value = valueOf(v, item);
+    if (!value || (!item.pick && !item.player)) {
+        return "";
+    }
+    return `<span class="fuad-meta fuad-trades-values">${item.pick ? `<span>Dynasty ${esc(valueText(value.dynasty))}</span>` : `<span>Redraft ${esc(valueText(value.redraft))}</span> · <span>Dynasty ${esc(valueText(value.dynasty))}</span>`}</span>`;
+}
+const credit = (v) => (v.values ? valuesCredit(v.values, {format: v.values.format}) : "");
+// a proposal's credit, only with the values on screen: a phone's, and an upright iPad's, with Show ›
+// Value (CSS shows it from 1024px, where the columns always are)
+const proposalCredit = (v) => (v.values ? `<div class="fuad-trades-credit${showsValue(v) ? " fuad-trades-credit-on" : ""}">${credit(v)}</div>` : "");
+// the header row is hidden from screen readers, so each cell names its value
+const valueCell = (value, label) => `<span class="fuad-num fuad-trades-value-cell${value === null ? " fuad-muted" : ""}"><span class="fuad-hidden">${label} </span>${esc(valueText(value))}</span>`;
+// a phone's, and an iPad's upright, choice of a side's two columns: the contract's or the values
+const showsValue = (v) => Boolean(v.values) && v.state.show === "value";
+function showMarkup(v) {
+    if (!v.values) {
+        return "";
+    }
+    const choice = (value, label) => `<button type="button" class="fuad-trades-show-pick" data-act="show" data-show="${value}" aria-pressed="${v.state.show === value}">${label}</button>`;
+    return `<div class="fuad-trades-show" role="group" aria-label="Show"><span class="fuad-meta">Show</span>${choice("contract", "Contract")}${choice("value", "Value")}</div>`;
+}
 
 // the proposal as ticked: what it does to both teams, and why it can't be sent
 export function proposalCheck(v) {
@@ -69,12 +95,12 @@ function bidsNotice(v, effect, give) {
 // a player opens the popup: on phones his whole line, on desktop his name
 function assetLine(v, item) {
     if (item.pick || !item.player) {
-        return `<div class="fuad-trades-asset"><span class="fuad-trades-name">${esc(item.name)}</span>${item.meta ? `<span class="fuad-meta">${esc(item.meta)}</span>` : ""}</div>`;
+        return `<div class="fuad-trades-asset"><span class="fuad-trades-name">${esc(item.name)}</span>${item.meta ? `<span class="fuad-meta">${esc(item.meta)}</span>` : ""}${valuesLine(v, item)}</div>`;
     }
     const tag = item.ir ? '<span class="fuad-tag">IR</span>' : "";
     return v.wide
-        ? `<div class="fuad-trades-asset"><span><button type="button" class="fuad-trades-name fuad-trades-link" data-act="player" data-id="${esc(item.id)}">${esc(item.name)}</button>${tag}</span><span class="fuad-meta">${esc(item.meta)}</span></div>`
-        : `<button type="button" class="fuad-trades-asset" data-act="player" data-id="${esc(item.id)}"><span><span class="fuad-trades-name">${esc(item.name)}</span>${tag}</span><span class="fuad-meta">${esc(item.meta)}</span></button>`;
+        ? `<div class="fuad-trades-asset"><span><button type="button" class="fuad-trades-name fuad-trades-link" data-act="player" data-id="${esc(item.id)}">${esc(item.name)}</button>${tag}</span><span class="fuad-meta">${esc(item.meta)}</span>${valuesLine(v, item)}</div>`
+        : `<button type="button" class="fuad-trades-asset" data-act="player" data-id="${esc(item.id)}"><span><span class="fuad-trades-name">${esc(item.name)}</span>${tag}</span><span class="fuad-meta">${esc(item.meta)}</span>${valuesLine(v, item)}</button>`;
 }
 
 // ---- the list ----
@@ -170,6 +196,7 @@ export function listMarkup(v) {
     <section class="fuad-panel fuad-trades-panel" aria-labelledby="fuad-trades-to-you">
         <div class="fuad-trades-head"><h2 id="fuad-trades-to-you">Offers to you</h2>${received.length ? `<span class="fuad-meta">${received.length} waiting</span>` : ""}</div>
         ${received.map((offer) => offerCard(v, offer)).join("") || '<p class="fuad-trades-none">None waiting.</p>'}
+        ${received.length ? credit(v) : ""}
     </section>
     <section class="fuad-panel fuad-trades-panel" aria-labelledby="fuad-trades-by-you">
         <div class="fuad-trades-head"><h2 id="fuad-trades-by-you">Your offers</h2></div>
@@ -203,13 +230,18 @@ function sideTable(v, assets, set, key) {
             const name = item.player
                 ? `<button type="button" class="fuad-trades-name fuad-trades-link" data-act="player" data-id="${esc(item.id)}">${esc(item.name)}</button>`
                 : `<span class="fuad-trades-name">${esc(item.name)}</span>${item.pick ? `<span class="fuad-meta">${esc(item.meta)}</span>` : ""}`;
+            const value = valueOf(v, item);
             return `<div class="fuad-trades-pick-row${set.has(item.id) ? " fuad-trades-on-row" : ""}">${box}<span class="fuad-trades-who">${name}${tag}</span>
                 <span class="fuad-muted">${esc(item.player ? item.player.team || "" : "")}</span>
-                <span class="fuad-num fuad-muted">${esc(item.player ? contractYears(item.player) : "")}</span>
-                <span class="fuad-num"><strong>${esc(salary)}</strong></span></div>`;
+                <span class="fuad-num fuad-muted fuad-trades-contract-cell">${esc(item.player ? contractYears(item.player) : "")}</span>
+                <span class="fuad-num fuad-trades-contract-cell"><strong>${esc(salary)}</strong></span>${value ? `${valueCell(value.redraft, "Redraft")}${valueCell(value.dynasty, "Dynasty")}` : ""}</div>`;
         }
-        const meta = item.player ? [item.player.team, contractYears(item.player)].filter(Boolean).join(" · ") : item.meta;
-        return `<label class="fuad-trades-pick-row${set.has(item.id) ? " fuad-trades-on-row" : ""}">${box}<span class="fuad-trades-who"><span><span class="fuad-trades-name">${esc(item.name)}</span>${tag}</span><span class="fuad-meta">${esc(meta)}</span></span><span class="fuad-num"><strong>${esc(salary)}</strong></span></label>`;
+        // two columns either way: the contract's, or with Show › Value the two values
+        const value = showsValue(v) ? valueOf(v, item) : null;
+        const cells = value ? `${valueCell(value.redraft, "Redraft")}${valueCell(value.dynasty, "Dynasty")}`
+            : `<span class="fuad-num fuad-muted">${esc(item.player ? contractYears(item.player) : "")}</span><span class="fuad-num"><strong>${esc(salary)}</strong></span>`;
+        const meta = item.player ? item.player.team || "" : item.meta;
+        return `<label class="fuad-trades-pick-row${set.has(item.id) ? " fuad-trades-on-row" : ""}">${box}<span class="fuad-trades-who"><span><span class="fuad-trades-name">${esc(item.name)}</span>${tag}</span>${meta ? `<span class="fuad-meta">${esc(meta)}</span>` : ""}</span>${cells}</label>`;
     }).join("")}`).join("");
 }
 
@@ -283,13 +315,15 @@ export function deskProposal(v) {
         </div>
         ${noticesMarkup(v, check)}
     </section>
+    ${showMarkup(v)}
     <div class="fuad-trades-two">
-        ${[["You give", mineAssets(v), state.give, "give"], ["You get", theirAssets(v), state.get, "get"]].map(([title, assets, set, key]) => `<section class="fuad-panel fuad-trades-side" aria-label="${title}">
+        ${[["You give", mineAssets(v), state.give, "give"], ["You get", theirAssets(v), state.get, "get"]].map(([title, assets, set, key]) => `<section class="fuad-panel fuad-trades-side${v.values ? ` fuad-trades-valued${showsValue(v) ? " fuad-trades-by-value" : ""}` : ""}" aria-label="${title}">
             <div class="fuad-trades-head"><h3>${title}</h3><span class="fuad-meta">${esc(pickedSummary(chosen(assets, set)))}</span></div>
-            <div class="fuad-trades-pick-row fuad-trades-columns" aria-hidden="true"><span></span><span>Player</span><span>NFL</span><span class="fuad-num">Years</span><span class="fuad-num">Salary</span></div>
+            <div class="fuad-trades-pick-row fuad-trades-columns" aria-hidden="true"><span></span><span>Player</span><span>NFL</span><span class="fuad-num fuad-trades-contract-cell">Years</span><span class="fuad-num fuad-trades-contract-cell">Salary</span>${v.values ? '<span class="fuad-num fuad-trades-value-cell fuad-trades-value-col"><span class="fuad-trades-value-head">Value</span>Redraft</span><span class="fuad-num fuad-trades-value-cell">Dynasty</span>' : ""}</div>
             ${sideTable(v, assets, set, key)}
         </section>`).join("")}
     </div>
+    ${proposalCredit(v)}
     <section class="fuad-panel fuad-trades-sendband" aria-label="Send">${sendMarkup(v, check)}</section>`;
 }
 
@@ -316,7 +350,10 @@ export function phoneProposal(v) {
     const kicker = `<p class="fuad-trades-kicker">${state.counter ? "Counter" : "Trade with"} ${esc(check.partnerName)} · step ${{give: 1, get: 2, review: 3}[step]} of 3</p>`;
     if (step !== "review") {
         const [assets, set] = step === "give" ? [mineAssets(v), state.give] : [theirAssets(v), state.get];
-        return `${kicker}<section class="fuad-panel fuad-trades-side" aria-label="${step === "give" ? "You give" : "You get"}">${sideTable(v, assets, set, step)}</section>${phoneBar(v, check, step)}`;
+        const heads = showsValue(v) ? ["Redraft", "Dynasty"] : ["Years", "Salary"];
+        return `${kicker}${showMarkup(v)}<section class="fuad-panel fuad-trades-side${showsValue(v) ? " fuad-trades-by-value" : ""}" aria-label="${step === "give" ? "You give" : "You get"}">
+            <div class="fuad-trades-pick-row fuad-trades-heads" aria-hidden="true"><span></span><span></span>${heads.map((head) => `<span class="fuad-num">${head}</span>`).join("")}</div>
+            ${sideTable(v, assets, set, step)}</section>${proposalCredit(v)}${phoneBar(v, check, step)}`;
     }
     const mine = effectCell(v, check.effect.mine);
     const theirs = effectCell(v, check.effect.theirs);
@@ -324,6 +361,7 @@ export function phoneProposal(v) {
     ${assets.map((item) => assetLine(v, item)).join("") || '<span class="fuad-meta">Nothing</span>'}</div>`;
     return `${kicker}
     <section class="fuad-panel fuad-trades-review">${reviewSide("You give", chosen(mineAssets(v), state.give), "give")}${reviewSide("You get", chosen(theirAssets(v), state.get), "get")}</section>
+    ${credit(v)}
     <section class="fuad-panel" aria-label="What it does">
         <div class="fuad-trades-table">
             <span></span><span class="fuad-label">You</span><span class="fuad-label">${esc(check.partnerName)}</span>
@@ -339,5 +377,5 @@ export function phoneProposal(v) {
 export const stepTitle = (state) => ({give: "You give", get: "You get", review: state.editing ? "Edit" : "Review"}[state.step]);
 
 // the control a redraw gives focus back to: what it does and what it acts on
-const NAMED_BY = ["id", "answer", "key", "step"];
+const NAMED_BY = ["id", "answer", "key", "step", "show"];
 export const controlSelector = (dataset) => `[data-act="${dataset.act}"]${NAMED_BY.filter((name) => dataset[name]).map((name) => `[data-${name}="${dataset[name]}"]`).join("")}`;

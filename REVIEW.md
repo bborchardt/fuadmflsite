@@ -61,7 +61,7 @@ from AGENTS.md.
   devices form (Google Forms), which only receives error reports after the page has run, and
   GitHub's API, which only the commissioner's Home asks, after My alerts first draws. The NFL data
   hub is GitHub Pages too, but another site's, which only the player popup, as it opens, Rosters ›
-  Players, Teams and a team's page, and Moves › Add ask. The daily job depends on MFL, GitHub, and, for backup starters, nflverse's weekly rosters
+  Players, Teams and a team's page, and Moves › Add and Trades ask. The daily job depends on MFL, GitHub, and, for backup starters, nflverse's weekly rosters
   and DynastyProcess's player IDs; the NFL data hub's run on nflverse's contracts, DynastyProcess's
   player IDs, FantasyCalc's values and the hub's own Pages. Any new outside service is a decision recorded under Accepted decisions, saying what
   happens while it's down.
@@ -148,9 +148,9 @@ from AGENTS.md.
   player popup asks for the NFL contracts once a page, as it first opens, as Pages' cache allows (10
   minutes). While it's down, or the file isn't as the source writes it (logged), the popup leaves the
   section out and is otherwise unaffected. Not this site's Pages (docs/design.md: NFL data).
-  (ui/nfl-contracts.js: `loadContracts`) The popup, Rosters › Players and Moves › Add ask for the players' values
+  (ui/nfl-contracts.js: `loadContracts`) The popup, Rosters › Players and Moves › Add and Trades ask for the players' values
   the same way, a league's `tradeValues` setting naming the file; while it's down they leave the
-  values out (Players and Add draw without them, and with them once they're in). (ui/nfl-values.js:
+  values out (Players, Add and Trades draw without them, and with them once they're in). (ui/nfl-values.js:
   `loadValues`) Teams and a team's page draw the same way with the teams' values, which in season
   need the next draft's order: Draft's standings and brackets, which Teams then asks MFL for, only with
   values to show, and again as Draft does when it's shown again (ui/back.js). (ui/rosters.js: `teamWorth`)
