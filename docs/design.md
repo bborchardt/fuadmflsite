@@ -465,8 +465,8 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   - once a season, midweek in the regular season: League › Scores' next week shows each team's
     lineup and projections, as MFL's liveScoring lists starters for the week after
     `liveScoringWeek` (docs/mfl.md). Without them it shows only the pairings, logging nothing
-  - once a season, after the league renews: the finished season's Rosters › Players and player popup
-    show no values, as its league export lists the new season under `history`
+  - once a season, after the league renews: the finished season's Rosters › Players, Moves › Add and
+    player popup show no values, as its league export lists the new season under `history`
     (`ui/context.js` laterSeason; FUAD's saved 2025 export does). The popup's copy of that export is
     kept a day, so it can take a day after renewal
   - once a season, in February: the NFL data run's log still gives about 200 players a redraft trend,
@@ -655,14 +655,16 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   dynasty answer reads; if it then fails, the dynasty answer is published with the last file's redraft
   trends, as it was asked for, and the file's `redraftAsked` still says when they were.
 - **v2 shows the values as FantasyCalc gives them** (`ui/nfl-values.js`), not turned into dollars,
-  in the format a league's `tradeValues` setting names (docs/settings.md), on Rosters › Players and
-  in the player popup, credited and linked beside them, with the day they
-  were asked for (Players' credit names the format too). Only on the league's newest season, as
+  in the format a league's `tradeValues` setting names (docs/settings.md), on Rosters › Players,
+  Moves › Add and in the player popup, credited and linked beside them, with the day they
+  were asked for (Players' and Add's credits name the format too). Only on the league's newest season, as
   they're today's: a season whose league export lists a later one under `history` shows none. Players
   adds Redraft and Dynasty after Years, under one Value heading, each sortable; a phone shows two
-  number columns, and its Show row picks points or values, kept as the filters are. The popup shows
+  number columns, and its Show row picks points or values, kept as the filters are. Add puts them after Pts in its free agents' list as Players does;
+  a phone's Show swaps the projection for them, sorted by dynasty, and like the rest of Add's list
+  starts afresh each visit, as Add writes. The popup shows
   the two with their 30-day trends; a redraft trend kept over two days (the redraft answer failing)
-  isn't shown. Both load the file once a page, beside what they draw from MFL, and draw again once it's
+  isn't shown. Each loads the file once a page, beside what they draw from MFL, and draw again once it's
   in; one that can't be had leaves the values out, logged.
 - **A team's value by season is in cap dollars** (`ui/team-values-model.js`), beside its cap used:
   Rosters › Teams gives each team a Cap row and a Value row under the five seasons shown, and a team's page each
