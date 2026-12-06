@@ -345,7 +345,7 @@ function freeAgentLine(row, {window_, block, valued}) {
     return `<div class="fuad-add-fa-line" role="row">
     <span role="cell" class="fuad-add-fa-name"><button type="button" class="fuad-name" data-act="popup" data-id="${esc(row.player.id)}">${esc(row.player.name)}</button>${injury ? `<span class="fuad-tag fuad-tag-${injuryTone}">${esc(injury)}</span>` : ""}${window_ && row.bid ? '<span class="fuad-bid-only">bid only</span>' : ""}${row.why ? `<span class="fuad-muted fuad-add-why">${esc(row.why)}</span>` : ""}</span>
     <span role="cell" class="fuad-mid fuad-muted">${esc(row.player.pos)}</span>
-    <span role="cell" class="fuad-num fuad-add-proj-num${row.player.proj ? "" : " fuad-muted"}">${esc(fmtProj(row.player.proj || 0))}</span>
+    <span role="cell" class="fuad-num${row.player.proj ? "" : " fuad-muted"}">${esc(fmtProj(row.player.proj || 0))}</span>
     <span role="cell" class="fuad-num">${esc(fmtProj(row.player.pts))}</span>
     ${valued ? `${valueCell(row, "redraft", "fuad-num").replace("<span", '<span role="cell"')}${valueCell(row, "dynasty", "fuad-num").replace("<span", '<span role="cell"')}` : ""}
     <span role="cell" class="fuad-mid fuad-muted">${esc(row.player.nfl)}</span>
