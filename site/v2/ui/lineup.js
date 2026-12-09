@@ -585,7 +585,14 @@ export async function drawLineup({context, franchiseId, irHref, addHref, source 
             }
             state.saved = false;
             state.error = "";
+            // a start or bench adds or takes away rows' "+ Backup" line and the warnings above, so
+            // the page is scrolled to keep the tapped row under the finger
+            const top = toggle.getBoundingClientRect().top;
             render();
+            const again = [...mount.querySelectorAll(`[data-toggle="${CSS.escape(id)}"]`)].find((node) => node.getClientRects().length);
+            if (again) {
+                window.scrollBy(0, again.getBoundingClientRect().top - top);
+            }
             return;
         }
         const backup = event.target.closest("[data-backup]");
