@@ -140,6 +140,10 @@ SCREENS = {
     "rosters-teams-renewed": (f"/2026/home/{LEAGUE}#rosters-teams", {"renewed": True}),
     "rosters-my-team": (f"/2026/home/{LEAGUE}#rosters-my-team", {}),
     "rosters-draft": (f"/2026/home/{LEAGUE}#rosters-draft", {}),
+    # the commissioner's posts in a "tanking" topic (lib/tanking.js): two of a team's losses don't count,
+    # moving it up the order; one names a week the team won, and a team's reply doesn't count, so
+    # neither shows
+    "rosters-draft-tanking": (f"/2026/home/{LEAGUE}#rosters-draft", {"messageBoard": "messageBoard-tanking.json", "messageBoardThread": "messageBoardThread-tanking.json"}),
     # a rookie scale set by salary rank (rookieScale.firstPickFromRank), as a test league has it: from
     # the salaries as they stand, there being no snapshots
     "rosters-draft-ranked": (f"/2026/home/{LEAGUE}#rosters-draft", {"settings": 'window.fuadSettings = {extends: "48571", rookieScale: {firstPickFromRank: {QB: 15, RB: 20, WR: 35, TE: 15, PK: 15}}};'}),

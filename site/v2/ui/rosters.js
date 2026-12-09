@@ -8,9 +8,10 @@ import {listProjection, weekFeed} from "./projections.js";
 import {API_BASE, asArray, exportSection, exportUrl, fetchExport, numberOf} from "../lib/mfl.js";
 import {drawPanel} from "./panel.js";
 import {cached} from "./store.js";
-import {lenient} from "./checked.js";
+import {lenient, strict} from "./checked.js";
 import {pageFetch} from "./page-fetch.js";
 import {lineupPositions} from "../lib/rules.js";
+import {boardComplete, lostIn, notCountedLosses, tankingApplies, tankingTopics} from "../lib/tanking.js";
 import {beforeWeek1, laterSeason} from "./context.js";
 import {basicHref, playerHref, proposalHref, rebuiltFor, sections} from "./nav.js";
 import {franchiseView} from "./franchise-view.js";
@@ -71,9 +72,9 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
     // when MFL can't give it, but not when it's changed it, which a panel can't read as "none";
     // `unknown`: shown as not known ("—") either way. The contracts and cap come from the page's
     // league load (`league()`), held to lib/shapes.js as Moves' checks are.
-    const exp = (type, params = {}, {base: from = host, optional = false, unknown = false, year = season} = {}) => {
+    const exp = (type, params = {}, {base: from = host, optional = false, unknown = false, year = season, check = lenient} = {}) => {
         const leagueParams = from === host ? {L: context.leagueId, ...params} : params;
-        const request = fetchExport(exportUrl(from, year, type, leagueParams), exportSection(type, params), {fetchImpl: pageFetch, init: {cache: "no-store"}, check: lenient});
+        const request = fetchExport(exportUrl(from, year, type, leagueParams), exportSection(type, params), {fetchImpl: pageFetch, init: {cache: "no-store"}, check: check || undefined});
         const warned = (error) => {
             if (error && error.changed && !unknown) {
                 throw error;
@@ -125,12 +126,41 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
         ]);
         return {futureDraftPicks, byes: byeWeeks(byes), points: pointsById(points)};
     });
+    // the topics the board lists, its most recent
+    const BOARD_COUNT = 100;
+    // the commissioner's posts in the board's "tanking" topics (lib/tanking.js), for the losses that don't
+    // count toward next year's draft order: read once a page (a reload has a new post), as Teams' values
+    // and a team's picks need the order too, each topic a request of its own. A board that can't be read
+    // (a guest's, or an export MFL has changed) costs the adjustment, not the order, and is logged.
+    const tankingPosts = once(async () => {
+        if (!tankingApplies()) {
+            return [];
+        }
+        // strict: a post's franchise is what says Commissioner
+        const board = await exp("messageBoard", {COUNT: BOARD_COUNT}, {optional: true, check: strict});
+        // a full list that may have left out a tanking topic of the season: not read, rather than none
+        // a board with no topics is {} (the test league's), so none listed is none posted
+        const topics = board && boardComplete(board, BOARD_COUNT, season)
+            && await Promise.all(tankingTopics(board, season).map((thread) => exp("messageBoardThread", {THREAD: thread.id}, {optional: true, check: strict})));
+        if (!topics || !topics.every(Boolean)) {
+            // thrown, so the next view asks again
+            throw new Error("the board's tanking topics couldn't be read");
+        }
+        return topics.flatMap((topic) => asArray(topic.post));
+    }, {lasting: true});
     // next year's draft order from the standings (and the bracket once the playoffs are played)
     const order = once(async () => {
-        const [{settings, names}, standing, ytd, brackets, {futureDraftPicks}] = await Promise.all([
-            league(), exp("leagueStandings"), exp("weeklyResults", {W: "YTD"}, {optional: true}), exp("playoffBrackets", {}, {optional: true}), extras()
+        const [{settings, names}, standing, ytd, brackets, {futureDraftPicks}, posts] = await Promise.all([
+            league(), exp("leagueStandings"), exp("weeklyResults", {W: "YTD"}, {optional: true}), exp("playoffBrackets", {}, {optional: true}), extras(),
+            // logged, not shown, as a check My alerts can't make is (docs/design.md: Outside change)
+            tankingPosts().catch((error) => {
+                console.error("[fuad] the draft order couldn't read the tanking posts:", error);
+                return null;
+            })
         ]);
         const lastRegular = Number(settings.lastRegularSeasonWeek) || 14;
+        // a posted week counts only as a regular season loss in MFL's results; without them, none can be told
+        const notCounted = posts && ytd ? notCountedLosses(posts, {names, season, lost: (id, week) => lostIn(ytd, id, week, lastRegular)}) : new Map();
         const divisions = standings(standing, settings, names, ytd ? allPlayRecords(ytd, lastRegular) : null);
         let finish = null;
         const list = asArray(brackets && brackets.playoffBracket);
@@ -143,7 +173,7 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
         }
         // rows null: not known, while a team's record isn't
         const picture = playoffPicture(divisions);
-        const rows = picture && draftOrder(picture, {finish, futureDraftPicks, names, nextYear: season + 1});
+        const rows = picture && draftOrder(picture, {finish, futureDraftPicks, names, nextYear: season + 1, notCounted});
         return {rows, final: Boolean(finish)};
     });
     // this site's draft before it's held (its picks matter most then), else null

@@ -7,7 +7,7 @@ import {POSITIONS, SALARY_CAP, positionOrder, rookieSalary} from "../lib/rules.j
 import {CAP_TIGHT, cents, money, yearsText, dayText} from "./format.js";
 import settings from "../lib/settings.js";
 import {byAllPlay} from "./league-model.js";
-import {recordText} from "../lib/payouts.js";
+import {pct, recordText} from "../lib/payouts.js";
 
 export const SEASONS_SHOWN = 5;
 
@@ -280,20 +280,44 @@ export function scaleRange(pick, baselines) {
     return low === high ? `$${low}` : `$${low}–${high}`;
 }
 
+// "week 12 loss doesn't count", "weeks 6 and 12 losses don't count"
+export function notCountedText(weeks) {
+    const list = weeks.length > 1 ? `${weeks.slice(0, -1).join(", ")} and ${weeks[weeks.length - 1]}` : `${weeks[0]}`;
+    return weeks.length > 1 ? `weeks ${list} losses don't count` : `week ${list} loss doesn't count`;
+}
+
 // Next year's order (settings.draftOrder), worst to first: the teams out of the playoffs, worst first
 // by the standings order ("standingsThenPlayoffFinish") or by all-play ("allPlayThenPlayoffFinish",
 // ties as the seeds' (playoffs.allPlayTiesBy), reversed: by points, one still tied a coin flip); then the playoff teams, numbered once
 // their finish is known. `picture` is League's playoffPicture; `finish` the playoff teams' final
-// order, worst first, when known (playoffFinish).
-export function draftOrder(picture, {finish = null, futureDraftPicks = null, names, nextYear, by = settings.draftOrder}) {
+// order, worst first, when known (playoffFinish). `notCounted`: team id → the weeks whose loss doesn't
+// count (lib/tanking.js): by the standings, each team out with one moves later, past the teams after
+// it that its winning percentage without them, then points, put it above; the others keep the
+// standings' order.
+export function draftOrder(picture, {finish = null, futureDraftPicks = null, names, nextYear, by = settings.draftOrder, notCounted = new Map()}) {
     const inOrder = finish || picture.seeds.slice().reverse().map((seed) => seed.team.id);
     const allPlay = by === "allPlayThenPlayoffFinish";
+    const dropped = (team) => (allPlay ? [] : notCounted.get(team.id) || []);
+    const counted = (team) => ({...team.h2h, l: Math.max(0, team.h2h.l - dropped(team).length)});
     // the teams not in the finish, which may not be the picture's seeds: a league's own playoff
     // matchups (lib/rounds.js) are the record. A tie all-play can't break is the standings' until the
-    // coin is flipped
-    const out = picture.seeds.map((seed) => seed.team).concat(picture.hunt.map((entry) => entry.team))
-        .filter((team) => !inOrder.includes(team.id))
-        .sort((a, b) => (allPlay ? byAllPlay(b, a) : 0) || b.order - a.order);
+    // coin is flipped. Only a loss off a team out re-sorts them: a playoff team's picks go by its finish.
+    const teamsOut = picture.seeds.map((seed) => seed.team).concat(picture.hunt.map((entry) => entry.team))
+        .filter((team) => !inOrder.includes(team.id));
+    const byStandings = teamsOut.sort((a, b) => (allPlay ? byAllPlay(b, a) : 0) || b.order - a.order);
+    // worse first: the lower percentage, then fewer regular season points (allPlayRecords'; MFL's
+    // keep counting through the playoffs), then the standings
+    const points = (team) => (Number.isFinite(team.allPlay && team.allPlay.points) ? team.allPlay.points : team.pf || 0);
+    const worse = (a, b) => pct(counted(a)) - pct(counted(b)) || points(a) - points(b) || b.order - a.order;
+    // a loss off only ever moves a team later: to before the first team after it that's better. The
+    // best placed moves first, so each team after one has its place already.
+    const out = byStandings.slice();
+    for (const team of byStandings.filter((entry) => dropped(entry).length).reverse()) {
+        const from = out.indexOf(team);
+        out.splice(from, 1);
+        const at = out.findIndex((other, i) => i >= from && worse(team, other) < 0);
+        out.splice(at < 0 ? out.length : at, 0, team);
+    }
     // with ties by points, a tie still left; by the standings, they break it
     const coinFlip = (team) => allPlay && settings.playoffs.allPlayTiesBy === "points" && out.some((other) => other !== team && byAllPlay(team, other) === 0);
     // null, not known, without the picks
@@ -303,7 +327,8 @@ export function draftOrder(picture, {finish = null, futureDraftPicks = null, nam
     const rows = [
         ...out.map((team, i) => ({
             pick: i + 1, id: team.id, name: team.name, traded: traded(team.id),
-            why: allPlay ? `${recordText(team.allPlay)} all-play${coinFlip(team) ? " · tied: coin flip" : ""}` : `${team.h2h.w}-${team.h2h.l}-${team.h2h.t}`
+            why: allPlay ? `${recordText(team.allPlay)} all-play${coinFlip(team) ? " · tied: coin flip" : ""}`
+                : `${team.h2h.w}-${team.h2h.l}-${team.h2h.t}${dropped(team).length ? ` · ${notCountedText(dropped(team))}` : ""}`
         })),
         ...inOrder.map((id, i) => {
             const seed = picture.seeds.find((entry) => entry.team.id === id);

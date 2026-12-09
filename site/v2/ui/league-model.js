@@ -8,7 +8,7 @@ import {text} from "./html.js";
 import {GAME_SECONDS, SIMULATIONS, advanceChances, scoreStats, statLine, winProbability} from "./live-scoring.js";
 import {
     allPlayPayout, allPlayPrizes,
-    forPlayoffs, ordinal, potOf, prizeAmount, recordText, weeklyWinners, weeksOf
+    forPlayoffs, ordinal, pct, potOf, prizeAmount, recordText, weeklyWinners, weeksOf
 } from "../lib/payouts.js";
 import settings from "../lib/settings.js";
 import {lineupPositions, seasonWeeks} from "../lib/rules.js";
@@ -28,7 +28,6 @@ const record = (wlt) => {
     const [w, l, t] = String(wlt || "0-0-0").split("-").map(Number);
     return {w: w || 0, l: l || 0, t: t || 0};
 };
-const pct = ({w, l, t}) => (w + l + t ? (w + t / 2) / (w + l + t) : 0);
 // "2.0", "0.5": games back of a record
 const gamesBack = (leader, team) => ((leader.w - team.w) + (team.l - leader.l)) / 2;
 

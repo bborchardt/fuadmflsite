@@ -154,7 +154,8 @@ from AGENTS.md.
   it's down they show the file kept, however old, or with none leave the values out (Players, Add and
   Trades draw without them, and with them once they're in). (ui/nfl-values.js: `loadValues`,
   `seasonValues`) Teams and a team's page draw the same way with the teams' values, which in season
-  need the next draft's order: Draft's standings and brackets, which Teams then asks MFL for, only with
+  need the next draft's order: Draft's standings and brackets, and its tanking posts (the board, and a
+  request per "tanking" topic, once a page), which Teams then asks MFL for, only with
   values to show, and again as Draft does when it's shown again (ui/back.js). (ui/rosters.js: `teamWorth`)
 - nflverse contracts and DynastyProcess player IDs: the NFL data hub's run reads both each morning,
   once for every league, as nothing in them is any league's. While either is down, or they match

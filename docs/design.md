@@ -462,6 +462,9 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
     saved pages). Without week 1's kickoff, `seasonStarted` (`ui/context.js`) goes by them, and it
     isn't known whether they still show last season's week then: `tools/verify/phases.py` takes them
     as 1 and 0, the context line's tests as 17
+  - once a season, after the commissioner's first tanking post: Rosters › Draft takes the loss off,
+    as it relies on MFL marking a post made as Commissioner franchise 0000 and on a lost week's
+    `result` being "L" in the weekly results; either changed, the row says nothing
   - once a season, midweek in the regular season: League › Scores' next week shows each team's
     lineup and projections, as MFL's liveScoring lists starters for the week after
     `liveScoringWeek` (docs/mfl.md). Without them it shows only the pairings, logging nothing
@@ -709,7 +712,7 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   values (about two thirds of their sum), so raw sums would rise from this season to the next as
   contracts end; and as dollars can't be mistaken for a sum of the players' values beside them. The
   next draft's picks are valued by their third of it (Early, Mid, Late) once the order is known (in
-  season, Draft's standings and brackets; before the draft, the board), else by round; a draft MFL
+  season, Draft's standings, brackets and tanking posts; before the draft, the board), else by round; a draft MFL
   doesn't list yet counts each team's own picks, and one FantasyCalc doesn't value yet its latest
   draft's values; without MFL's picks, no values show. Drawn without the values, then with them once
   they're in.
@@ -785,6 +788,21 @@ settings file (docs/settings.md); the numbers below are this league's. A rule ch
   the rule. None is replaced: GitHub starts the run hours late on no fixed schedule, so which is a
   day's last word, and a day with none, are for the check to see. It's the report the IR check reads, so it costs MFL no request. A report it
   couldn't have is warned of in the run.
+  A loss stops counting toward next year's draft order when the commissioner posts it on the
+  message board (how: docs/commissioner.md, Each season); the board is the record, so editing or
+  deleting the post undoes it. Only posts made as Commissioner in the season count, read by
+  `lib/tanking.js`. The draft order (Rosters › Draft, and the pick numbers Teams and a team's page
+  show) reads the topics with "tanking" in their subject once a page, a request each, as MFL gives a
+  topic's posts only by itself. By the standings' order, a team out of the playoffs with a loss off
+  moves later, past the teams after it that its winning percentage without it, then regular season
+  points, put it above (never earlier: a loss off can't earn a better pick); the others keep the
+  standings' order, and the row says which weeks' losses don't count. A playoff team's picks go by
+  its finish, and all-play's order has no head-to-head losses, so neither changes. A line naming no
+  team, or a week MFL's results don't have the team losing in the regular season, is passed over:
+  the row is how the commissioner sees what was taken off. Posts it can't read (a guest's board, an
+  export MFL has changed, a full list of topics that may have left one out) leave the order as the
+  standings have it, logged as an error, as a check My alerts can't make is; the next view asks
+  again.
 - **Drop penalty:** `max(ceil(max(1, 0.4 × salary × years)), years)`. A player whose length is
   still due (0 years, $1 or more: draft day, or an add's hour) costs the 1-year penalty, except a
   rookie from this season's draft cut before the final cut-down date, who costs nothing
