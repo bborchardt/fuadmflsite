@@ -22,6 +22,8 @@ offcentre in a row that centres its children on one line, a child's one line of 
           from the row's middle (a box centred with its text not, from padding on one side)
 stale     a height that's wrong after the window turns: the screen laid out at the other way round
           first, then turned, differs from the same page laid out afresh (Safari keeping rows' old heights)
+moved     a control tapped that a redraw moves on screen, from under the finger (TAPS: Lineup's
+          start boxes, whose rows grow or shrink as players start)
 
 --minimum draws with the stylesheet as a browser at the minimum (docs/design.md: Devices) reads it, the
 newer CSS it marks taken out (tools/minimum-css.mjs), so a page that needs one of those extras shows up.
@@ -71,6 +73,16 @@ STATES = {
     "scores": [("player popup", "#fuad-league [data-player]")],
     "rosters": [("player popup", "#fuad-rosters [data-player]")],
 }
+
+# controls tapped one after another on a screen, each of which must stay where it was on screen
+# (`moved`); a redraw has replaced it, so it's found again by the attribute named
+TAPS = {name: ("data-toggle", "[data-toggle]:not(:disabled)") for name in [
+    "lineup", "lineup-locked", "lineup-backups", "lineup-backups-locked",
+    "lineup-here", "lineup-locked-here", "lineup-backups-here", "lineup-backups-locked-here"]}
+# the one of `attr`'s controls named `value` that's drawn (the phone row's or the desktop table's), its
+# top on screen
+TAPPED = """([attr, value]) => { const el = [...document.querySelectorAll(`[${attr}="${CSS.escape(value)}"]`)]
+    .find((node) => node.getClientRects().length); return el && el.getBoundingClientRect().top; }"""
 
 # v2's parts; on the message board's pages, which v2 restyles in place, and a move's page fallen back
 # to MFL's, which v2 fits to the window, MFL's page body too
@@ -272,6 +284,10 @@ def measure_screen(browser, site, name, width, shots, engine="webkit"):
         if shots and found:
             page.screenshot(path=str(Path(shots) / f"{name}-{width}-{engine}{'-' + state.replace(' ', '-') if state else ''}.png"), full_page=True)
         context.close()
+    if name in TAPS:
+        context, page = load(browser, site, name, (w, h), app)
+        out += [(name, width, None, kind, what) for kind, what in tap_check(page, name)]
+        context.close()
     # A height Safari keeps from before the turn does so every time; one that differs only now and then
     # is the page caught mid-change on a busy CI machine, so a turn that finds one is tried again from
     # the start, and only a second fails the check: a first alone is a warning on the run
@@ -282,6 +298,29 @@ def measure_screen(browser, site, name, width, shots, engine="webkit"):
             out.append((name, width, None, "stale", again))
         else:
             print(f"::warning title=layout.py::stale once, not again: {found} on {name} {width}", flush=True)
+    return out
+
+
+def tap_check(page, name):
+    """each of the screen's TAPS controls tapped in turn, from the middle of the window: those that
+    moved more than 1px, or couldn't be tapped, as findings. A move up at the top of the page is
+    let stand: with nothing above to scroll to, a box above it that shrinks moves it, however drawn."""
+    attr, css = TAPS[name]
+    out = []
+    values = page.evaluate("([attr, css]) => [...new Set([...document.querySelectorAll(css)].filter((el) => el.getClientRects().length).map((el) => el.getAttribute(attr)))]", [attr, css])
+    for value in values:
+        quoted = value.replace("\\", "\\\\").replace('"', '\\"')
+        target = page.locator(f'[{attr}="{quoted}"]:visible').first
+        try:
+            target.evaluate("(el) => el.scrollIntoView({block: 'center'})")
+            before = page.evaluate(TAPPED, [attr, value])
+            target.click(timeout=5000)
+        except Exception as error:
+            out.append(("missing", f"couldn't tap [{attr}=\"{value}\"]: {str(error).splitlines()[0]}"))
+            continue
+        after = page.evaluate(TAPPED, [attr, value])
+        if before is not None and after is not None and abs(after - before) > 1 and not (after < before and page.evaluate("() => window.scrollY === 0")):
+            out.append(("moved", f'[{attr}="{value}"] {round(after - before):+}px'))
     return out
 
 
