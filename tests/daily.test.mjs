@@ -10,6 +10,8 @@ import {dirname, join} from "node:path";
 import {fileURLToPath} from "node:url";
 import sharp from "sharp";
 import {stillFile} from "../site/icon-still.js";
+import {keptReport} from "../jobs/injury-reports.mjs";
+import {asArray} from "../site/v2/lib/mfl.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const at = (iso) => Date.parse(iso) / 1000;
@@ -40,7 +42,8 @@ function league({alphaSalary = 100} = {}) {
         ]},
         freeAgents: {leagueUnit: {player: [{id: "4", salary: "10", contractYear: "2"}, {id: "5", salary: "1", contractYear: "1"}]}},
         weeklyResults: {},
-        injuries: {injury: []},
+        // a full report, as MFL gives in season, of players on no roster
+        injuries: {injury: Array.from({length: 50}, (_, i) => ({id: String(9000 + i), status: "Questionable"}))},
         draftResults: {}
     };
 }
@@ -127,6 +130,8 @@ test("an ordinary day without the login: penalties only logged, nothing posted, 
     assert.ok(!result.requests.some((request) => request.method === "POST"));
     assert.deepEqual(result.output, {changed: "true", publish: "false"});
     assert.deepEqual(result.commissioner, {season: 2026, items: []});
+    // today's NFL injury report, kept for the anti-tanking rule, is in what's committed
+    assert.equal(readFileSync(join(result.dataDir, "injuries", "2026", "2026-10-24-0700.json"), "utf8"), keptReport(league().injuries, new Date(MID_SEASON), asArray));
     // what each switch does, as the lines don't say a dry run's "Dry run:" on a real one
     assert.match(result.summary, /^## Daily chores: OK\n\nChore switches: DROP_PENALTIES log only \(unset\), CONTRACT_YEARS log only \(unset\), PAYOUTS log only \(unset\), RFA_SALARIES log only \(unset\), BACKUP_STARTERS off \(unset\)\.\n\n- DROP_PENALTIES isn't "apply": would charge \$1 to Alpha/);
     assert.doesNotMatch(result.summary + result.choreLog, /Dry run/);
@@ -409,12 +414,14 @@ test("GitHub Pages unreachable: what's published isn't known, so nothing is publ
 test("with nothing to do the chore log is left alone, but gets a heartbeat once a month", () => {
     const quiet = {...league(), transactions: {transaction: []}};
     const recent = "# Chore log\n\n- 2026-10-10 06:00 UTC: Set Joe Mixon to 2 years (bid comment).\n";
-    const fresh = run({scenario: {exports: quiet}, files: {"data/franchise-2025.json": SNAPSHOT_2025, "chore-log.md": recent}});
+    // today's injury report as an earlier run kept it
+    const report = {"injuries/2026/2026-10-24-0700.json": keptReport(quiet.injuries, new Date(MID_SEASON), asArray)};
+    const fresh = run({scenario: {exports: quiet}, files: {"data/franchise-2025.json": SNAPSHOT_2025, "chore-log.md": recent, ...report}});
     assert.equal(fresh.status, 0, fresh.stderr);
     assert.equal(fresh.choreLog, recent);
     assert.deepEqual(fresh.output, {changed: "false", publish: "false"});
     assert.match(fresh.summary, /Nothing to do\./);
-    const old = run({scenario: {exports: quiet}, files: {"data/franchise-2025.json": SNAPSHOT_2025, "chore-log.md": recent.replace("2026-10-10", "2026-09-01")}});
+    const old = run({scenario: {exports: quiet}, files: {"data/franchise-2025.json": SNAPSHOT_2025, "chore-log.md": recent.replace("2026-10-10", "2026-09-01"), ...report}});
     assert.match(old.choreLog, /- 2026-10-24 12:00 UTC: Heartbeat\. Nothing to do; the daily job is running\.\n$/);
     assert.equal(old.output.changed, "true");
 });

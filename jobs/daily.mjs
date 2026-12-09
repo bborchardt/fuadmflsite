@@ -58,6 +58,7 @@ import * as payouts from "./payouts.mjs";
 import * as mflCheck from "./mfl-check.mjs";
 import * as franchiseSnapshot from "./franchise-snapshot.mjs";
 import * as valuesCopy from "./values-copy.mjs";
+import * as injuryReports from "./injury-reports.mjs";
 import * as teamIcons from "./team-icons.mjs";
 import {saveExports} from "./saved-pages.mjs";
 import {jobVersion, seasonRules} from "./season-rules.mjs";
@@ -194,6 +195,7 @@ async function chore(name, work) {
 let ctx = null;
 let snapshotWritten = false;
 let valuesCopied = false;
+let injuriesKept = false;
 let iconsChanged = false;
 let backupsChanged = false;
 let missedChanged = false;
@@ -294,6 +296,7 @@ try {
         choreLog(`${dryRun ? "Dry run: would publish" : "Publishing"} files that are new or changed since the site was last published: ${stale.join(", ")}.`);
     }
     valuesCopied = Boolean(await chore("Values copy", () => valuesCopy.run(ctx, state)));
+    injuriesKept = Boolean(await chore("Injury report", () => injuryReports.run(ctx, state)));
     // a dry run of another league leaves this league's icons alone; without the league export (the
     // chores' failure says so) they wait for tomorrow
     let iconsPublish = false;
@@ -333,7 +336,7 @@ try {
     }
     run.explainFailure();
     const logChanged = !dryRun && run.updateChoreLog(dataDir, now);
-    setOutput("changed", snapshotWritten || valuesCopied || iconsChanged || backupsChanged || missedChanged || logChanged ? "true" : "false");
+    setOutput("changed", snapshotWritten || valuesCopied || injuriesKept || iconsChanged || backupsChanged || missedChanged || logChanged ? "true" : "false");
     setOutput("publish", publish ? "true" : "false");
     log(`Sent MFL ${session.requestsSent()} requests.`);
     run.writeSummary({file: process.env.GITHUB_STEP_SUMMARY, dryRun, requests: session.requestsSent(),
