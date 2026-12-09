@@ -185,9 +185,13 @@ export function readYears(text, candidates, {allowBare = true, bareForAll = fals
     return {years, problems, unplaced, corrections};
 }
 
+// a character reference past Unicode's last is a replacement character, not an error
+const character = (code) => (code <= 0x10ffff ? String.fromCodePoint(code) : "\ufffd");
 const decode = (text) => String(text)
     .replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "")
-    .replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)))
+    .replace(/&#(\d+);/g, (_, code) => character(Number(code)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, code) => character(parseInt(code, 16)))
+    .replace(/&[lr]squo;/g, (entity) => (entity[1] === "l" ? "\u2018" : "\u2019"))
     .replace(/&quot;/g, "\"").replace(/&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
     .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&");
 

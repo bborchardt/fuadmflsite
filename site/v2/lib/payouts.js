@@ -16,6 +16,8 @@ const now = payoutSettings;
 
 // to the cent, as MFL keeps salaries ($0.01 for a player whose contract has run out)
 export const cents = (amount) => Math.round(amount * 100) / 100;
+// a record's winning percentage, a tie half a win
+export const pct = ({w, l, t}) => (w + l + t ? (w + t / 2) / (w + l + t) : 0);
 // "24-11-1", "32-4": a tie shows only when there is one; "—" for one not known (a score MFL left out)
 export const recordText = ({w, l, t}) => ([w, l, t].every(Number.isFinite) ? `${w}-${l}${t ? `-${t}` : ""}` : "—");
 // "1st", "2nd", "3rd", "4th"…

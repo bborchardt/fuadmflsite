@@ -225,6 +225,16 @@ week 12's kickoff.
 
 **At the trade deadline:** nothing to do. The daily job snapshots each franchise's salaries.
 
+**A loss that doesn't count (anti-tanking):** post it on the message board as Commissioner (Become
+Commissioner), in a topic with "tanking" in its subject, one line per loss:
+
+> Week 12: We Made a Kicker started Bhayshul Tuten, who was on the injury report the day before the game and didn't play.
+
+Each line starts "Week N:" and the team's name as MFL has it, then "started"; the rest is as you like
+("who was on bye"). The team's row on Rosters › Draft then says which losses don't count; a line
+that names no team, or a week the team didn't lose, doesn't show there. Editing or deleting the post
+undoes it. What counts and how the order changes: docs/design.md (Anti-tanking).
+
 ## When something breaks
 
 - **The site doesn't load** (GitHub Pages down, or a bad deploy): MFL's own pages keep working. Where
