@@ -776,6 +776,15 @@ settings file (docs/settings.md); the numbers below are this league's. A rule ch
   move back to the active roster.
 - **Anti-tanking:** starting an injured (IR or Out) or suspended player is flagged in weeks 1–14,
   from week 1's kickoff.
+  The flag doesn't yet apply the rule's game-day exception, which turns on a starter's status the
+  day before his game, in the league's zone: with any designation then, a player who sits is a
+  violation; clear then, he isn't, whatever earlier days said. For it, as MFL keeps one report a
+  week, taken the Monday after its Sunday games, the daily job keeps the report each run finds
+  (`jobs/injury-reports.mjs`: `league-data`'s `injuries/<season>/<date>-<time>.json`, the league's
+  time, unpublished), from a week before week 1's kickoff until the playoffs, where the league has
+  the rule. None is replaced: GitHub starts the run hours late on no fixed schedule, so which is a
+  day's last word, and a day with none, are for the check to see. It's the report the IR check reads, so it costs MFL no request. A report it
+  couldn't have is warned of in the run.
 - **Drop penalty:** `max(ceil(max(1, 0.4 × salary × years)), years)`. A player whose length is
   still due (0 years, $1 or more: draft day, or an add's hour) costs the 1-year penalty, except a
   rookie from this season's draft cut before the final cut-down date, who costs nothing

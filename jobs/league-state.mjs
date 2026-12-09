@@ -81,6 +81,8 @@ export async function leagueState(ctx) {
         lengthDueUnknown,
         transactions: asArray(transactions.transaction),
         rosters,
+        // today's NFL injury report as MFL gave it, which jobs/injury-reports.mjs keeps; null when it couldn't be had
+        injuries: currentInjuries,
         // players as MFL names them ("Last, First"), which the waivers page uses too
         playerNames: new Map(asArray(players.player).map((player) => [player.id, player]))
     };

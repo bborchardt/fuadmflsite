@@ -97,6 +97,8 @@ which holds its schedule, secrets, variables and data. It:
   and the chore log says what changed. Left for you: what it flags (a name it can't place, an
   inactive starter who scored);
 - flags rule problems (cap, the roster limit, IR, anti-tanking) and anything it can't decide;
+- keeps the NFL injury report each run finds through the regular season (`injuries/` on `league-data`), for the
+  anti-tanking rule's game-day exception: what a starter's status was the day before his game;
 - tries what v2 reads from MFL (its exports, pages and feeds, as a member sees them), and flags one
   MFL has changed, usually before a member meets it, or didn't give that morning. Left for you:
   nothing in MFL (see An "MFL check" flag, under When something breaks).
