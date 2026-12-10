@@ -777,16 +777,28 @@ settings file (docs/settings.md); the numbers below are this league's. A rule ch
   voids the move, as going over the cap does; under 23 must be fixed but voids nothing.
 - **Injured reserve:** only players the NFL lists on IR (and its variants). One who comes off must
   move back to the active roster.
-- **Anti-tanking:** starting an injured (IR or Out) or suspended player is flagged in weeks 1–14,
-  from week 1's kickoff.
-  The flag doesn't yet apply the rule's game-day exception, which turns on a starter's status the
-  day before his game, in the league's zone: with any designation then, a player who sits is a
-  violation; clear then, he isn't, whatever earlier days said. For it, as MFL keeps one report a
+- **Anti-tanking:** the daily job checks each regular season week once its games are over, its
+  backup starters have gone in and nflverse has its inactive lists (`jobs/anti-tanking.mjs`, after
+  backup starters). Each team that lost is checked for a starter on bye, or one who didn't play
+  (nflverse's status other than `ACT`) after being on the NFL injury report the day before his
+  game, in the league's zone, with any designation: clear then, it's a game-day decision the rule
+  excuses, whatever earlier days said. Each is an item on the "Needs the commissioner" issue with
+  the score, the designation, the team's backups at the position with theirs (the rule's backup
+  exception, which turns on cap space too, is the commissioner's to judge), and the line to post
+  (lib/tanking.js), standing a week. A starter whose status or day-before report isn't had is
+  logged as not checked. Each week is checked once (`league-data`'s `anti-tanking.json`), from the
+  first whose earliest game was a day or more after the first report was kept. A starter's NFL team
+  that week is nflverse's (a team on bye has no rows that week: the nearest week's), never MFL's,
+  which is today's: one it has none for is logged, not taken to be on bye. A game nflverse never
+  lists inactives for (one cancelled) holds its week four days, then the rest is checked without its
+  teams. A week MFL gives no games or results for stops the check, left for the next run, and a
+  season whose first report came too late for any week is recorded so, asking MFL nothing again. v1's League Alerts
+  still show its own injured-starter flag; v2's and the job's don't. For the day before, as MFL keeps one report a
   week, taken the Monday after its Sunday games, the daily job keeps the report each run finds
   (`jobs/injury-reports.mjs`: `league-data`'s `injuries/<season>/<date>-<time>.json`, the league's
   time, unpublished), from a week before week 1's kickoff until the playoffs, where the league has
   the rule. None is replaced: GitHub starts the run hours late on no fixed schedule, so which is a
-  day's last word, and a day with none, are for the check to see. It's the report the IR check reads, so it costs MFL no request. A report it
+  day's last word, and a day with none, are for the check to see: it reads the day's last. It's the report the IR check reads, so it costs MFL no request. A report it
   couldn't have is warned of in the run.
   A loss stops counting toward next year's draft order when the commissioner posts it on the
   message board (how: docs/commissioner.md, Each season); the board is the record, so editing or

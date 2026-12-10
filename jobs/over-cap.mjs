@@ -112,7 +112,8 @@ export function overCapMessage({teamName, total, cap, moves, held}) {
     return message;
 }
 
-const RULE_KINDS = new Set(["roster-over", "roster-under", "ir", "ir-roster", "injured-starter"]);
+// anti-tanking is its own check (jobs/anti-tanking.mjs)
+const RULE_KINDS = new Set(["roster-over", "roster-under", "ir", "ir-roster"]);
 
 // The league rules' flags. The flag lists recent moves, so a move that broke the limit can be
 // reversed. Returns the teams over 30, whose chores are held.
@@ -140,7 +141,7 @@ export function leagueRules(ctx, {players, built, cutDown, penalties, transactio
         forCommissioner(`${RULES}: ${text}`, ["roster-over", "roster-under", "ir-roster"].includes(violation.kind) ? `${RULES}: ${violation.kind} ${violation.franchiseId}` : undefined);
     }
     if (!violations.length) {
-        log("No roster, injured reserve or anti-tanking violations.");
+        log("No roster or injured reserve violations.");
     }
     return overRoster;
 }

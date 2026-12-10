@@ -7,13 +7,13 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {existsSync, readFileSync, readdirSync} from "node:fs";
 import {join} from "node:path";
-import {SHAPES, WEEK_ROSTERS, shapeProblem} from "../site/v2/lib/shapes.js";
+import {SHAPES, WEEK_RESULTS, WEEK_ROSTERS, shapeProblem} from "../site/v2/lib/shapes.js";
 
 const STAGES = join(import.meta.dirname, "fixtures", "pages", "stages");
 const dirs = (dir) => readdirSync(dir, {withFileTypes: true}).filter((entry) => entry.isDirectory()).map((entry) => join(dir, entry.name));
 const folders = dirs(STAGES).flatMap(dirs).map((league) => join(league, "exports")).filter(existsSync);
 // the rules other than an export's section's that the job reads one by, by the name the manifest gives
-const RULES = {WEEK_ROSTERS};
+const RULES = {WEEK_RESULTS, WEEK_ROSTERS};
 // a franchise's fields the daily job's saving keeps (jobs/saved-pages.mjs: FRANCHISE_FIELDS); the rest of
 // a commissioner's league export is owners' contact details, logins and preferences
 const FRANCHISE_FIELDS = ["id", "name", "owner_name", "abbrev", "division", "icon", "logo", "salaryCapAmount", "bbidAvailableBalance", "waiverSortOrder", "future_draft_picks"];

@@ -7,7 +7,7 @@ import {readFileSync, readdirSync} from "node:fs";
 import {dirname, join} from "node:path";
 import {fileURLToPath} from "node:url";
 import {asArray, exportSection} from "../site/v2/lib/mfl.js";
-import {SHAPES, WEEK_ROSTERS, checkShape, shapeProblem} from "../site/v2/lib/shapes.js";
+import {SHAPES, WEEK_RESULTS, WEEK_ROSTERS, checkShape, shapeProblem} from "../site/v2/lib/shapes.js";
 import {exportChecks} from "../jobs/mfl-check.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -139,4 +139,12 @@ test("a past week's rosters need only who was on each team", () => {
     assert.equal(shapeProblem("rosters", rosters, WEEK_ROSTERS), null);
     assert.equal(shapeProblem("rosters", rosters), "franchise 0001 player 13604 has no salary");
     assert.equal(shapeProblem("rosters", {franchise: {id: "0001", player: [{playerId: "13604"}]}}, WEEK_ROSTERS), "franchise 0001 player 1 has no id");
+});
+
+test("a past week's results, as the anti-tanking check reads them: who lost, the score and the lineup", async () => {
+    const saved = JSON.parse(readFileSync(new URL("./fixtures/weekly-results-w5.json", import.meta.url), "utf8"));
+    assert.equal(shapeProblem("weeklyResults", saved.weeklyResults || saved, WEEK_RESULTS), null);
+    const side = {id: "0001", score: "105.4", starters: "1,2,"};
+    assert.equal(shapeProblem("weeklyResults", {matchup: {franchise: [{...side, result: "L"}, {id: "0002", score: "110", result: "W", starters: ""}]}}, WEEK_RESULTS), null);
+    assert.equal(shapeProblem("weeklyResults", {matchup: {franchise: [side]}}, WEEK_RESULTS), "matchup 1 franchise 0001 has no result");
 });

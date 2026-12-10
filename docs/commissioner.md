@@ -96,7 +96,12 @@ which holds its schedule, secrets, variables and data. It:
   deadline, and the week's standings are recalculated (no email to the owners); nothing is posted,
   and the chore log says what changed. Left for you: what it flags (a name it can't place, an
   inactive starter who scored);
-- flags rule problems (cap, the roster limit, IR, anti-tanking) and anything it can't decide;
+- flags rule problems (cap, the roster limit, IR) and anything it can't decide;
+- checks each regular season week, once its games are over and its backups are in, for a losing
+  team's starter on bye or out after being on the injury report the day before his game. Left for
+  you: each one found, on the issue for a week with the line to post if the loss shouldn't count
+  (A loss that doesn't count, under Each season); the backup exception is yours to judge from the
+  backups it lists;
 - keeps the NFL injury report each run finds through the regular season (`injuries/` on `league-data`), for the
   anti-tanking rule's game-day exception: what a starter's status was the day before his game;
 - tries what v2 reads from MFL (its exports, pages and feeds, as a member sees them), and flags one

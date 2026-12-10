@@ -125,7 +125,6 @@ test("league model: salaries, cap, roster counts, pending penalties and injured 
             {id: "0002", player: {id: "3", status: "starter"}}
         ]}},
         freeAgents: {leagueUnit: {player: {id: "4", salary: "10", contractYear: "2"}}},
-        injuries: {injury: [{id: "1", status: "IR-R"}, {id: "3", status: "Questionable"}]}
     });
     const alpha = league.franchises.get("0001");
     const beta = league.franchises.get("0002");
@@ -134,8 +133,6 @@ test("league model: salaries, cap, roster counts, pending penalties and injured 
     assert.deepEqual(alpha.signedPlayers.map((p) => p.fullName), ["Player Two"]);
     assert.equal(beta.salary, 0);
     assert.deepEqual(alpha.lineup.map((p) => p.fullName), ["Player One"]);
-    assert.equal(players.get("1").injured, true);
-    assert.equal(players.get("3").injured, false);
     assert.deepEqual(beta.pendingDroppedPlayers.map((p) => p.fullName), ["Player Four"]);
     assert.equal(beta.pendingPenalty, 8);
     assert.equal(beta.penaltyReason, "Player Four (2yrs@10)");

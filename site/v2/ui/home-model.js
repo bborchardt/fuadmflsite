@@ -296,8 +296,6 @@ export function leagueAlerts(league, franchiseId, {now, cutDown = null} = {}) {
                 return {franchise, text: `Under the roster minimum: ${franchise.numPlayers} active of ${ROSTER_MIN}`, figure: String(franchise.numPlayers), tone: tones.orange};
             case "ir":
                 return {franchise, text: item.text.replace(`${franchise.teamName} has `, "").replace(/: move him.*$/, ""), figure: "IR", tone: tones.red};
-            case "injured-starter":
-                return {franchise, text: item.text.replace(`${franchise.teamName} started injured/suspended player `, "Started injured or suspended ").replace(/!$/, ""), figure: "!", tone: tones.red};
             default:
                 return {franchise, text: item.text, figure: "", tone: tones.red};
             }

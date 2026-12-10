@@ -11,7 +11,7 @@ function newPlayer(id, fullName, nflPosition, team) {
     return {
         playerId: id, fullName, nflPosition, team,
         franchise: null, status: null, salary: 0, years: 0, capPenalty: 0, netCapSpace: 0,
-        contractStatus: null, injured: false,
+        contractStatus: null,
         // the NFL injury report's status, e.g. "IR", "IR-R", "Out"
         injuryStatus: null,
         // for a dropped player owed a cap penalty: whether it's already charged
@@ -68,10 +68,10 @@ function setContract(player, salary, contractYear) {
     player.netCapSpace = netCapSpace(player.years, player.salary);
 }
 
-// `freeAgents`, `transactions`, `weeklyResults`, `salaryAdjustments`, `injuries` and
-// `currentInjuries` may be left out when a caller doesn't need them. `lengthDue` prices a dropped
+// `freeAgents`, `transactions`, `weeklyResults`, `salaryAdjustments` and `currentInjuries` may be
+// left out when a caller doesn't need them. `lengthDue` prices a dropped
 // player whose length was still due (lengthDuePenalty).
-export function buildLeague({players, league, salaryAdjustments, rosters, transactions, weeklyResults, freeAgents, injuries, currentInjuries, lengthDue = {}}) {
+export function buildLeague({players, league, salaryAdjustments, rosters, transactions, weeklyResults, freeAgents, currentInjuries, lengthDue = {}}) {
     const franchises = new Map();
     for (const franchise of asArray(league.franchises && league.franchises.franchise)) {
         franchises.set(franchise.id, newFranchise(franchise.id, franchise.name));
@@ -190,21 +190,7 @@ export function buildLeague({players, league, salaryAdjustments, rosters, transa
         }
     }
 
-    if (injuries) {
-        for (const injury of asArray(injuries.injury)) {
-            const status = injury.status || "";
-            // IR also comes as IR-R, IR-PUP and IR-NFI
-            if (status.indexOf("IR") === 0 || status === "Out" || status === "Suspended") {
-                const player = players.get(injury.id);
-                if (player) {
-                    player.injured = true;
-                }
-            }
-        }
-    }
-
-    // `injuries` is the results week's report, for anti-tanking; `currentInjuries` today's, for IR. A
-    // thin report would make every IR player look healthy, so the IR check needs a realistic one (about
+    // `currentInjuries` is today's report, for IR. A thin report would make every IR player look healthy, so the IR check needs a realistic one (about
     // 400 entries in season).
     const report = currentInjuries ? asArray(currentInjuries.injury) : [];
     const injuryReportKnown = report.length >= MIN_INJURY_REPORT;

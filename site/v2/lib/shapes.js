@@ -14,6 +14,11 @@ const side = (name) => ({path: ["playoffRound", "playoffGame", name], numbers: [
     only: (item) => item.points !== undefined, need: ["franchise_id"]});
 const withTypes = (types, need) => ({path: ["transaction"], need, only: (item) => types.includes(item.type)});
 
+// a past week's results as the anti-tanking check reads them: who lost, by how much, and the lineup
+export const WEEK_RESULTS = [
+    {path: ["matchup", "franchise"], need: ["id", "result", "score"], have: ["starters"], numbers: ["score"]}
+];
+
 // a past week's rosters, of which the backup starters read only who was on each team
 export const WEEK_ROSTERS = [
     {path: ["franchise"], need: ["id"]},

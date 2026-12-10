@@ -16,9 +16,9 @@ export async function leagueState(ctx) {
         fetchFrom(host, "rosters", {L: leagueId}),
         fetchFrom(host, "transactions", {L: leagueId}),
         fetchFrom(host, "freeAgents", {L: leagueId}),
-        // only the anti-tanking check needs the week's results; without them it flags nothing
+        // the results week, which the roster checks go by
         fetchFrom(host, "weeklyResults", {L: leagueId}).catch((error) => {
-            skipped(error, `Couldn't load the league's weekly results (${error.message}); the anti-tanking check is skipped.`);
+            skipped(error, `Couldn't load the league's weekly results (${error.message}); the results week isn't known.`);
             return {};
         }),
         // the final cut-down date, when the roster limits start before week 1; without it, from week 1
@@ -34,16 +34,11 @@ export async function leagueState(ctx) {
         skipped(error, `Couldn't load today's NFL injury report (${error.message}); the injured reserve check is skipped.`);
         return null;
     });
-    // the results week's report, for the anti-tanking check; without it that check flags nothing
-    const injuries = await fetchFrom(API_BASE, "injuries", {W: weeklyResults.week || ""}).catch((error) => {
-        skipped(error, `Couldn't load the week ${weeklyResults.week || "(unknown)"} NFL injury report (${error.message}); the anti-tanking check is skipped.`);
-        return null;
-    });
     // buildLeague fills in the players it's given, so each build takes its own
     let playerMap;
     const build = (rookies) => {
         playerMap = playersFromExport(players);
-        return buildLeague({players: playerMap, league, salaryAdjustments, rosters, transactions, freeAgents, weeklyResults, injuries, currentInjuries,
+        return buildLeague({players: playerMap, league, salaryAdjustments, rosters, transactions, freeAgents, weeklyResults, currentInjuries,
             lengthDue: {rookies, freeUntil: cutDown}});
     };
     let built = build();
