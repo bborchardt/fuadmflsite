@@ -1,7 +1,8 @@
 // The anti-tanking check (docs/design.md: Anti-tanking): once a regular season week's games are over
 // and its backups have gone in (backup-starters.mjs), each team that lost is checked for a starter on
-// bye, or one who didn't play after being on the NFL injury report the day before his game (the
-// reports injury-reports.mjs keeps). Each is an item for the commissioner, with the line to post on
+// bye, or one who didn't play: after being on the NFL injury report the day before his game (the
+// reports injury-reports.mjs keeps), or with no designation on the one kept, which may have come before
+// that day's final report, or with none kept, for the commissioner to check. Each is an item, with the line to post on
 // the board if the loss shouldn't count (lib/tanking.js); the rule's backup exception is theirs to
 // judge, so the team's backups at the position are listed. Each week is checked once, recorded in
 // league-data; its items stand on the issue for a week.
@@ -23,14 +24,19 @@ const dayLabel = (date) => {
     const part = (options) => day.toLocaleDateString("en-US", {timeZone: "UTC", ...options});
     return `${part({weekday: "short"})} ${part({month: "short"})} ${day.getUTCDate()}`;
 };
+// "3:05pm", of a kept report's league time as 1505
+const timeLabel = (hhmm) => {
+    const hour = Number(hhmm.slice(0, 2));
+    return `${hour % 12 || 12}:${hhmm.slice(2)}${hour < 12 ? "am" : "pm"}`;
+};
 // the league date before a league date
 const dateBefore = (date) => new Date(Date.parse(`${date}T12:00:00Z`) - DAY * 1000).toISOString().slice(0, 10);
 // 105.3, 110: a score as MFL shows it, without its trailing zeros
 const score = (value) => String(Number(value));
 
 // The kept reports' days, from their names (injury-reports.mjs: 2026-11-21-0714.json), and a lookup
-// of the last one kept on the day before a kickoff (seconds): player id → status, null when no report
-// was kept that day. `read` reads a report's file by its name.
+// of the last one kept on the day before a kickoff (seconds): {day, time (league, 0714), statuses:
+// player id → status}, null when no report was kept that day. `read` reads a report's file by its name.
 export function dayBeforeReports(names, read, timeZone) {
     const last = new Map();
     for (const name of names.filter((each) => /^\d{4}-\d{2}-\d{2}-\d{4}\.json$/.test(each)).sort()) {
@@ -44,7 +50,7 @@ export function dayBeforeReports(names, read, timeZone) {
         }
         if (!reports.has(day)) {
             const {injury} = JSON.parse(read(last.get(day)));
-            reports.set(day, {day, statuses: new Map(injury.map((entry) => [entry.id, entry.status]))});
+            reports.set(day, {day, time: last.get(day).slice(11, 15), statuses: new Map(injury.map((entry) => [entry.id, entry.status]))});
         }
         return reports.get(day);
     };
@@ -73,8 +79,8 @@ export function weekTeams(rosterRows, idRows, week) {
 // id ({name, position, team}); `rosters`: team id → the ids on its active roster that week; `kickoffs`:
 // NFL team → its game's kickoff (seconds), no entry on a bye; `teamOf`: weekTeams' lookup; `statuses`:
 // nflverse's game-day status by player id ({status, team}); `unreported`: the NFL teams whose inactive
-// list nflverse doesn't have; `dayBefore`: dayBeforeReports' lookup.
-export function weekViolations({week, matchups, names, players, rosters, kickoffs, teamOf, statuses, unreported = new Set(), dayBefore}, {displayName, tankingLine, asArray}) {
+// list nflverse doesn't have; `dayBefore`: dayBeforeReports' lookup; `zone`: the league's ("CT").
+export function weekViolations({week, matchups, names, players, rosters, kickoffs, teamOf, statuses, unreported = new Set(), dayBefore, zone}, {displayName, tankingLine, asArray}) {
     const found = [];
     const unchecked = [];
     const player = (id) => players.get(id) || {name: id, position: "", team: ""};
@@ -88,9 +94,9 @@ export function weekViolations({week, matchups, names, players, rosters, kickoff
             const other = sides.find((each) => each !== side);
             const lost = `${team} lost ${score(side.score)}–${score(other ? other.score : 0)}`;
             const starters = String(side.starters || "").split(",").filter(Boolean);
-            const flag = (id, what, why) => found.push({
+            const flag = (id, what, why, when = "If the loss doesn't count") => found.push({
                 key: `Anti-tanking: week ${week} ${side.id} ${id}`,
-                text: `Anti-tanking, week ${week}: ${lost}. ${what} If the loss doesn't count, post as Commissioner in the Tanking topic: ${tankingLine({week, team, player: nameOf(id), why})}`
+                text: `Anti-tanking, week ${week}: ${lost}. ${what} ${when}, post as Commissioner in the Tanking topic: ${tankingLine({week, team, player: nameOf(id), why})}`
             });
             for (const id of starters) {
                 // MFL's team is today's: a player traded or released since isn't on his new team's bye
@@ -120,15 +126,7 @@ export function weekViolations({week, matchups, names, players, rosters, kickoff
                     continue;
                 }
                 const report = dayBefore(kickoff);
-                if (!report) {
-                    unchecked.push(`${team}'s ${nameOf(id)}, who didn't play: no NFL injury report was kept the day before his game`);
-                    continue;
-                }
-                const designation = report.statuses.get(id);
-                // clear the day before: a game-day decision, which the rule excuses
-                if (!designation) {
-                    continue;
-                }
+                const designation = report && report.statuses.get(id);
                 const position = player(id).position;
                 const backups = (rosters.get(side.id) || []).filter((each) => !starters.includes(each) && player(each).position === position).map((each) => {
                     const theirs = kickoffs.get(nflTeam(each));
@@ -137,8 +135,19 @@ export function weekViolations({week, matchups, names, players, rosters, kickoff
                         : theirReport ? theirReport.statuses.get(each) || "healthy" : "not known";
                     return `${nameOf(each)} (${how})`;
                 });
-                flag(id, `${nameOf(id)} was ${designation} on the day-before report (${dayLabel(report.day)}) and didn't play. Backups at ${position}: ${backups.join(", ") || "none"}.`,
-                    "who was on the injury report the day before the game and didn't play");
+                const backupsLine = `Backups at ${position}: ${backups.join(", ") || "none"}.`;
+                const why = "who was on the injury report the day before the game and didn't play";
+                const kept = report && `${dayLabel(report.day)}, kept ${timeLabel(report.time)} ${zone}`;
+                if (designation) {
+                    flag(id, `${nameOf(id)} was ${designation} on the day-before report (${kept}) and didn't play. ${backupsLine}`, why);
+                    continue;
+                }
+                // a game-day decision, which the rule excuses, unless the report kept came before that day's
+                // final one: the run's time is GitHub's, often hours late, so the commissioner checks
+                const unclear = report
+                    ? `${nameOf(id)} didn't play and wasn't on the day-before report (${kept}), which may have come before that day's final report: check whether he was on it.`
+                    : `${nameOf(id)} didn't play, and no injury report was kept the day before his game: check whether he was on the final report.`;
+                flag(id, `${unclear} ${backupsLine}`, why, "If he was on it and the loss doesn't count");
             }
         }
     }
@@ -152,7 +161,7 @@ export async function run(ctx, {playerNames, built}, backupsOpenFrom, {nflverse 
     const {GAME_HOURS, asArray, displayName} = lib.mfl;
     const {tankingApplies, tankingLine} = lib.tanking;
     const {WEEK_RESULTS, WEEK_ROSTERS} = lib.shapes;
-    const {TIME_ZONE} = lib.zone;
+    const {TIME_ZONE, ZONE} = lib.zone;
     // a league without the rule, or whose draft order a loss doesn't change (all-play's), has nothing to post
     if (!tankingApplies()) {
         return false;
@@ -244,7 +253,7 @@ export async function run(ctx, {playerNames, built}, backupsOpenFrom, {nflverse 
             }
             const rosters = new Map(asArray((await fetchFrom(host, "rosters", {L: leagueId, W: week}, "rosters", season, WEEK_ROSTERS)).franchise)
                 .map((team) => [team.id, asArray(team.player).filter((entry) => !entry.status || entry.status === "ROSTER").map((entry) => entry.id)]));
-            const {found, unchecked} = weekViolations({week, matchups, names, players: playerNames, rosters, kickoffs, teamOf: weekTeams(files.rosters, files.ids, week), statuses, unreported, dayBefore},
+            const {found, unchecked} = weekViolations({week, matchups, names, players: playerNames, rosters, kickoffs, teamOf: weekTeams(files.rosters, files.ids, week), statuses, unreported, dayBefore, zone: ZONE},
                 {displayName, tankingLine, asArray});
             for (const reason of unchecked) {
                 choreLog(`Anti-tanking: week ${week}: ${reason}, so it wasn't checked.`);

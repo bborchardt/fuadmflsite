@@ -782,11 +782,14 @@ settings file (docs/settings.md); the numbers below are this league's. A rule ch
   backup starters). Each team that lost is checked for a starter on bye, or one who didn't play
   (nflverse's status other than `ACT`) after being on the NFL injury report the day before his
   game, in the league's zone, with any designation: clear then, it's a game-day decision the rule
-  excuses, whatever earlier days said. Each is an item on the "Needs the commissioner" issue with
-  the score, the designation, the team's backups at the position with theirs (the rule's backup
-  exception, which turns on cap space too, is the commissioner's to judge), and the line to post
-  (lib/tanking.js), standing a week. A starter whose status or day-before report isn't had is
-  logged as not checked. Each week is checked once (`league-data`'s `anti-tanking.json`), from the
+  excuses, whatever earlier days said. A starter who didn't play with no designation on the last
+  report kept that day, or none kept, is an item too, for the commissioner to check against the
+  day's final report: the report kept is the run's, which GitHub starts hours late at no fixed time,
+  so it may come before the final one (a Thursday game's, out Wednesday afternoon). Each is an item
+  on the "Needs the commissioner" issue with the score, the designation and the report's time, the
+  team's backups at the position with theirs (the rule's backup exception, which turns on cap space
+  too, is the commissioner's to judge), and the line to post (lib/tanking.js), standing a week. A
+  starter whose status isn't had is logged as not checked. Each week is checked once (`league-data`'s `anti-tanking.json`), from the
   first whose earliest game was a day or more after the first report was kept. A starter's NFL team
   that week is nflverse's (a team on bye has no rows that week: the nearest week's), never MFL's,
   which is today's: one it has none for is logged, not taken to be on bye. A game nflverse never
