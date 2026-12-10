@@ -2308,7 +2308,7 @@ body .fuad-load textarea {
     padding: 6px 8px 6px 9px;
     border-left: 3px solid var(--fuad-accent);
     border-radius: 6px;
-    background: var(--fuad-accent-tint);
+    background: var(--fuad-quiet);
 }
 
 #fuad-home .fuad-tag,
@@ -2325,7 +2325,7 @@ body .fuad-load textarea {
     font-weight: 600;
 }
 
-#fuad-home .fuad-chat-private .fuad-tag { background: var(--fuad-accent); color: var(--fuad-on-accent); }
+#fuad-home .fuad-chat-private .fuad-tag { background: var(--fuad-accent-tint); color: var(--fuad-accent); }
 
 #fuad-home .fuad-chat-to { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
 
