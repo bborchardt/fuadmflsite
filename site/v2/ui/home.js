@@ -164,7 +164,8 @@ function drawChat(mount, {context, franchiseId, teams, refreshes}) {
                 const mine = message.from === franchiseId;
                 const to = !message.to ? "" : message.to === franchiseId ? "to you" : message.to === "0000" ? "to the commissioner" : `to ${teams.get(message.to) || "a team"}`;
                 const when = message.at ? (dayText(message.at) === today ? clock(message.at) : `${dayText(message.at)}, ${clock(message.at)}`) : "";
-                return `<div class="fuad-chat-message">
+                // a private one, either way, stands out as MFL's chat colours it
+                return `<div class="fuad-chat-message${to ? " fuad-chat-private" : ""}">
                     <div class="fuad-chat-head"><span class="fuad-chat-who"><span class="${mine ? "fuad-chat-mine" : ""}">${esc(teams.get(message.from) || "Commissioner")}</span>${to ? `<span class="fuad-tag">${LOCK}${esc(to)}</span>` : ""}</span><span class="fuad-meta">${esc(when)}</span></div>
                     <div>${esc(message.text)}</div>
                 </div>`;
