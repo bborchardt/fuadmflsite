@@ -1,5 +1,6 @@
 // The daily job's anti-tanking check (jobs/anti-tanking.mjs): a week's losing teams' starters on bye, or
-// out after being on the injury report the day before their game, as items for the commissioner.
+// out after being on the injury report the day before their game, or out with no designation on the
+// one kept (or none kept), as items for the commissioner.
 
 import {test} from "node:test";
 import assert from "node:assert/strict";
@@ -93,33 +94,38 @@ const built = {weeks: {playoffsStart: 15, championship: 17}, seasonOver: false,
     franchises: new Map([["0001", "Alpha"], ["0002", "Beta"], ["0003", "Gamma"], ["0004", "Delta"]].map(([franchiseId, teamName]) => [franchiseId, {franchiseId, teamName}]))};
 const INJURED = "who was on the injury report the day before the game and didn't play";
 
-test("a week's losses with a starter on bye, or out after being on the report the day before his game, are the commissioner's", async () => {
+test("a week's losses with a starter on bye, or out after being on the report the day before his game, or out with none seen, are the commissioner's", async () => {
     const dataDir = setup();
     const {ctx, said} = context(dataDir, "2026-12-16T12:00:00Z");
     assert.equal(await run(ctx, {playerNames, built}, Infinity, {nflverse}), true);
     assert.deepEqual(said.items.map((item) => item.text), [
-        "Anti-tanking, week 14: Alpha lost 98.2–110.4. Rashee Rice was Out on the day-before report (Sat Dec 12) and didn't play. "
+        "Anti-tanking, week 14: Alpha lost 98.2–110.4. Rashee Rice was Out on the day-before report (Sat Dec 12, kept 6:00pm CT) and didn't play. "
             + "Backups at WR: Backup One (healthy), Backup Two (Out), Backup Three (on bye). If the loss doesn't count, post as Commissioner in the Tanking topic: "
             + `Week 14: Alpha started Rashee Rice, ${INJURED}.`,
         "Anti-tanking, week 14: Alpha lost 98.2–110.4. Matt Ryan was on bye. If the loss doesn't count, post as Commissioner in the Tanking topic: "
-            + "Week 14: Alpha started Matt Ryan, who was on bye."
+            + "Week 14: Alpha started Matt Ryan, who was on bye.",
+        // clear on the report kept the day before, which may have come before that day's final one
+        "Anti-tanking, week 14: Alpha lost 98.2–110.4. Scratch Late didn't play and wasn't on the day-before report (Wed Dec 9, kept 7:00am CT), "
+            + "which may have come before that day's final report: check whether he was on it. Backups at RB: none. "
+            + `If he was on it and the loss doesn't count, post as Commissioner in the Tanking topic: Week 14: Alpha started Scratch Late, ${INJURED}.`,
+        "Anti-tanking, week 14: Gamma lost 90–120. Out Monday didn't play, and no injury report was kept the day before his game: check whether he was on the final report. "
+            + `Backups at RB: none. If he was on it and the loss doesn't count, post as Commissioner in the Tanking topic: Week 14: Gamma started Out Monday, ${INJURED}.`
     ]);
-    assert.deepEqual(said.items.map((item) => item.key), ["Anti-tanking: week 14 0001 10", "Anti-tanking: week 14 0001 20"]);
-    // clear the day before (a game-day decision), played, a defense, or a winner's: nothing. What can't be told is logged
+    assert.deepEqual(said.items.map((item) => item.key), ["Anti-tanking: week 14 0001 10", "Anti-tanking: week 14 0001 20", "Anti-tanking: week 14 0001 30", "Anti-tanking: week 14 0003 70"]);
+    // played, a defense, or a winner's: nothing. What can't be told is logged
     assert.deepEqual(said.choreLog, [
         "Anti-tanking: week 14: Alpha's Jason Sanders: his NFL team that week isn't known, so it wasn't checked.",
-        "Anti-tanking: week 14: Gamma's Out Monday, who didn't play: no NFL injury report was kept the day before his game, so it wasn't checked.",
-        "Anti-tanking: checked week 14: 2 for the commissioner."
+        "Anti-tanking: checked week 14: 4 for the commissioner."
     ]);
     // weeks before the first report kept weren't checked
     const record = JSON.parse(readFileSync(join(dataDir, "anti-tanking.json"), "utf8"))[2026];
     assert.deepEqual(record.checked, [14]);
-    assert.equal(record.items.length, 2);
+    assert.equal(record.items.length, 4);
 
     // the next run checks nothing again, and the items stand for a week
     const again = context(dataDir, "2026-12-17T12:00:00Z");
     assert.equal(await run(again.ctx, {playerNames, built}, Infinity, {nflverse}), false);
-    assert.equal(again.said.items.length, 2);
+    assert.equal(again.said.items.length, 4);
     // the regular season's last week checked, MFL isn't asked again
     assert.deepEqual(again.said.asked, []);
     const later = context(dataDir, "2026-12-24T12:00:00Z");
@@ -150,7 +156,7 @@ test("a week waits for its games, its backup starters and nflverse; a dry run wr
     const dataDir = setup();
     const dry = context(dataDir, "2026-12-16T12:00:00Z", {dryRun: true});
     assert.equal(await run(dry.ctx, {playerNames, built}, Infinity, {nflverse}), false);
-    assert.equal(dry.said.items.length, 2);
+    assert.equal(dry.said.items.length, 4);
     assert.equal(existsSync(join(dataDir, "anti-tanking.json")), false);
 });
 
@@ -184,7 +190,7 @@ test("a starter's team is nflverse's that week, not MFL's today: one traded sinc
     };
     const moved = context(setup(), "2026-12-16T12:00:00Z");
     await run(moved.ctx, {playerNames, built}, Infinity, {nflverse: traded});
-    assert.equal(moved.said.items.length, 1);
+    assert.equal(moved.said.items.length, 3);
     assert.ok(moved.said.choreLog.includes("Anti-tanking: week 14: Alpha's Matt Ryan: nflverse has no week 14 status for him, so it wasn't checked."), moved.said.choreLog.join("\n"));
     const unknown = async () => {
         const files = await nflverse();
@@ -246,7 +252,7 @@ test("a game nflverse never lists inactives for holds its week four days, then t
     assert.ok(soon.said.log.includes("Anti-tanking: nflverse doesn't have week 14's inactive players for NYJ, CLE yet; the week waits."), soon.said.log.join("\n"));
     const later = context(setup(), "2026-12-21T12:00:00Z");
     assert.equal(await run(later.ctx, {playerNames, built}, Infinity, {nflverse: cancelled}), true);
-    assert.equal(later.said.items.length, 2);
+    assert.equal(later.said.items.length, 3);
     assert.ok(later.said.log.includes("Anti-tanking: nflverse has no week 14 inactive players for NYJ, CLE, 6 days after its games; their starters weren't checked."), later.said.log.join("\n"));
     assert.ok(later.said.choreLog.includes("Anti-tanking: week 14: Gamma's Out Monday: his NFL team that week isn't known, so it wasn't checked."), later.said.choreLog.join("\n"));
 });
