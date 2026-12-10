@@ -131,9 +131,10 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
     // the commissioner's posts in the board's "tanking" topics (lib/tanking.js), for the losses that don't
     // count toward next year's draft order: read once a page (a reload has a new post), as Teams' values
     // and a team's picks need the order too, each topic a request of its own. A board that can't be read
-    // (a guest's, or an export MFL has changed) costs the adjustment, not the order, and is logged.
+    // (an export MFL has changed) costs the adjustment, not the order, and is logged.
     const tankingPosts = once(async () => {
-        if (!tankingApplies()) {
+        // a guest, logged in as no team, can't have the board's export: the order as the standings have it
+        if (!tankingApplies() || !franchiseId) {
             return [];
         }
         // strict: a post's franchise is what says Commissioner
