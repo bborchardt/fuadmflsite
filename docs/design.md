@@ -799,10 +799,11 @@ settings file (docs/settings.md); the numbers below are this league's. A rule ch
   standings' order, and the row says which weeks' losses don't count. A playoff team's picks go by
   its finish, and all-play's order has no head-to-head losses, so neither changes. A line naming no
   team, or a week MFL's results don't have the team losing in the regular season, is passed over:
-  the row is how the commissioner sees what was taken off. Posts it can't read (a guest's board, an
-  export MFL has changed, a full list of topics that may have left one out) leave the order as the
-  standings have it, logged as an error, as a check My alerts can't make is; the next view asks
-  again.
+  the row is how the commissioner sees what was taken off. Posts it can't read (an export MFL has
+  changed, a full list of topics that may have left one out) leave the order as the standings have
+  it, logged as an error, as a check My alerts can't make is; the next view asks again. A guest,
+  whom MFL doesn't give the board's export though it shows the board, gets the order as the
+  standings have it, with nothing asked or logged.
 - **Drop penalty:** `max(ceil(max(1, 0.4 × salary × years)), years)`. A player whose length is
   still due (0 years, $1 or more: draft day, or an add's hour) costs the 1-year penalty, except a
   rookie from this season's draft cut before the final cut-down date, who costs nothing
