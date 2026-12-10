@@ -2300,7 +2300,16 @@ body .fuad-load textarea {
 
 #fuad-home .fuad-chat-head .fuad-meta { white-space: nowrap; }
 
-#fuad-home .fuad-chat-message { display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+/* break-word first: Safari before 15.4 (iOS 14.5 among members') doesn't know anywhere, and a long link
+   would run out of the message's box */
+#fuad-home .fuad-chat-message { display: flex; flex-direction: column; gap: 2px; overflow-wrap: break-word; overflow-wrap: anywhere; }
+
+#fuad-home .fuad-chat-message.fuad-chat-private {
+    padding: 6px 8px 6px 9px;
+    border-left: 3px solid var(--fuad-accent);
+    border-radius: 6px;
+    background: var(--fuad-accent-tint);
+}
 
 #fuad-home .fuad-tag,
 #fuad-league .fuad-tag,
@@ -2315,6 +2324,8 @@ body .fuad-load textarea {
     font-size: 12px;
     font-weight: 600;
 }
+
+#fuad-home .fuad-chat-private .fuad-tag { background: var(--fuad-accent); color: var(--fuad-on-accent); }
 
 #fuad-home .fuad-chat-to { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
 
