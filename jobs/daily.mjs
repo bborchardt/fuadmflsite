@@ -54,6 +54,7 @@ import * as contractYears from "./contract-years.mjs";
 import * as rfaSalaries from "./rfa-salaries.mjs";
 import * as contractLengths from "./contract-lengths.mjs";
 import * as backupStarters from "./backup-starters.mjs";
+import * as antiTanking from "./anti-tanking.mjs";
 import * as payouts from "./payouts.mjs";
 import * as mflCheck from "./mfl-check.mjs";
 import * as franchiseSnapshot from "./franchise-snapshot.mjs";
@@ -198,6 +199,7 @@ let valuesCopied = false;
 let injuriesKept = false;
 let iconsChanged = false;
 let backupsChanged = false;
+let tankingChanged = false;
 let missedChanged = false;
 // whether the MFL check ran, which keeps its own misses; a run that never got to it forgets them
 let mflChecked = false;
@@ -282,7 +284,10 @@ try {
         backupsChanged = Boolean(backups && backups.changed);
         // when the chore failed, the weeks it left open aren't known; a record that can't be read either
         // stops only payouts
-        await chore("Payouts", () => payouts.run(ctx, state, backups ? backups.openFrom : backupStarters.openFromAfterFailure(ctx)));
+        const backupsOpenFrom = () => (backups ? backups.openFrom : backupStarters.openFromAfterFailure(ctx));
+        await chore("Payouts", () => payouts.run(ctx, state, backupsOpenFrom()));
+        // after backup starters, as a week's lineups are final once its backups are in
+        tankingChanged = Boolean(await chore("Anti-tanking", () => antiTanking.run(ctx, state, backupsOpenFrom())));
         // it writes nothing, so last
         mflChecked = true;
         missedChanged = Boolean((await chore("MFL check", () => mflCheck.run(ctx, state)) || {}).changed);
@@ -336,7 +341,7 @@ try {
     }
     run.explainFailure();
     const logChanged = !dryRun && run.updateChoreLog(dataDir, now);
-    setOutput("changed", snapshotWritten || valuesCopied || injuriesKept || iconsChanged || backupsChanged || missedChanged || logChanged ? "true" : "false");
+    setOutput("changed", snapshotWritten || valuesCopied || injuriesKept || iconsChanged || backupsChanged || tankingChanged || missedChanged || logChanged ? "true" : "false");
     setOutput("publish", publish ? "true" : "false");
     log(`Sent MFL ${session.requestsSent()} requests.`);
     run.writeSummary({file: process.env.GITHUB_STEP_SUMMARY, dryRun, requests: session.requestsSent(),

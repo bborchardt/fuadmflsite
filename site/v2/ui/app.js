@@ -36,13 +36,8 @@ export async function loadLeague({season, leagueId}) {
     const league = (type, params) => fetchExport(exportUrl(host, season, type, {L: leagueId, ...params}), type, {...options, init: {cache: "no-store"}});
     // fresh: Home's alerts, and the Load and Lengths forms, which write to MFL, match names in it
     const playersPromise = playerList(season, {fresh: true});
-    // only the injured-starter check needs the results, so without them (a new site has none) that
-    // check flags nothing and the rest still loads
+    // the results week, which the roster checks go by; without it (a new site has none) the rest still loads
     const weeklyResultsPromise = league("weeklyResults").catch(unlessChanged(null));
-    // the results week's report, for the injured-starter check; without it that check flags nothing
-    const injuriesPromise = weeklyResultsPromise.then((weeklyResults) => (weeklyResults
-        ? fetchExport(exportUrl(API_BASE, season, "injuries", {W: weeklyResults.week || ""}), "injuries", options)
-        : null)).catch(unlessChanged(null));
     // today's report, for injured reserve eligibility; without it that check is skipped
     const currentInjuriesPromise = fetchExport(exportUrl(API_BASE, season, "injuries"), "injuries", options).catch(unlessChanged(null));
     // if the season's phase can't be told, in-season checks are hidden rather than risk false alerts
@@ -56,13 +51,13 @@ export async function loadLeague({season, leagueId}) {
     const lengthDuePromise = phasePromise.then((phase) => (phase.started ? {} : Promise.all([
         league("draftResults"), league("calendar").catch(unlessChanged(null))
     ]).then(([draftResults, calendar]) => ({rookies: draftedIds(draftResults), freeUntil: cutDownAt(calendar, season)})))).catch(unlessChanged({}));
-    const [players, leagueInfo, salaryAdjustments, rosters, transactions, weeklyResults, freeAgents, injuries, currentInjuries, phase, lengthDue] = await Promise.all([
+    const [players, leagueInfo, salaryAdjustments, rosters, transactions, weeklyResults, freeAgents, currentInjuries, phase, lengthDue] = await Promise.all([
         playersPromise, leaguePromise, league("salaryAdjustments"), league("rosters"),
-        league("transactions"), weeklyResultsPromise, league("freeAgents"), injuriesPromise, currentInjuriesPromise, phasePromise, lengthDuePromise
+        league("transactions"), weeklyResultsPromise, league("freeAgents"), currentInjuriesPromise, phasePromise, lengthDuePromise
     ]);
     const built = buildLeague({
         players: playersFromExport(players), league: leagueInfo, salaryAdjustments, rosters,
-        transactions, weeklyResults, freeAgents, injuries, currentInjuries, lengthDue
+        transactions, weeklyResults, freeAgents, currentInjuries, lengthDue
     });
     Object.assign(built, phase);
     markContracts(built, lengthDue);

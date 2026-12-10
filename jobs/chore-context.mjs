@@ -9,7 +9,7 @@ import {mflImport as sendImport} from "./mfl-import.mjs";
 // the version's lib/ the job reads, each by its name in camel case (contract-years.js: contractYears),
 // and taken from as `const {names} = lib.<name>;`, the way tests/guards.test.mjs finds them
 export const LIB_FILES = ["mfl.js", "payouts.js", "rounds.js", "league.js", "shapes.js", "rules.js", "franchise.js", "adds.js",
-    "violations.js", "contract-years.js", "lengths.js", "backups.js", "zone.js", "names.js", "settings.js"];
+    "violations.js", "contract-years.js", "lengths.js", "backups.js", "tanking.js", "zone.js", "names.js", "settings.js"];
 export const libKey = (file) => file.replace(/\.js$/, "").replace(/-(\w)/g, (_, letter) => letter.toUpperCase());
 
 // `files`: a part of LIB_FILES, as the job's first look at MFL loads only mfl.js
@@ -28,8 +28,8 @@ export function teamNameIn(built, id) {
 // userAgent, repo, repoName, pagesData, savedPagesDir, savePages, dataLeagueId, checkOff}
 export function choreContext({lib, session, run, config}) {
     const {dryRun, season, host, leagueId, savedPagesDir, savePages, dataLeagueId} = config;
-    const {WEEK_ROSTERS, checkShape} = lib.shapes;
-    const {exportSection, exportUrl, fetchExport, salariesImportXml, asArray} = lib.mfl;
+    const {WEEK_RESULTS, WEEK_ROSTERS, checkShape} = lib.shapes;
+    const {API_BASE, exportSection, exportUrl, fetchExport, salariesImportXml, asArray} = lib.mfl;
 
     // With Save pages, on a dry run of a league other than the real one (the run's files are public,
     // and a logged-in export may hold what only members see): every export the job reads, as MFL gave
@@ -48,8 +48,9 @@ export function choreContext({lib, session, run, config}) {
     const exportOptions = {fetchImpl: exportFetch, init: {headers: session.headers}, check: checkShape};
     const fetchFrom = (base, type, params, section = exportSection(type, params), year = season, rules) => {
         const url = exportUrl(base, year, type, params);
-        if (exportsRead && rules === WEEK_ROSTERS) {
-            exportsRead.set(url, {...exportsRead.get(url), rules: "WEEK_ROSTERS"});
+        const named = rules === WEEK_ROSTERS ? "WEEK_ROSTERS" : rules === WEEK_RESULTS ? "WEEK_RESULTS" : null;
+        if (exportsRead && named) {
+            exportsRead.set(url, {...exportsRead.get(url), rules: named});
         }
         return fetchExport(url, section, rules ? {...exportOptions, check: (name, body) => checkShape(name, body, rules)} : exportOptions);
     };
@@ -83,6 +84,19 @@ export function choreContext({lib, session, run, config}) {
         return lastRostersRead;
     }
 
+    // the NFL's schedule for a week, read once a run whichever chores ask
+    const schedules = new Map();
+    const nflSchedule = (week) => {
+        if (!schedules.has(week)) {
+            // a failed read is asked again by the next chore that needs it
+            schedules.set(week, fetchFrom(API_BASE, "nflSchedule", {W: week}).then((schedule) => asArray(schedule.matchup), (error) => {
+                schedules.delete(week);
+                throw error;
+            }));
+        }
+        return schedules.get(week);
+    };
+
     const weekResults = async (week) => asArray((await fetchFrom(host, "weeklyResults", {L: leagueId, W: week})).matchup).flatMap((matchup) => asArray(matchup.franchise));
 
     // a chore that only logs says why, so a switch left off isn't taken for a dry run
@@ -92,6 +106,6 @@ export function choreContext({lib, session, run, config}) {
         ...config, lib, session,
         log: run.log, choreLog: run.choreLog, needsAttention: run.needsAttention, forCommissioner: run.forCommissioner, warning: run.warning,
         skipped: run.skipped,
-        wouldPrefix, exportsRead, exportOptions, fetchFrom, mflImport, contractsXml, threadPosts, lastSeasonRosters, weekResults
+        wouldPrefix, exportsRead, exportOptions, fetchFrom, mflImport, contractsXml, threadPosts, lastSeasonRosters, weekResults, nflSchedule
     };
 }

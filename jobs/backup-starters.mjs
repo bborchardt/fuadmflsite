@@ -294,7 +294,7 @@ function markBackupWeeks(ctx, weeks) {
 }
 
 // nflverse's files; plain fetches, not MFL's
-async function loadNflverse(season) {
+export async function loadNflverse(season) {
     const load = async (url) => {
         const response = await fetch(url, {signal: AbortSignal.timeout(60000)}).catch((error) => {
             throw new Error(`Couldn't load ${url}: ${networkError(error)}`);
@@ -317,7 +317,7 @@ async function loadNflverse(season) {
 // whose backups are still to go in, which payouts wait for. docs/design.md has the rules.
 export async function run(ctx, {league, playerNames, built}) {
     const {lib, session, loggedIn, dryRun, now, season, host, leagueId, dataIsThisLeagues, backupsOff, log, choreLog, needsAttention, forCommissioner, fetchFrom, weekResults} = ctx;
-    const {API_BASE, GAME_HOURS, asArray, displayName} = lib.mfl;
+    const {GAME_HOURS, asArray, displayName} = lib.mfl;
     const {THREAD_TITLE, backupMessages, lineupAt, lineupRules, matchPlayer, namedWeek, pairDeadline, postAsks, postWeek, readLineupDetails, readTopicPage,
         sourceRequests, standingPairs, weekLineup} = lib.backups;
     const {DEFAULT_END_WEEK} = lib.rules;
@@ -340,13 +340,7 @@ export async function run(ctx, {league, playerNames, built}) {
         nflverse = nflverse || await loadNflverse(season);
         return nflverse;
     };
-    const schedules = new Map();
-    const schedule = async (week) => {
-        if (!schedules.has(week)) {
-            schedules.set(week, asArray((await fetchFrom(API_BASE, "nflSchedule", {W: week})).matchup));
-        }
-        return schedules.get(week);
-    };
+    const schedule = ctx.nflSchedule;
     const kickoffs = async (week) => (await schedule(week)).map((game) => Number(game.kickoff)).filter((seconds) => seconds > 0);
     const championship = (built.weeks && built.weeks.championship) || DEFAULT_END_WEEK;
     const weekOf = weekFinder(kickoffs, championship);

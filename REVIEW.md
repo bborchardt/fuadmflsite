@@ -61,7 +61,7 @@ from AGENTS.md.
   devices form (Google Forms), which only receives error reports after the page has run, and
   GitHub's API, which only the commissioner's Home asks, after My alerts first draws. The NFL data
   hub is GitHub Pages too, but another site's, which only the player popup, as it opens, Rosters ›
-  Players, Teams and a team's page, and Moves › Add and Trades ask. The daily job depends on MFL, GitHub, the NFL data hub's values file, and, for backup starters, nflverse's weekly rosters
+  Players, Teams and a team's page, and Moves › Add and Trades ask. The daily job depends on MFL, GitHub, the NFL data hub's values file, and, for backup starters and the anti-tanking check, nflverse's weekly rosters
   and DynastyProcess's player IDs; the NFL data hub's run on nflverse's contracts, DynastyProcess's
   player IDs, FantasyCalc's values and the hub's own Pages. Any new outside service is a decision recorded under Accepted decisions, saying what
   happens while it's down.
@@ -172,9 +172,10 @@ from AGENTS.md.
   up; a file not as the hub's job writes it flags. Only the copy's last days before the league renews
   matter, so a short outage then leaves that season a day or two older.
 - nflverse weekly rosters and DynastyProcess player IDs: backup starters reads them, and only when a
-  week has backups waiting. While either is down, the run flags, nothing is written for unsettled
-  weeks, payouts wait, and the next run tries again. (jobs/backup-starters.mjs: `loadNflverse`, and
-  daily.mjs giving payouts the chore's first open week)
+  week has backups waiting, and the anti-tanking check once a week, when a week is ready. While
+  either is down, the run flags, nothing is written for unsettled weeks, payouts wait, the week stays
+  unchecked, and the next run tries again. (jobs/backup-starters.mjs: `loadNflverse`, and daily.mjs
+  giving payouts the chore's first open week; jobs/anti-tanking.mjs)
 - v2 is bundled into one file, for round trips on slow phones; code splitting measured no faster on
   "slow" and slower on "3g". (design.md)
 - v1 is frozen with its own lib/. (AGENTS.md)

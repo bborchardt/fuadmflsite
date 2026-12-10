@@ -1,14 +1,12 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {ruleViolations as items} from "../site/v2/lib/violations.js";
-import leagueSettings from "../site/v2/lib/settings.js";
 
 const ruleViolations = (league, options) => items(league, options).map((item) => item.text);
 
 const franchise = (teamName, capTotal, numPlayers, lineup = [], unchargedPenalty = 0) =>
     ({teamName, capTotal, unchargedPenalty, numPlayers, lineup});
-const injured = {fullName: "Hurt Player", injured: true};
-const healthy = {fullName: "Fine Player", injured: false};
+const injured = {fullName: "Hurt Player"};
 // this league's season: 14 regular season weeks, the championship in week 17 (MFL's `league` export)
 const WEEKS = {playoffsStart: 15, championship: 17};
 const league = (week, ...franchises) => ({week, weeks: WEEKS, injuryReportKnown: true, franchises: new Map(franchises.map((f, i) => [String(i), f]))});
@@ -37,39 +35,13 @@ test("roster limits of 23 to 30, checked from week 1's kickoff through the champ
     assert.deepEqual(ruleViolations(league("18", franchise("Crowded", 250, 31), franchise("Thin", 250, 22))), []);
 });
 
-test("injured or suspended starters (anti-tanking): regular season lineups, until the playoffs start", () => {
-    assert.deepEqual(ruleViolations(league("14", franchise("Risky", 250, 25, [injured, healthy]))),
-        ["Risky started injured/suspended player Hurt Player in week 14!"]);
-    assert.deepEqual(ruleViolations(league("15", franchise("Risky", 250, 25, [injured]))), []);
-    // week 14's lineup once week 15 has kicked off
-    assert.deepEqual(ruleViolations({...league("14", franchise("Risky", 250, 25, [injured])), tankingOver: true}), []);
-});
-
-test("a league without the anti-tanking rule: no injured starter flags", () => {
-    leagueSettings.antiTanking = false;
-    try {
-        assert.deepEqual(ruleViolations(league("5", franchise("Risky", 250, 25, [injured]))), []);
-    } finally {
-        leagueSettings.antiTanking = true;
-    }
-});
-
-test("the weeks are the league's own: a 13-week regular season, the championship in week 16", () => {
+test("the weeks are the league's own: the championship in week 16", () => {
     const short = (week, ...franchises) => ({...league(week, ...franchises), weeks: {playoffsStart: 14, championship: 16}});
-    assert.deepEqual(ruleViolations(short("13", franchise("Risky", 250, 25, [injured]))), ["Risky started injured/suspended player Hurt Player in week 13!"]);
-    assert.deepEqual(ruleViolations(short("14", franchise("Risky", 250, 25, [injured]))), []);
     assert.deepEqual(ruleViolations(short("16", franchise("Crowded", 250, 31))), ["Crowded is over the roster limit with 31 players!"]);
     assert.deepEqual(ruleViolations(short("17", franchise("Crowded", 250, 31))), []);
     // MFL didn't say: only the cap
     assert.deepEqual(ruleViolations({...league("5", franchise("Crowded", 300.5, 31, [injured])), weeks: null}),
         ["Crowded is over the salary cap with a total salary of 300.5!"]);
-});
-
-test("v2: no injured starters before week 1's kickoff, when MFL's results can list week 1's lineups", () => {
-    const texts = (built) => items(built).map((item) => item.text);
-    assert.deepEqual(texts({...league("1", franchise("Risky", 250, 25, [injured])), started: false}), []);
-    assert.deepEqual(texts({...league("1", franchise("Risky", 250, 25, [injured])), started: true}),
-        ["Risky started injured/suspended player Hurt Player in week 1!"]);
 });
 
 test("v2: the roster limits start at the final cut-down date (2.5), the IR check at week 1", () => {
@@ -85,8 +57,7 @@ test("v2: the roster limits start at the final cut-down date (2.5), the IR check
 test("before any results (no week yet) every check applies", () => {
     assert.deepEqual(ruleViolations(league("", franchise("Everything Wrong", 301, 31, [injured]))), [
         "Everything Wrong is over the salary cap with a total salary of 301!",
-        "Everything Wrong is over the roster limit with 31 players!",
-        "Everything Wrong started injured/suspended player Hurt Player in week !"
+        "Everything Wrong is over the roster limit with 31 players!"
     ]);
 });
 

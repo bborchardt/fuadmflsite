@@ -96,12 +96,6 @@ export function ruleViolations(league, {pendingAdds = [], readings = new Map(), 
                 push("ir-roster", franchise, `Moving ${healthy.length === 1 ? "him" : "them"} back would put ${franchise.teamName} at ${franchise.numPlayers + healthy.length} players, over the roster limit!`);
             }
         }
-        // before week 1's kickoff MFL's results can list week 1's lineups, which nobody has played
-        if (settings.antiTanking && weeks && league.started !== false && !league.tankingOver && week < weeks.playoffsStart) {
-            for (const player of franchise.lineup.filter((starter) => starter.injured)) {
-                push("injured-starter", franchise, `${franchise.teamName} started injured/suspended player ${player.fullName} in week ${league.week}!`);
-            }
-        }
     }
     // a blind bid's length is in its comment, so only free agent and waiver adds need a post
     for (const add of pendingAdds.filter((entry) => entry.type !== "BBID_WAIVER" && !windowClosed(entry, now))) {

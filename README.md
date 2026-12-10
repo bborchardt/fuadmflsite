@@ -9,7 +9,7 @@ runs inside MFL's own pages, loaded by a home page message.
 **For members**, on the league site: the version the header loads (`site/v<N>/`).
 - **v2**, the beta, and the version of FUAD's 2025 site: MFL's pages redrawn for phones, in sections (Home, Lineup, League, Moves,
   Rosters), with a team sheet, a player popup and a choice of looks. Home has the alerts (cap, roster
-  limit, IR, injured starters, contract lengths due), the commissioner's results screen, and the form
+  limit, IR, contract lengths due), the commissioner's results screen, and the form
   members send their contract lengths with; Moves keeps add, drop, IR and trades within the rules.
   A phone can add it to its home screen as an app.
 - **v1**, the main version this season: the Contracts tab (salaries, contract years, a cut calculator, rookie and
