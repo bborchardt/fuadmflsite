@@ -213,6 +213,10 @@ test("saving reads the form for its token, sends it with the look's skin, and ta
     await assert.rejects(save(night, fixture, other, fixture), /didn't save the new skin/);
     await assert.rejects(save(night, fixture, other, fixture.replace(' checked="checked"', "")), /didn't save the new skin/);
     await assert.rejects(save({...red, skin: "9999"}, fixture), /doesn't offer skin 9999/);
+    // the commissioner's form (no Commish Choice): the session switched to them in another tab, and a
+    // save would be the league's skin, so nothing is sent
+    await assert.rejects(save(red, fixture.replace(/<input[^>]*value="-1"[^>]*>/, "")), (error) => error.commish === true);
+    assert.equal(sent.length, 1);
     await assert.rejects(save(red, other), (error) => error.noForm === true);
     // sent, but the check can't be read: MFL may have saved it
     await assert.rejects(save(red, fixture, other), (error) => error.unconfirmed === true);

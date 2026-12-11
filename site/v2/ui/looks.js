@@ -204,6 +204,7 @@ export function wireLooks(group, context, current) {
             show(before);
             status.textContent = "";
             failed.textContent = error.status === 429 ? "Server is busy. Try again in a few seconds."
+                : error.commish ? "You’re the commissioner in another tab or window, so this would change the league’s skin. Reload this page, switch Viewing as to Member, then pick your look."
                 : error.noForm ? "Couldn’t open the skin settings. Reload and try again." : "Couldn’t save your look. Try again.";
         } finally {
             buttons.forEach((each) => {
@@ -235,6 +236,13 @@ export async function saveLook({season, leagueId}, look, looks = LOOKS) {
         return readSkinForm(new DOMParser().parseFromString(await read.text(), "text/html"));
     };
     const form = await readForm(mflFetch);
+    // a team's form always offers Commish Choice and the commissioner's never: without it the session
+    // is the commissioner's (Become Commissioner in another tab switches every tab), and MFL would save
+    // the skin as the league's, every member on the default changed with it. A switch between this read
+    // and the save, a request apart, isn't caught. The morning check holds the team's form to it.
+    if (form && !form.skins.includes(looks[0].skin)) {
+        throw Object.assign(failure("MFL's skin form is the commissioner's"), {commish: true});
+    }
     if (!form || !form.skins.includes(look.skin)) {
         throw Object.assign(failure(form ? `MFL doesn't offer skin ${look.skin}` : "MFL's skin page didn't open, or has changed"), {noForm: !form});
     }

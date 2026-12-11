@@ -146,7 +146,9 @@ Why the league site and the daily job work the way they do. MFL's own behavior i
   reads it from the page's own stylesheet link, asking MFL nothing and drawing the look before the
   page shows. The default look is saved as Commish Choice (the league's skin) and shown for any skin
   no look names. MFL's own pages, v1's included, take the skin too, so each look saves a skin in its
-  colors. Browser storage would keep a look per device; a franchise's notes aren't in any export,
+  colors. A save whose form is the commissioner's (no Commish Choice) is refused, saying why: after
+  Become Commissioner in another tab, a team's page would save the league's skin (docs/mfl.md: Skin),
+  every member on the default changed with it. Browser storage would keep a look per device; a franchise's notes aren't in any export,
   and are saved by the form that also holds the team's logo.
 - **Team pictures** (`ui/team-pictures.js`): each team's icon, cropped round, beside its name in
   Standings, Scores, Rosters and on the message board, from the still the daily job makes, so a list
