@@ -193,7 +193,8 @@ MFL documents little of this.
   several), claims in priority order (a `MOVE_UP`/`MOVE_DOWN` shows in the next read) as
   `ADD_BID_DROP` (a claim with no drop ends `_0000`), and the comment's line breaks mangled to `br/`. Until the run, each group also shows in `transactions` as
   a `BBID_WAIVER_REQUEST` (`"transaction":"<round>|<claims>"`).
-- **The board's pages:** a topic is `options?L=<league>&O=28&TOPIC_ID=<thread id>`, a new one
+- **The board's pages:** a topic is `options?L=<league>&O=28&TOPIC_ID=<thread id>` (a page that sends the
+  browser on to `mb/topic_show.pl?bid=<season><league>&tid=<thread id>`), a new one
   `options?L=<league>&O=28&ACTION=add`. The board's page, `mb/board_show.pl?bid=<season><league>`,
   opens for guests too: a row per topic (Topic, Poster, Posts, Last Post), the latest post first, its
   link `topic_show.pl?bid=…&tid=<thread id>`.

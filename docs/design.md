@@ -415,8 +415,10 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   a move whose kind or players MFL left out as "—", and one whose time it left out last, under "—";
   All bids' voided bids go by a win's transaction not being there, so they read the transactions
   strictly and, on a change, show the run as MFL has it. All moves' Basic view stands v2's view
-  aside for MFL's list on the same page. Home's message board shows a topic's subject or time MFL
-  left out as "—", the time last. Coming up's dates are worked out across the calendar's events
+  aside for MFL's list on the same page. Home's message board reads the board's own page, guests'
+  and members' alike (`ui/home-feeds.js` pageTopics), for the topics and, for a member, which they
+  haven't read: MFL's export doesn't say, and the page's icon does ("Old/Unread"), drawn as the
+  board's page draws it, a dot. One read serves the panel and My alerts' contracts link. Coming up's dates are worked out across the calendar's events
   (free agency closes with the last waiver run), so a calendar or league settings MFL has changed
   leave them all not known: the season's own dates show, then "Other league dates —". My alerts,
   whose checks read the same exports, fail on the change as checks do. An export with no item whole, or an item
@@ -440,7 +442,7 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   | `tests/team-icons.test.mjs` (page and export icons) | every pull request | A page's `franchiseDatabase` giving a team's icon at another address than the league export does, on each saved stage, which would have v2's lists ask for stills the job didn't name so | Pages not saved |
   | `tests/stage-pages.test.mjs` | every pull request | A reader that no longer reads a season stage's saved page | Stages not saved |
   | `pages.py` | pull requests that touch the site, header or harness | Which screen takes each saved page, each season stage's and a member's own home page layout included | Pages not saved; what changed since they were saved |
-  | The daily job's check (`jobs/mfl-check.mjs`) | every morning | An export, page or feed v2 reads that MFL changed or removed, as the commissioner's team sees it; MFL's picker script's pick or bid rule changed from the saved copy Add follows | How a page draws; MFL's other scripts; the message board's pages; what only a member's own settings change; the commissioner's own pages |
+  | The daily job's check (`jobs/mfl-check.mjs`) | every morning | An export, page or feed v2 reads that MFL changed or removed, as the commissioner's team sees it; MFL's picker script's pick or bid rule changed from the saved copy Add follows | How a page draws; MFL's other scripts; the message board's pages but its topic list; what only a member's own settings change; the commissioner's own pages |
   | `lib/rounds.js` (`roundPlaces`), in a league with `playoffs.rounds` | each time League › Winners or Rosters › Draft loads in the playoffs | The commissioner's playoff-week matchups not fitting the rounds: a round's weeks not MFL's, a week with none, a team back after going out, a head-to-head round's winners not going on, or a ranked round's top scores, or its `advance`, not going on; all but the last two show a note in place of the places | Matchups that fit the rounds but aren't what the league decided; on League › Scores, a ranked round's card is left out when a round's team has no matchup that week, with nothing said |
   | The NFL data hub's contracts (`jobs/nfl-contracts.mjs`) | every morning | nflverse's contracts file without a column the job reads, DynastyProcess's ids without MFL's or the NFL's, or the two matching under 300 players: the run fails, emailing the hub's owner, and the hub keeps the last file | A contract OverTheCap has wrong or late; a player the id list gives the wrong MFL id |
   | The NFL data hub's values (`jobs/nfl-values.mjs`) | every morning | FantasyCalc's answers without a field the job reads, or under 300 players with MFL's id (its redraft answer: 50): the run fails, emailing the hub's owner, and the hub keeps the last file, or for the redraft answer publishes the dynasty answer with the last file's redraft trends | A value FantasyCalc has wrong; a player it gives the wrong MFL id; a change to its terms |
@@ -963,7 +965,8 @@ settings file (docs/settings.md); the numbers below are this league's. A rule ch
   calendar for a day; last
   week's injury report for a day, today's for 5 minutes on a game day and an hour otherwise; the
   week's results for an hour; rosters, adjustments, transactions, free agents, pending bids and
-  trades, and the message board for 2 minutes, which a write on this device outdates (above); MFL's League History
+  trades, and the message board for 2 minutes, which a write on this device outdates (above), as
+  does reading a topic for Home's board (its unread marks); MFL's League History
   pages until the next week's results or a week, League Champions for a day; a processed bid run,
   for good. A page left open holds what it read no longer than that, and what it doesn't keep for
   2 minutes. So a move made on

@@ -4,10 +4,10 @@ import {readFileSync} from "node:fs";
 import {pendingGroups, projectBids} from "../site/v2/lib/bids.js";
 import {playersFromExport} from "../site/v2/lib/league.js";
 import {
-    boardTopics,
     calendarDates,
     comingUp,
     contractTopic,
+    pageContractTopic,
     homePhase,
     leagueAlerts,
     lineupProblems,
@@ -341,14 +341,12 @@ test("recent moves: the latest 10 adds, bids, IR moves and trades, as saved 4 Oc
     assert.ok(!trade.parts.some((part) => part.player && /2028/.test(part.text)));
 });
 
-test("board topics: up to the newest ten, and the contracts topic for lengths", () => {
+test("the contracts topic for lengths, from the board's export or its page", () => {
     const board = fixture("message-board.json").messageBoard;
-    assert.deepEqual(boardTopics(board).map((t) => [t.title, t.when]), [
-        ["Standings", "Oct 3"], ["Conditional starters", "Oct 1"], ["Free Agent Contracts", "Oct 1"], ["Bateman Pickup", "Sep 27"], ["Tua pickup", "Sep 8"],
-        ["Rosters loaded, contract lengths due by EOD", "Sep 7"], ["Rule Change Proposal", "Sep 6"]
-    ]);
-    assert.equal(boardTopics(board, 3).length, 3);
     assert.equal(contractTopic(board).subject, "Free Agent Contracts");
+    assert.equal(pageContractTopic([{id: "1", title: "Standings"}, {id: "2", title: "Free Agent Contracts"}, {id: "3", title: "Rosters loaded, contract lengths due"}]).id, "2");
+    assert.equal(pageContractTopic([{id: "1", title: "Standings"}]), null);
+    assert.equal(pageContractTopic(null), null);
     assert.equal(contractTopic({}), null);
 });
 
@@ -373,6 +371,17 @@ test("board topics from the board's own page, for guests: up to the newest ten, 
         ["6734927", "Tua pickup", "Sep 8"], ["6734096", "Rosters loaded, contract lengths due by EOD", "Sep 7"], ["6732561", "Rule Change Proposal", "Sep 6"]
     ]);
     assert.deepEqual(pageTopics('<table class="topiclist"><tr><th>Topic</th></tr></table>'), []);
+    // a guest's icons have no title: nothing is unread; a member's say which are
+    assert.ok(pageTopics(html).every((topic) => topic.unread === false));
+    const member = readFileSync(new URL("./fixtures/pages/commish/mb-board_show.html", import.meta.url), "utf8");
+    const oneRead = member.replace("title='Old/Unread'", "title='Old/Read'");
+    assert.deepEqual(pageTopics(oneRead, {member: true}).map((t) => [t.id, t.unread]), [["6755292", false], ["6755289", true]]);
+    // the topic's own icon decides, not another titled picture in its row
+    assert.equal(pageTopics(oneRead.replace("<img border=0 src='https://www.myfantasyleague.com/mwf/topic_or.gif'", "<img src='sticky.gif' title='Unread too'/><img border=0 src='https://www.myfantasyleague.com/mwf/topic_or.gif'"), {member: true})[0].unread, false);
+    // a member's icon MFL no longer titles read or unread: not "none unread", but not read
+    assert.equal(pageTopics(member.replace(/title='Old\/Unread'/g, "title='Unread topic'"), {member: true}), null);
+    assert.equal(pageTopics(html, {member: true}), null);
+    assert.equal(pageTopics(oneRead, {limit: 1}).length, 1);
     assert.equal(pageTopics(readFileSync(new URL("./fixtures/pages/guest/lineup.html", import.meta.url), "utf8")), null);
 });
 

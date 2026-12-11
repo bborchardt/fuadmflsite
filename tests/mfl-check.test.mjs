@@ -53,6 +53,7 @@ function savedPage(path) {
                     : name === "live_proj_06.txt" ? "live-proj-w6.txt"
                         : name === "50965_chat.xml" ? "chat.xml"
                             : name === "picker.js" ? "../../tools/verify/screens/picker.js"
+                            : name === "board_show.pl" ? "pages/member/mb-board_show.html"
                             : `pages/member/${name}.html`;
     return {status: 200, body: fixture(file)};
 }
@@ -189,7 +190,7 @@ test("each page is saved under its own name, the capture bookmark's where it sav
 test("which pages show what only members see is decided for each", async () => {
     const list = await pageChecks({...CONTEXT, week: 6});
     assert.deepEqual(list.filter((each) => each.members).map((each) => each.name), ["add_drop.html", "options-O257.html", "options-O18.html", "options-O05.html",
-        "options-O05-propose.html", "lineup.html", "processed_waivers.html", "csetup-SKIN.html", "csetup-FCUSTOM.html", "chat.xml"]);
+        "options-O05-propose.html", "lineup.html", "processed_waivers.html", "csetup-SKIN.html", "mb-board_show.html", "csetup-FCUSTOM.html", "chat.xml"]);
 });
 
 test("a page v2 can't read is offered to keep, and its flag says when it was kept", async () => {
