@@ -79,7 +79,7 @@ globalThis.fetch = async (input) => {
     if (url.pathname.endsWith("/mb/board_show.pl")) {
         // a member's page marks what they haven't read (the commissioner's as saved, both topics unread,
         // the first made read)
-        const page = window.franchise_id ? read(FIXTURES, "pages/commish/mb-board_show.html").replace("title='Old/Unread'", "title='Old/Read'")
+        const page = globalThis.window.franchise_id ? read(FIXTURES, "pages/commish/mb-board_show.html").replace("title='Old/Unread'", "title='Old/Read'")
             : read(FIXTURES, "pages/guest/mb-board_show.html");
         return new Response(page, {status: 200, headers: {"content-type": "text/html"}});
     }
