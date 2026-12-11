@@ -44,6 +44,8 @@ const CHAT_IDLE = 2 * 60 * 60 * 1000;
 // phones show the newest messages in the page, with no box of their own to trap a swipe, and as many
 // more each tap of Older messages
 const PHONE_CHAT = 10;
+// MFL's own chat box (#chat_text_field) takes 200 characters, and MFL doesn't take a longer message
+const CHAT_MAX = 200;
 const CHEVRON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>';
 const CHECK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>';
 const LOCK = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>';
@@ -187,7 +189,7 @@ function drawChat(mount, {context, franchiseId, teams, refreshes}) {
             <select id="fuad-chat-to"><option value="">Everyone</option>${others.map(([id, name]) => `<option value="${esc(id)}">${esc(name)} (private)</option>`).join("")}</select></div>
         <form class="fuad-chat-form">
             <label for="fuad-chat-input" class="fuad-hidden">Message the league</label>
-            <input id="fuad-chat-input" placeholder="Message the league" autocomplete="off" maxlength="500">
+            <input id="fuad-chat-input" placeholder="Message the league" autocomplete="off" maxlength="${CHAT_MAX}">
             <button type="submit" class="fuad-cta">Post</button>
         </form>
         <p class="fuad-result" role="status"></p>`;
