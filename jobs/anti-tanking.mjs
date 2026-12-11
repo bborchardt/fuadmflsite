@@ -2,7 +2,8 @@
 // and its backups have gone in (backup-starters.mjs), each team that lost is checked for a starter on
 // bye, or one who didn't play: after being on the NFL injury report the day before his game (the
 // reports injury-reports.mjs keeps), or with no designation on the one kept, which may have come before
-// that day's final report, or with none kept, for the commissioner to check. Each is an item, with the line to post on
+// that day's final report, or with none kept, for the commissioner to check; or off his team's game-day
+// roster (injured reserve, released), which no report lists. Each is an item, with the line to post on
 // the board if the loss shouldn't count (lib/tanking.js); the rule's backup exception is theirs to
 // judge, so the team's backups at the position are listed. Each week is checked once, recorded in
 // league-data; its items stand on the issue for a week.
@@ -15,6 +16,16 @@ import {firstOpenBackupWeek, loadNflverse, mflTeam, weekFinder, weekStatuses} fr
 // how long a week's items stand on the issue
 export const ITEMS_DAYS = 7;
 const DAY = 86400;
+
+// nflverse's status for a starter off his team's game-day roster, whom no injury report lists: what
+// the item says, and the post's reason
+const OFF_ROSTER = {
+    RES: ["was on the NFL's reserve list that week (injured reserve or the like)", "who was on a reserve list"],
+    DEV: ["was on {team}'s practice squad that week", "who was on the practice squad"],
+    CUT: ["had been released by {team}", "who had been released"],
+    RET: ["had retired", "who had retired"]
+};
+const OTHER_OFF = ["wasn't on {team}'s active roster that week", "who wasn't on an active roster"];
 
 const recordFile = ({dataDir}) => join(dataDir, "anti-tanking.json");
 
@@ -125,17 +136,22 @@ export function weekViolations({week, matchups, names, players, rosters, kickoff
                 if (status.status === "ACT") {
                     continue;
                 }
-                const report = dayBefore(kickoff);
-                const designation = report && report.statuses.get(id);
                 const position = player(id).position;
                 const backups = (rosters.get(side.id) || []).filter((each) => !starters.includes(each) && player(each).position === position).map((each) => {
                     const theirs = kickoffs.get(nflTeam(each));
                     const theirReport = theirs === undefined ? null : dayBefore(theirs);
                     const how = !nflTeam(each) ? "not known" : theirs === undefined ? "on bye"
-                        : theirReport ? theirReport.statuses.get(each) || "healthy" : "not known";
+                        : theirReport ? theirReport.statuses.get(each) || "not on the report" : "not known";
                     return `${nameOf(each)} (${how})`;
                 });
                 const backupsLine = `Backups at ${position}: ${backups.join(", ") || "none"}.`;
+                if (status.status !== "INA") {
+                    const [what, reason] = OFF_ROSTER[status.status] || OTHER_OFF;
+                    flag(id, `${nameOf(id)} ${what.replace("{team}", status.team)} and didn't play. ${backupsLine}`, `${reason} and didn't play`);
+                    continue;
+                }
+                const report = dayBefore(kickoff);
+                const designation = report && report.statuses.get(id);
                 const why = "who was on the injury report the day before the game and didn't play";
                 const kept = report && `${dayLabel(report.day)}, kept ${timeLabel(report.time)} ${zone}`;
                 if (designation) {
@@ -145,7 +161,7 @@ export function weekViolations({week, matchups, names, players, rosters, kickoff
                 // a game-day decision, which the rule excuses, unless the report kept came before that day's
                 // final one: the run's time is GitHub's, often hours late, so the commissioner checks
                 const unclear = report
-                    ? `${nameOf(id)} didn't play and wasn't on the day-before report (${kept}), which may have come before that day's final report: check whether he was on it.`
+                    ? `${nameOf(id)} didn't play and wasn't on the day-before report (${kept}): check whether he was on that day's final report.`
                     : `${nameOf(id)} didn't play, and no injury report was kept the day before his game: check whether he was on the final report.`;
                 flag(id, `${unclear} ${backupsLine}`, why, "If he was on it and the loss doesn't count");
             }

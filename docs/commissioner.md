@@ -101,7 +101,8 @@ which holds its schedule, secrets, variables and data. It:
   team's starter on bye or out after being on the injury report the day before his game. Left for
   you: each one found, and each starter who didn't play with no designation on the report the job
   kept the day before (or none kept), for you to check against that day's final report, as the run
-  may have come before it. Each is on the issue for a week with the line to post if the loss shouldn't count
+  may have come before it, and each who didn't play because he was off his team's game-day roster
+  (injured reserve, the practice squad, released), which no injury report lists. Each is on the issue for a week with the line to post if the loss shouldn't count
   (A loss that doesn't count, under Each season); the backup exception is yours to judge from the
   backups it lists;
 - keeps the NFL injury report each run finds through the regular season (`injuries/` on `league-data`), for the

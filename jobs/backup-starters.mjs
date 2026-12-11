@@ -74,7 +74,9 @@ export function weekStatuses(rosterRows, idRows, week) {
             reported.add(team);
         }
         const id = mflId.get(row.gsis_id);
-        if (id) {
+        // one moved that week can have a row with each team: the game-day one (ACT, INA) counts
+        const game = (status) => status === "ACT" || status === "INA";
+        if (id && !(statuses.has(id) && game(statuses.get(id).status) && !game(row.status))) {
             statuses.set(id, {status: row.status, team});
         }
     }

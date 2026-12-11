@@ -789,9 +789,11 @@ settings file (docs/settings.md); the numbers below are this league's. A rule ch
   excuses, whatever earlier days said. A starter who didn't play with no designation on the last
   report kept that day, or none kept, is an item too, for the commissioner to check against the
   day's final report: the report kept is the run's, which GitHub starts hours late at no fixed time,
-  so it may come before the final one (a Thursday game's, out Wednesday afternoon). Each is an item
+  so it may come before the final one (a Thursday game's, out Wednesday afternoon). So is a starter
+  off his team's game-day roster (nflverse's `RES`, `DEV`, `CUT` and the like rather than `INA`),
+  whom no injury report lists, saying why. Each is an item
   on the "Needs the commissioner" issue with the score, the designation and the report's time, the
-  team's backups at the position with theirs (the rule's backup exception, which turns on cap space
+  team's backups at the position with theirs ("not on the report" when the report doesn't list one; the rule's backup exception, which turns on cap space
   too, is the commissioner's to judge), and the line to post (lib/tanking.js), standing a week. A
   starter whose status isn't had is logged as not checked. Each week is checked once (`league-data`'s `anti-tanking.json`), from the
   first whose earliest game was a day or more after the first report was kept. A starter's NFL team
