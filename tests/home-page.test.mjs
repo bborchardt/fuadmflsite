@@ -77,7 +77,11 @@ globalThis.fetch = async (input) => {
         return new Response(read(FIXTURES, "chat.xml"), {status: 200, headers: {"content-type": "text/xml"}});
     }
     if (url.pathname.endsWith("/mb/board_show.pl")) {
-        return new Response(read(FIXTURES, "pages/guest/mb-board_show.html"), {status: 200, headers: {"content-type": "text/html"}});
+        // a member's page marks what they haven't read (the commissioner's as saved, both topics unread,
+        // the first made read)
+        const page = globalThis.window.franchise_id ? read(FIXTURES, "pages/commish/mb-board_show.html").replace("title='Old/Unread'", "title='Old/Read'")
+            : read(FIXTURES, "pages/guest/mb-board_show.html");
+        return new Response(page, {status: 200, headers: {"content-type": "text/html"}});
     }
     return new Response("", {status: 404});
 };
@@ -152,7 +156,7 @@ test("a guest gets no alerts or chat, the board from its page, and no read of Gi
     const {root} = await home(null);
     assert.deepEqual(headings(root), ["League alerts", "Message board", "Coming up", "Recent moves"]);
     assert.ok(requests.some((url) => url.includes("/mb/board_show.pl")));
-    for (const name of ["fuad.home.league.2026.guest", "fuad.home.board.2026.guest", "fuad.home.dates.2026.guest", "fuad.home.recent.2026"]) {
+    for (const name of ["fuad.home.league.2026.guest", "fuad.home.board.2026.guest.page", "fuad.home.dates.2026.guest", "fuad.home.recent.2026"]) {
         assert.ok(kept(name), name);
     }
     assert.equal(githubReads(), 0);
@@ -162,9 +166,15 @@ test("a member gets My alerts and chat, each kept, and no read of GitHub", () =>
     fresh(ranAt(NOW - 40 * HOUR));
     const {root} = await home("0003", {commishLink: false});
     assert.deepEqual(headings(root), ["My alerts", "League alerts", "Message board", "Coming up", "Chat", "Recent moves"]);
-    for (const name of ["fuad.home.myAlerts.2026.0003", "fuad.home.league.2026.0003", "fuad.home.chat.2026.0003", "fuad.home.board.2026", "fuad.home.dates.2026.member"]) {
+    for (const name of ["fuad.home.myAlerts.2026.0003", "fuad.home.league.2026.0003", "fuad.home.chat.2026.0003", "fuad.home.board.2026.0003.page", "fuad.home.dates.2026.member"]) {
         assert.ok(kept(name), name);
     }
+    // the board from its page, once for the panel and My alerts' contracts link, not the export
+    assert.equal(requests.filter((url) => url.includes("/mb/board_show.pl")).length, 1);
+    assert.ok(!requests.some((url) => url.includes("TYPE=messageBoard")));
+    const unread = [...root.querySelectorAll(".fuad-home-board .fuad-topic.fuad-unread")].map((link) => link.textContent);
+    assert.ok(unread.length > 0 && unread.every((text) => text.includes("(unread)")), unread.join(" | "));
+    assert.ok(root.querySelectorAll(".fuad-home-board .fuad-topic:not(.fuad-unread)").length > 0);
     assert.equal(root.querySelector(".fuad-home-alerts .fuad-panel-body").textContent.trim(), "All clear.");
     assert.equal(githubReads(), 0);
 }));

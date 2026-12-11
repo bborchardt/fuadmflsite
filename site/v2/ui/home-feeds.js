@@ -45,10 +45,21 @@ export function readChat(xml, {viewer}) {
     return messages.sort((a, b) => (a.at || 0) - (b.at || 0));
 }
 
-// MFL's board page (`mb/board_show.pl`), which guests can open though not the board's export: the
-// newest topics first, as [{id, title, when}], `when` the day of the last post ("Oct 25"); null with no
-// topic list, as on the login page a league that hides its board from guests answers with
-export function pageTopics(html, limit = TOPICS) {
+// where the board page's topics are kept for a viewer (`franchise_id`, or guest): a topic page read
+// takes them out (routes.js), so Home's next look at them asks MFL whether it's still unread
+export const boardPageKey = (season, viewer) => `fuad.boardPage.${season}.${viewer || "guest"}`;
+// Home's Message board panel's own saved copy, taken out with it
+export const boardPanelKey = (season, viewer) => `fuad.home.board.${season}.${viewer || "guest"}.page`;
+// the topics read from the page: as many as the board's export was asked for
+export const BOARD_READ = 20;
+
+// MFL's board page (`mb/board_show.pl`), which guests can open though not the board's export, and
+// which marks a member's unread topics as the export doesn't: the newest topics first, as
+// [{id, title, when, unread}], `when` the day of the last post ("Oct 25"), `unread` from the topic's
+// icon (`topic_ou.gif`, "Old/Unread"; a guest's has no title). Null with no topic list, as on the
+// login page a league that hides its board from guests answers with, and for a `member` with a topic
+// whose icon doesn't say read or unread, which would read as none unread.
+export function pageTopics(html, {limit = TOPICS, member = false} = {}) {
     if (!/\btopiclist\b/.test(String(html))) {
         return null;
     }
@@ -58,7 +69,12 @@ export function pageTopics(html, limit = TOPICS) {
         const cells = [...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)].map((cell) => decode(cell[1].replace(/<[^>]*>/g, "")).replace(/\s+/g, " ").trim());
         if (id && cells[0]) {
             const at = mflTime(cells[3]);
-            topics.push({id, title: cells[0], when: at ? dayText(at).replace(/^\w+ /, "") : ""});
+            const tag = (row.match(/<img[^>]*\bsrc=["'][^"']*\/topic_\w+\.gif["'][^>]*>/i) || [])[0] || "";
+            const icon = (tag.match(/\btitle=(["'])([^"']*)\1/i) || [])[2] || "";
+            if (member && !/^(?:old|new)\/(?:read|unread)$/i.test(icon)) {
+                return null;
+            }
+            topics.push({id, title: cells[0], when: at ? dayText(at).replace(/^\w+ /, "") : "", unread: /unread/i.test(icon)});
         }
     }
     return topics.slice(0, limit);

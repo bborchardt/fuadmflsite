@@ -63,7 +63,7 @@ export async function pageChecks({season, leagueId, franchise, partner, playerId
     const ui = (name) => import(pathToFileURL(join(import.meta.dirname, "..", "site", version, "ui", name)).href);
     const [{readPlayerLists}, {readAddPage, PICKER_VERSION}, {readRoster}, {readBidRun}, {lineupForm, lineupRefusal, readLineupPage}, {readProposal, readTradesPage}, {readIRPage},
         {readScoring, readSettings}, {readPowerPage}, {readCareer, readChampions, readSeries}, {readSkinForm}, {readCustomizeForm},
-        {readSetupNav}, {readArticle, readPlayerPage}, {readProjections, readStats}, {readChat}, {readRightsRefusal}] = await Promise.all([
+        {readSetupNav}, {readArticle, readPlayerPage}, {readProjections, readStats}, {readChat, pageTopics}, {readRightsRefusal}] = await Promise.all([
         "add-model.js", "add-form.js", "drop-model.js", "bids-model.js", "lineup-model.js", "trades-model.js", "ir-model.js", "rules-model.js",
         "league-model.js", "history-model.js", "looks.js", "width.js", "setup.js", "player-page.js", "live-scoring.js", "home-feeds.js", "moves-model.js"
     ].map(ui));
@@ -114,6 +114,9 @@ export async function pageChecks({season, leagueId, franchise, partner, playerId
                 const form = readSkinForm(doc);
                 return form && form.skins.includes("-1") && readSetupNav(doc.querySelector("#withmenus > span.reportnavigation"));
             })},
+        // Home's Message board and its unread marks, from the board's own page as the login sees it
+        {uses: ["pageTopics"], what: "the message board", name: "mb-board_show.html", members: true, path: `/${season}/mb/board_show.pl?bid=${season}${L}`,
+            read: (html) => Boolean(pageTopics(html, {member: true}))},
         {uses: ["readCustomizeForm"], what: "the customize form", name: "csetup-FCUSTOM.html", members: true, path: `/${season}/csetup?L=${L}&C=FCUSTOM`, read: onDoc(readCustomizeForm)},
         // the player's page names his news, whose first article is read after it
         {uses: ["readPlayerPage"], what: "a player's page", name: "player.html", path: `/${season}/player?L=${L}&P=${encodeURIComponent(playerId)}`, when: Boolean(playerId), read: (html, found) => {

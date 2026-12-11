@@ -2205,6 +2205,18 @@ body .fuad-load textarea {
 
 #fuad-home .fuad-topic .fuad-meta { white-space: nowrap; }
 
+/* an unread topic's dot, as on the board's page, before its title */
+#fuad-home .fuad-topic.fuad-unread .fuad-row-title::before {
+    content: "";
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 8px;
+    border-radius: 4px;
+    background: var(--fuad-accent);
+    vertical-align: 1px;
+}
+
 #fuad-home .fuad-move,
 #fuad-all-moves .fuad-move,
 #fuad-all-bids .fuad-move { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 10px; align-items: start; padding: 10px 0; }

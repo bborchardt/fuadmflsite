@@ -36,6 +36,11 @@ export const storage = {
 const SHARED = /^fuad\.(playerList|kickoff|byes|values\.values\/)/;
 const keyOf = (key) => (SHARED.test(key) ? key : `${key}@${league.keyId}`);
 
+// takes out what's kept, so the next read asks afresh
+export function forget(key) {
+    storage.remove(keyOf(key));
+}
+
 // what's kept from before it was kept per league, a bid run for up to a year, a list v2 no longer
 // keeps, Moves' copy of the league export from when it kept the owners' names and emails, the
 // player list as the export's objects, the season's facts from before they were kept per viewer, and

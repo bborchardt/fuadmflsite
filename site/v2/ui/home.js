@@ -12,10 +12,10 @@ import {LEAVE_BETA, leaveBetaHref, withParam} from "../loader.js";
 import {cutDownAt} from "../lib/violations.js";
 import {addedSince, formLengths, lengthTopics, readFormPost} from "../lib/lengths.js";
 import {
-    boardTopics,
     calendarDates,
     comingUp,
-    contractTopic,
+    pageContractTopic,
+    TOPICS,
     draftDayUnsigned,
     homePhase,
     leagueAlerts,
@@ -31,12 +31,12 @@ import {
 import {nextBidRun} from "./calendar.js";
 import {clock, dayText} from "./format.js";
 import {draftPicked, kickoffAt} from "./context.js";
-import {pageTopics, readChat, tradeOffers} from "./home-feeds.js";
+import {BOARD_READ, boardPageKey, boardPanelKey, pageTopics, readChat, tradeOffers} from "./home-feeds.js";
 import {onBack} from "./back.js";
 import {isTeamOfCommish} from "./looks.js";
 import {cached, save, saved} from "./store.js";
 import {moveRows} from "./move-rows.js";
-import {lenient, strict} from "./checked.js";
+import {strict} from "./checked.js";
 
 const CHAT_POLL = 15 * 1000;
 // MFL's own chat stops polling after about two hours without posting
@@ -262,35 +262,43 @@ function drawChat(mount, {context, franchiseId, teams, refreshes}) {
     drawPanel(mount, {heading: "Chat", actions: '<button type="button" class="fuad-text-button fuad-chat-older-button" hidden>Older messages</button>', what: "chat", key: `fuad.home.chat.${context.season}.${franchiseId}`, rows: 3, load, render, refreshes, changedByWrites: false});
 }
 
-function drawBoard(mount, {context, loggedIn, exp, boardHref, threadHref, refreshes}) {
+// The board's own page, which a guest can read though not its export, and which marks a member's
+// unread topics as the export doesn't: one read for Message board and My alerts' contracts link
+// together, kept as briefly as the export was (a topic read takes it out, routes.js)
+function boardPageReader(context, franchiseId) {
+    const page = `${window.location.origin}/${context.season}/mb/board_show.pl?bid=${encodeURIComponent(`${context.season}${context.leagueId}`)}`;
+    const load = async () => {
+        const response = await mflFetch(page, {cache: "no-store"});
+        if (!response.ok) {
+            throw Object.assign(new Error(`the board's page returned ${httpStatus(response)}`), {status: response.status});
+        }
+        // as many as the export gave, for My alerts' contracts topic; the panel shows the newest
+        const topics = pageTopics(await response.text(), {limit: BOARD_READ, member: Boolean(franchiseId)});
+        if (!topics) {
+            throw new Error("the board's page has no topic list, or its read marks have changed");
+        }
+        return topics;
+    };
+    let pending = null;
+    return () => {
+        pending = pending || cached(boardPageKey(context.season, franchiseId), MOVES_KEPT, load).finally(() => {
+            pending = null;
+        });
+        return pending;
+    };
+}
+
+function drawBoard(mount, {context, franchiseId, loggedIn, boardTopicsRead, boardHref, threadHref, refreshes}) {
     // MFL's own page, for its formatting, email replies and Preview; its import drops line breaks
     const addHref = `${window.location.origin}/${context.season}/mb/topic_add.pl?bid=${encodeURIComponent(`${context.season}${context.leagueId}`)}`;
     const actions = `${boardHref ? `<a href="${esc(boardHref)}">All topics</a>` : ""}${loggedIn ? `<a class="fuad-chip" href="${esc(addHref)}">New topic</a>` : ""}`;
-    const load = async () => boardTopics(await exp("messageBoard", {COUNT: 20}, {check: lenient}));
+    // an unread topic is marked as the board's page marks it (topic.js), its word for screen readers
     const render = (topics, body) => {
         body.innerHTML = topics.length
-            ? `<ul class="fuad-rows">${topics.map((topic) => `<li><a class="fuad-topic" href="${esc(threadHref(topic.id))}"><span class="fuad-row-title">${esc(topic.title)}</span><span class="fuad-meta">${esc(topic.when)}</span></a></li>`).join("")}</ul>`
+            ? `<ul class="fuad-rows">${topics.map((topic) => `<li><a class="fuad-topic${topic.unread ? " fuad-unread" : ""}" href="${esc(threadHref(topic.id))}"><span class="fuad-row-title">${esc(topic.title)}${topic.unread ? '<span class="fuad-unread-label"> (unread)</span>' : ""}</span><span class="fuad-meta">${esc(topic.when)}</span></a></li>`).join("")}</ul>`
             : '<p class="fuad-muted fuad-empty">No topics yet.</p>';
     };
-    // logged out the board's export isn't readable, so the topics come from the board's own page
-    if (!loggedIn) {
-        const page = `${window.location.origin}/${context.season}/mb/board_show.pl?bid=${encodeURIComponent(`${context.season}${context.leagueId}`)}`;
-        const loadPage = async () => {
-            const response = await mflFetch(page, {cache: "no-store"});
-            if (!response.ok) {
-                throw Object.assign(new Error(`the board's page returned ${httpStatus(response)}`), {status: response.status});
-            }
-            const topics = pageTopics(await response.text());
-            if (!topics) {
-                throw new Error("the board's page has no topic list");
-            }
-            return topics;
-        };
-        // kept as long as members' board export
-        drawPanel(mount, {heading: "Message board", actions, what: "the message board", key: `fuad.home.board.${context.season}.guest`, maxAge: MOVES_KEPT, load: loadPage, render, refreshes});
-        return;
-    }
-    drawPanel(mount, {heading: "Message board", actions, what: "the message board", key: `fuad.home.board.${context.season}`, load, render, refreshes});
+    drawPanel(mount, {heading: "Message board", actions, what: "the message board", key: boardPanelKey(context.season, franchiseId), load: async () => (await boardTopicsRead()).slice(0, TOPICS), render, refreshes});
 }
 
 // `league()` resolves to the league model (app.js), with `raw` holding the exports it was built from.
@@ -306,6 +314,7 @@ export function drawHome({context, franchiseId, league, readings = () => Promise
     const boardHref = mflPage(/^message board$/i) || `${base}/options?L=${context.leagueId}&O=28`;
     const threadHref = (id) => `${base}/options?L=${context.leagueId}&O=28&TOPIC_ID=${encodeURIComponent(id)}`;
     const nowSeconds = () => Date.now() / 1000;
+    const boardTopicsRead = boardPageReader(context, franchiseId);
 
     const root = document.createElement("main");
     root.id = "fuad-home";
@@ -454,7 +463,7 @@ export function drawHome({context, franchiseId, league, readings = () => Promise
                     exp("pendingWaivers").catch(unchecked("bids")),
                     exp("pendingTrades").catch(unchecked("trade offers")),
                     // only for the contracts topic's link, which is the board's without it
-                    exp("messageBoard", {COUNT: 20}, {optional: true}),
+                    boardTopicsRead().catch(() => null),
                     readings(built).catch(unchecked("contract lengths", {changedFails: false})),
                     coming(),
                     // only before week 1 does the draft matter
@@ -468,7 +477,7 @@ export function drawHome({context, franchiseId, league, readings = () => Promise
                     drafted: draftPicked(draft),
                     cutDown: cutDownAt(timeline.calendar, context.season)
                 });
-                const topic = contractTopic(board);
+                const topic = pageContractTopic(board);
                 const cutDown = cutDownAt(timeline.calendar, context.season);
                 const owed = phase === "before-cut" || phase === "preseason" ? await lengthsOf(built, cutDown || timeline.kickoffs.get(1)).catch(unchecked("contract lengths", {changedFails: false})) : null;
                 return myAlerts({
@@ -550,7 +559,7 @@ export function drawHome({context, franchiseId, league, readings = () => Promise
     if (panels.chat) {
         drawChat(panels.chat, {context, franchiseId, teams, refreshes});
     }
-    drawBoard(panels.board, {context, loggedIn, exp, boardHref, threadHref, refreshes});
+    drawBoard(panels.board, {context, franchiseId, loggedIn, boardTopicsRead, boardHref, threadHref, refreshes});
 
     const allMoves = mflPage(/^transactions$/i);
     const allBids = mflPage(/^processed waivers$/i) || `${base}/processed_waivers?L=${context.leagueId}`;

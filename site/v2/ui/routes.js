@@ -11,6 +11,9 @@
 // tapped or typed on it; "as left", one MFL's form may have answered (a POST, which loading again
 // would send again).
 
+import {forget} from "./store.js";
+import {boardPageKey, boardPanelKey} from "./home-feeds.js";
+
 export const ROUTES = [
     // MFL's menu also reaches Submit Lineup as options?O=02
     {name: "Lineup", shownAgain: "reload", view: "Lineup", match: {paths: ["lineup"], options: ["02"]}, on: "fuad-lineup-on",
@@ -51,6 +54,11 @@ export const ROUTES = [
             const boardPage = (location.pathname.match(/\/mb\/(\w+)\.pl$/) || [])[1];
             if (!boardPage) {
                 return false;
+            }
+            // a topic read may no longer be unread: Home asks the board's page afresh
+            if (boardPage === "topic_show") {
+                forget(boardPageKey(context.season, franchiseId));
+                forget(boardPanelKey(context.season, franchiseId));
             }
             const restyle = {board_show: board.restyleBoard, topic_show: board.restyleTopic, post_add: board.restyleReply, topic_add: board.restyleReply,
                 post_edit: board.restyleReply, message_show: board.restyleMessage}[boardPage];
