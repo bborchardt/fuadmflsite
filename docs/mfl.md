@@ -281,7 +281,9 @@ Each is an ordinary page form, posted from the logged-in browser.
   next page on, on any device the member uses, it's the new one. Saved as Commish Choice, the form
   shows the league's own skin chosen (Neon Blue in the clone), not Commish Choice. The
   commissioner's form (team 0000) has no Commish Choice and shows the league's skin chosen: the
-  commissioner's skin is the league's.
+  commissioner's skin is the league's. It's the session's form: after Become Commissioner in one tab,
+  the form read from a team's page in another is the commissioner's, and saving it sets the league's
+  skin.
 - **Trades** (`options?L=<league>&O=05`): "Trades Offered By You", "Trades Offered To You", and a
   "Select Franchise To Trade With" form (`options`, `OPTION=05`, `FRANCHISE` select) that opens the
   proposal page. While the league calendar closes trades (past the deadline) the form is gone, and in

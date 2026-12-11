@@ -108,7 +108,12 @@ export async function pageChecks({season, leagueId, franchise, partner, playerId
         {uses: ["readCareer"], what: "Career Records", name: "options-O208.html", path: option("208"), read: (html) => Boolean(readCareer(html))},
         {uses: ["readSeries"], what: "All-Time Series Records", name: "options-O171.html", path: option("171", `&FID=${franchise}`), read: (html) => Boolean(readSeries(html))},
         {uses: ["readSkinForm", "readSetupNav"], what: "the skin form", name: "csetup-SKIN.html", members: true, path: `/${season}/csetup?L=${L}&C=SKIN`,
-            read: onDoc((doc) => readSkinForm(doc) && readSetupNav(doc.querySelector("#withmenus > span.reportnavigation")))},
+            // the team's form offers Commish Choice (-1): without it, every save is taken for the commissioner's
+            // session and refused (ui/looks.js saveLook)
+            read: onDoc((doc) => {
+                const form = readSkinForm(doc);
+                return form && form.skins.includes("-1") && readSetupNav(doc.querySelector("#withmenus > span.reportnavigation"));
+            })},
         {uses: ["readCustomizeForm"], what: "the customize form", name: "csetup-FCUSTOM.html", members: true, path: `/${season}/csetup?L=${L}&C=FCUSTOM`, read: onDoc(readCustomizeForm)},
         // the player's page names his news, whose first article is read after it
         {uses: ["readPlayerPage"], what: "a player's page", name: "player.html", path: `/${season}/player?L=${L}&P=${encodeURIComponent(playerId)}`, when: Boolean(playerId), read: (html, found) => {
