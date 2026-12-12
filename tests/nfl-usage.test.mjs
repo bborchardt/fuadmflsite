@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import * as source from "../jobs/nfl-usage.mjs";
 import {MIN_PLAYERS, URLS, make, seasonOf, usage, usageText} from "../jobs/nfl-usage.mjs";
 import {SOURCES} from "../jobs/nfl-data.mjs";
+import {readUsage} from "../site/v2/ui/nfl-usage-model.js";
 import {PLAYER_IDS} from "../jobs/backup-starters.mjs";
 
 // a play as nflverse's play-by-play has it; `more` overrides
@@ -210,6 +211,8 @@ test("the run reads each file as nflverse and ffverse publish them, the playoffs
         }
     });
     assert.deepEqual(read.teams.DAL.weeks[1], {plays: 1, dropbacks: 1, snaps: 59, tgt: 1, ay: 8, car: 0, rzTgt: 1, rzCar: 0});
+    // v2's popup reads every player the run writes
+    assert.equal(readUsage(read).players.size, 321);
 });
 
 test("a file that can't be had fails the source, naming it, so the hub keeps what it has", async () => {

@@ -1938,6 +1938,79 @@ body .fuad-load textarea {
 
 .fuad-nfl-link { display: inline-block; margin-top: 8px; }
 
+/* each played week's expected points (ui/popup.js showExpected), after its points */
+.fuad-popup-weeks-exp .fuad-week { grid-template-columns: 44px minmax(64px, auto) minmax(0, 1fr) 44px 54px; }
+
+.fuad-week-exp { color: var(--fuad-muted); font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* the usage stats (ui/nfl-usage-view.js): the width of both columns, under them */
+.fuad-stats { grid-column: 1 / -1; width: 100%; min-width: 0; box-sizing: border-box; }
+
+.fuad-stats-top { margin: 0 0 8px; font-size: 13px; color: var(--fuad-muted); }
+
+.fuad-stats-top strong { color: var(--fuad-text); font-weight: 600; }
+
+.fuad-stats-switch { margin-bottom: 10px; }
+
+.fuad-layer .fuad-stats-switch button {
+    flex: 1;
+    min-height: 36px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    font: 600 14px var(--fuad-body);
+    color: var(--fuad-muted);
+}
+
+.fuad-layer .fuad-stats-switch button[aria-pressed="true"] { background: var(--fuad-raised); color: var(--fuad-accent); box-shadow: inset 0 -2px 0 var(--fuad-accent); }
+
+.fuad-stats-scroll { overflow-x: auto; border-top: 1px solid var(--fuad-rule); }
+
+.fuad-stats-scroll[hidden],
+.fuad-stats-advanced[hidden] { display: none; }
+
+.fuad-stats table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; font-variant-numeric: tabular-nums; }
+
+/* MFL's own table styles (capitals, its fonts) kept off */
+.fuad-stats th,
+.fuad-stats td {
+    padding: 7px 8px;
+    border-bottom: 1px solid var(--fuad-rule);
+    background: var(--fuad-panel);
+    font-family: var(--fuad-body) !important;
+    font-size: 13px;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.fuad-stats thead th { color: var(--fuad-muted); font-size: 12px; font-weight: 600; }
+
+/* the stat names and the season stay in view as the weeks scroll between them */
+.fuad-stats-usage tbody th,
+.fuad-stats-usage thead td { position: sticky; left: 0; z-index: 1; padding-left: 0; text-align: left; }
+
+.fuad-stats tbody th { color: var(--fuad-muted); font-weight: 400; text-align: left; }
+
+.fuad-stats-usage tbody th { box-shadow: 6px 0 6px -6px rgba(0, 0, 0, 0.5); }
+
+.fuad-stats-usage .fuad-stats-season { position: sticky; right: 0; z-index: 1; font-weight: 700; color: var(--fuad-text); box-shadow: -6px 0 6px -6px rgba(0, 0, 0, 0.5); }
+
+.fuad-stats-advanced { border-top: 1px solid var(--fuad-rule); }
+
+.fuad-stats-advanced table { max-width: 460px; }
+
+.fuad-stats-advanced tbody th { padding-left: 0; padding-right: 4px; white-space: normal; }
+
+.fuad-stats-advanced td { vertical-align: top; }
+
+.fuad-stats-advanced .fuad-stats-now { font-weight: 700; }
+
+.fuad-stats-rank { display: block; color: var(--fuad-muted); font-size: 11px; font-weight: 400; }
+
+.fuad-stats-credit { margin: 6px 0 0 !important; }
+
 @media (max-width: 48em) {
     .fuad-popup-layer { padding: 48px 0 0; }
     .fuad-popup {
@@ -1954,6 +2027,7 @@ body .fuad-load textarea {
     .fuad-popup-col section[aria-labelledby="fuad-popup-bio"] { order: 2; }
     .fuad-popup-col .fuad-nfl { order: 3; }
     .fuad-popup-weeks { order: 1; }
+    .fuad-stats { order: 1; }
     .fuad-popup-body,
     .fuad-popup-body > .fuad-panel-body { gap: 18px; }
 }

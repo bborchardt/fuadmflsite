@@ -825,7 +825,8 @@ class Mfl:
         query = parse_qs(url.query)
         if url.netloc == "bborchardt.github.io":
             # the NFL data hub's files saved here (nfl-data/; the values a sample written by its job's
-            # code for this league's players), as its Pages serves them to MFL's pages
+            # code for this league's players, the usage stats four players' from a run of its job), as
+            # its Pages serves them to MFL's pages
             if url.path.startswith("/fuad-nfl-data/"):
                 hub = SAMPLES / "nfl-data" / url.path[len("/fuad-nfl-data/"):]
                 if not hub.is_file():

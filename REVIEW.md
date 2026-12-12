@@ -148,7 +148,11 @@ from AGENTS.md.
   player popup asks for the NFL contracts once a page, as it first opens, as Pages' cache allows (10
   minutes). While it's down, or the file isn't as the source writes it (logged), the popup leaves the
   section out and is otherwise unaffected. Not this site's Pages (docs/design.md: NFL data).
-  (ui/nfl-contracts.js: `loadContracts`) The popup, Rosters › Players and Moves › Add and Trades ask for the players' values
+  (ui/nfl-contracts.js: `loadContracts`) It asks for the usage stats the same way; while they're down,
+  or not as the source writes them (logged), the popup leaves the Stats section out. Drawing them for
+  the file's own season asks MFL for the league's `rules` export, kept a day and shared with Scores,
+  for the expected points beside each week; without it they're left out. (ui/nfl-usage.js:
+  `loadUsage`; ui/popup.js: `showStats`) The popup, Rosters › Players and Moves › Add and Trades ask for the players' values
   once a page too, a league's `tradeValues` setting naming the file, which the browser keeps until the
   hub's next morning run (a season renewed from: its copy on the league's own Pages, a year); while
   it's down they show the file kept, however old, or with none leave the values out (Players, Add and

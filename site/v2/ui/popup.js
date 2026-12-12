@@ -1,5 +1,5 @@
 // v2's player popup, in place of MFL's (`launch_player_modal`), which is desktop markup that doesn't
-// fit a phone: the player, his contract, news, this season by week, his bio. Information only,
+// fit a phone: the player, his contract, news, this season by week, his stats, his bio. Information only,
 // except opened from Rosters (`window.fuadOpenPlayer`), where it offers the move that fits: Drop
 // and IR for the member's own, Propose a trade for another team's, Add for a free agent.
 
@@ -18,6 +18,8 @@ import {setWatched, watchList, watchState} from "./watch.js";
 import {cents, money, ordinal, yearsText} from "./format.js";
 import {contractSection, loadContracts} from "./nfl-contracts.js";
 import {seasonValues as valuesFor, valueSection, valuesShown} from "./nfl-values.js";
+import {advancedTable, expectedPoints, loadUsage, statsPosition, statsSection, teamLine, usageTable, wireStats} from "./nfl-usage.js";
+import {leagueRules} from "./projections.js";
 import {laterSeason, leagueSettings} from "./context.js";
 
 const CAP_AGE = 2 * 60 * 1000;
@@ -88,7 +90,7 @@ function weeksSection(player, season, currentWeek) {
     <section class="fuad-popup-weeks" aria-labelledby="fuad-popup-weeks">
         <h3 id="fuad-popup-weeks" class="fuad-label fuad-popup-subhead"><span>${esc(season)} by week</span><span class="fuad-popup-sum">${esc(summary)}</span></h3>
         ${shown.map((row) => `
-        <div class="fuad-week">
+        <div class="fuad-week" data-week="${row.week}">
             <span class="fuad-muted">Wk ${row.week}</span>
             <span>${row.bye ? "Bye" : esc(row.opponent)}</span>
             ${row.points !== null
@@ -153,7 +155,51 @@ function seasonValues(context) {
     return leagueSettings(context).then((league) => valuesFor(context.season, laterSeason(league, context.season))).catch(() => null);
 }
 
-function drawPlayer(body, player, {context, franchiseId, teamNames, teamHref, currentWeek, contracts, values, actions = null}) {
+// each played week's expected points beside its points, scored by the league's rules; none without them
+function showExpected(body, stats, position, context) {
+    const expected = new Map(stats.weeks.filter((week) => week.exp).map((week) => [week.week, week.exp]));
+    if (!expected.size) {
+        return;
+    }
+    leagueRules(context).then((rules) => {
+        const weeks = body.querySelector(".fuad-popup-weeks");
+        if (!rules || !weeks) {
+            return;
+        }
+        weeks.classList.add("fuad-popup-weeks-exp");
+        weeks.querySelectorAll(".fuad-week").forEach((row) => {
+            const week = row.querySelector(".fuad-bar") && expected.get(Number(row.dataset.week));
+            row.insertAdjacentHTML("beforeend", `<span class="fuad-week-exp">${week ? `exp ${expectedPoints(week, position, rules).toFixed(1)}` : ""}</span>`);
+        });
+    }).catch((error) => console.warn("[fuad] couldn't draw the expected points:", error));
+}
+
+// the stats once the hub's file is in: the season's, or last season's before the hub has this one's
+// (the offseason, and the season's first days); expected points only beside the season's own weeks
+function showStats(body, player, read, context) {
+    const spot = body.querySelector("[data-stats]");
+    const stats = read && statsPosition(player.position) ? read.players.get(player.id) : null;
+    const season = Number(context.season);
+    if (!spot || !stats || (read.season !== season && read.season !== season - 1)) {
+        if (spot) {
+            spot.remove();
+        }
+        return;
+    }
+    spot.outerHTML = statsSection({
+        season: read.season, line: teamLine(stats, read),
+        usage: usageTable(stats, read, player.position), advanced: advancedTable(stats, read.season, player.position)
+    });
+    const section = body.querySelector(".fuad-stats");
+    if (section) {
+        wireStats(section);
+    }
+    if (read.season === season) {
+        showExpected(body, stats, player.position, context);
+    }
+}
+
+function drawPlayer(body, player, {context, franchiseId, teamNames, teamHref, currentWeek, contracts, values, usage, actions = null}) {
     const ownerId = holderOf(player, player.holders, teamNames);
     const ownerName = ownerId ? teamNames.get(ownerId) || "" : "";
     const mine = Boolean(franchiseId && ownerId === franchiseId);
@@ -174,7 +220,10 @@ function drawPlayer(body, player, {context, franchiseId, teamNames, teamHref, cu
     <div class="fuad-popup-cols">
         <div class="fuad-popup-col">${bioSection(player)}${newsSection(player)}</div>
         <div class="fuad-popup-col"><div data-nfl hidden></div>${weeksSection(player, context.season, currentWeek)}</div>
+        <div data-stats hidden></div>
     </div>`;
+
+    usage.then((read) => showStats(body, player, read, context)).catch((error) => console.warn("[fuad] couldn't draw the usage stats:", error));
 
     // the values once the hub's file is in, as the NFL contract; none for a player FantasyCalc doesn't value
     values.then((read) => {
@@ -317,6 +366,7 @@ export function installPopup({context, franchiseId, teamHref}) {
         // asked once an open, so a failure isn't asked again as the player draws
         let contracts = null;
         let values = null;
+        let usage = null;
         drawPanel(layer.querySelector(".fuad-popup-body"), {
             what: "this player",
             rows: 6,
@@ -325,6 +375,7 @@ export function installPopup({context, franchiseId, teamHref}) {
                 // asked beside MFL's page rather than after it, so it's usually in when the player draws
                 contracts = loadContracts();
                 values = seasonValues(context);
+                usage = loadUsage();
                 if (!players.has(playerId)) {
                     const player = readPlayerPage(await page(`${window.location.origin}/${context.season}/player?L=${context.leagueId}&P=${encodeURIComponent(playerId)}`));
                     if (!player) {
@@ -346,7 +397,7 @@ export function installPopup({context, franchiseId, teamHref}) {
                 }
                 dialog.querySelector("h2").textContent = player.name;
                 dialog.querySelector(".fuad-popup-meta").textContent = [player.position, NFL_TEAMS[player.team] || player.team, player.jersey && `#${player.jersey}`].filter(Boolean).join(" · ");
-                drawPlayer(body, player, {context, franchiseId, teamNames, teamHref, currentWeek: Number(window.liveScoringWeek) || 0, contracts: contracts || loadContracts(), values: values || seasonValues(context), actions});
+                drawPlayer(body, player, {context, franchiseId, teamNames, teamHref, currentWeek: Number(window.liveScoringWeek) || 0, contracts: contracts || loadContracts(), values: values || seasonValues(context), usage: usage || loadUsage(), actions});
             }
         });
     }
