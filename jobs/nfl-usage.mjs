@@ -187,14 +187,12 @@ export function advanced({pbp, ngs, pfr, ftn, ep, season, positionOf, pfrOf}) {
     const regular = new Set(rows.map((play) => Number(play.week)));
     // each team's games, by id, with their week
     const games = new Map();
-    // the weeks of his first and last play for each team: a player traded in the season is held to
-    // each team's games while he was on it
-    const spans = new Map();
+    // the teams he played for each week, for the games he's held to
+    const teamsByWeek = new Map();
     const playedFor = (id, play) => {
         const week = Number(play.week);
-        const mine = spans.get(id) || new Map();
-        const [first, last] = mine.get(play.posteam) || [week, week];
-        spans.set(id, mine.set(play.posteam, [Math.min(first, week), Math.max(last, week)]));
+        const mine = teamsByWeek.get(id) || new Map();
+        teamsByWeek.set(id, mine.set(week, (mine.get(week) || new Set()).add(play.posteam)));
     };
     for (const play of rows) {
         games.set(play.posteam, (games.get(play.posteam) || new Map()).set(play.game_id, Number(play.week)));
@@ -333,8 +331,17 @@ export function advanced({pbp, ngs, pfr, ftn, ep, season, positionOf, pfrOf}) {
     }
     const qualifies = (id, stat) => {
         const s = stats.get(id);
-        const played = [...spans.get(id) || []].reduce((total, [team, [first, last]]) =>
-            total + [...games.get(team).values()].filter((week) => week >= first && week <= last).length, 0);
+        // As the NFL's leaderboards: every game his team has played, whether he played or not. A week
+        // he played counts each team he played for that week; one he didn't, his latest team's before
+        // it (before his first, his first team's).
+        const mine = teamsByWeek.get(id) || new Map();
+        const weeksPlayed = [...mine.keys()].sort((a, b) => a - b);
+        const played = [...regular].reduce((total, week) => {
+            const latest = weeksPlayed.filter((each) => each <= week).pop();
+            const teams = [...mine.get(latest === undefined ? weeksPlayed[0] : latest) || []];
+            const counted = mine.has(week) ? mine.get(week) : teams.slice(latest === undefined ? 0 : -1).slice(0, 1);
+            return total + [...counted].reduce((sum, team) => sum + [...games.get(team).values()].filter((each) => each === week).length, 0);
+        }, 0);
         // an RB's broken tackles are his rushing ones, a receiver's his receiving ones
         const measure = stat === "brokenTackles" && positionOf(id) !== "RB" ? "catch" : MEASURES[stat];
         const count = {pass: s.att, rush: s.car, catch: s.rec}[measure];

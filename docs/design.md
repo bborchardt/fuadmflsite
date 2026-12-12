@@ -749,7 +749,7 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   only its own qualifiers, so others have none. The season is the year's from September, last
   year's before; in September, until each of a season's files is out (or has rows), and while the
   hub has no file of the season's, last season's is made again, unchanged, so the run doesn't fail
-  each morning. A player traded in the season is held to the minimum over all his teams' games.
+  each morning. As the NFL's leaderboards do, the minimum is over every game his team has played, whether he played or not: a week he played counts each team he played for that week, and one he didn't, his latest team's game (before his first, his first team's).
 - **The player popup shows the usage stats** (`ui/nfl-usage.js`) for a QB, RB, WR or TE, in a Stats
   section under the two columns (on a phone, after the season by week), headed with the file's
   season: on a league's season the file is for, or the one after (the offseason, and September before
