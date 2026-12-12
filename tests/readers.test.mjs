@@ -85,6 +85,7 @@ const NOT_PAGES = {
     readRookies: "the commissioner's pasted spreadsheet",
     readSnapshot: "the job's own snapshot in league-data",
     readContracts: "the NFL data hub's contracts/v1.json (tests/nfl-contracts.test.mjs)",
+    readUsage: "the NFL data hub's usage/v1.json (tests/nfl-usage-model.test.mjs)",
     readValues: "FantasyCalc's values, for the NFL data hub (tests/nfl-values.test.mjs)",
     readRedraftTrends: "FantasyCalc's redraft values' trends, for the NFL data hub (tests/nfl-values.test.mjs)",
     readCsv: "nflverse's weekly rosters",

@@ -42,16 +42,24 @@ export async function feedText(context, week) {
     return response.text();
 }
 
+// the league's `rules` export, kept a day, shared with Scores (league.js)
+const rulesExport = (context) => cached(`fuad.rules.${context.season}`, DAY, () => fetchExport(exportUrl(window.location.origin, context.season, "rules", {L: context.leagueId}), "rules", {fetchImpl: pageFetch, init: {cache: "no-store"}, check: lenient}));
+
+// the league's scoring rules (live-scoring.js readRules), or null when they can't be had
+export const leagueRules = (context) => rulesExport(context).then(readRules, (error) => {
+    console.warn("[fuad] couldn't read the scoring rules:", error);
+    return null;
+});
+
 // {projections, rules, week} for `week`, or null; the rules shared with Scores (league.js)
 export async function weekFeed(context, week) {
     if (!(week >= 1)) {
         return null;
     }
-    const host = window.location.origin;
     try {
         const [text, rules, injuries] = await Promise.all([
             feedText(context, week),
-            cached(`fuad.rules.${context.season}`, DAY, () => fetchExport(exportUrl(host, context.season, "rules", {L: context.leagueId}), "rules", {fetchImpl: pageFetch, init: {cache: "no-store"}, check: lenient})),
+            rulesExport(context),
             weekInjuries(context, week)
         ]);
         const projections = readProjections(text);

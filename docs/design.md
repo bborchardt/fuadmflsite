@@ -750,6 +750,23 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   year's before; in September, until each of a season's files is out (or has rows), and while the
   hub has no file of the season's, last season's is made again, unchanged, so the run doesn't fail
   each morning. A player traded in the season is held to the minimum over all his teams' games.
+- **The player popup shows the usage stats** (`ui/nfl-usage.js`) for a QB, RB, WR or TE, in a Stats
+  section under the two columns (on a phone, after the season by week), headed with the file's
+  season: on a league's season the file is for, or the one after (the offseason, and September before
+  the hub has the new season's). A line names his depth chart spot and his latest team's plays a game
+  and pass rate. Usage is a table of every week with the stat names and the season pinned as the
+  weeks scroll sideways, starting at the latest; each position has its own rows (QBs: snap %, pass
+  attempts, carries and share, red-zone attempts and carries; RBs: snap %, carries and targets each
+  with its share, red-zone touches and share, goal-line carries, third-down touches; WRs and TEs: snap
+  %, targets and share, air yards share, WOPR, aDOT, deep targets, red-zone targets and share,
+  end-zone targets). Advanced is the season's figures beside last season's, his place under each one
+  ranked. Standard names, with no explanations, as members can look them up; a credit line names the
+  sources. Each played week of the season by week has its expected points beside its points ("exp
+  18.4"): the week's expected stats scored by the league's `rules` export as MFL scores a stat line
+  (`live-scoring.js`), its whole points per full 30 passing yards included, on the file's own season
+  only. The popup asks for the file as it opens, as it does the contracts, and Pages' cache keeps it
+  10 minutes; one that can't be had or read leaves the section out, logged, and rules that can't be
+  had leave out the expected points.
 - **The hub's page credits each source** (`index.html`, no script), as FantasyCalc's terms ask for
   one link to it anyone can follow without JavaScript or a login.
 
