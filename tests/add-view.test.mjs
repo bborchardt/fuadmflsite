@@ -141,7 +141,10 @@ test("with trade values: a desktop's Redraft and Dynasty columns under Value, a 
 
     const proj = phonePlayers(viewOf({values, state: {show: "proj"}}));
     assert.match(proj, /data-show="proj" aria-pressed="true">Proj/);
-    assert.match(proj, /<span>Proj ↓<\/span>/);
+    // Proj's two columns: the projection, and MFL's % added (a dash before its list is in)
+    assert.match(proj, /data-sort="proj" aria-pressed="true">Proj ↓<\/button><button[^>]*data-sort="added" aria-pressed="false">% Added<\/button>/);
+    assert.match(proj, /<span class="fuad-add-values"><span>6\.3<\/span><span class="fuad-muted">—<\/span><\/span>/);
+    assert.match(phonePlayers(viewOf({values, added: new Map([["higbee", 12.04]]), state: {show: "proj", sort: "added"}})), /<span class="fuad-add-values"><span>6\.3<\/span><span>12%<\/span><\/span>/);
     const value = phonePlayers(viewOf({values, state: {show: "value", sort: "dynasty"}}));
     assert.match(value, /<span class="fuad-add-values"><span>654<\/span><span>1,567<\/span><\/span>/);
     assert.match(value, /data-sort="dynasty" aria-pressed="true">Dynasty<span class="fuad-hidden"> value<\/span> ↓/);

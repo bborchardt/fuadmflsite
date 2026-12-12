@@ -22,6 +22,11 @@ MFL documents little of this.
   phone. Reads sent together share the connections that are open.
 - **Hosts:** league exports go to the league's host (`www44.myfantasyleague.com`); league-independent
   ones (`players`, `injuries`, `nflSchedule`, `myleagues`, `login`) to `api.myfantasyleague.com`.
+- **Most added** (`topAdds`): across MFL's leagues, only from `api.myfantasyleague.com` and without
+  `L` (with it, the API host sends it to the league's host, which refuses it: "This API request must
+  go to api.myfantasyleague.com"), answered to a league host's page (CORS) with no login. Each player
+  is `{id, percent}`, most added first; it gives 51 by default and with `COUNT=1000` about 150, down
+  to 1% (11 Dec 2026). `DAYS` changes nothing, and it doesn't say what period it covers.
 - **JSON:** a one-item list comes back as a bare object, and an empty one is left out. An unpublished
   season's `nflSchedule` returns 404.
 - **Double-encoded text:** MFL sometimes sends text with each of its UTF-8 bytes as a character of

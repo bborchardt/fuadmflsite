@@ -1,5 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {topAddsPercent} from "../site/v2/ui/top-adds.js";
 import {readYears} from "../site/v2/lib/contract-years.js";
 import {
     addBlock,
@@ -254,6 +256,24 @@ test("the Watching chip shows only the watched free agents, with the position an
     assert.deepEqual(ids(freeAgentRows(agents, {sort: "name", watched: new Set(["1", "2"])})), ["1", "2"]);
     assert.deepEqual(ids(freeAgentRows(agents, {sort: "name", pos: "RB", watched: new Set(["1", "2"])})), ["1"]);
     assert.deepEqual(ids(freeAgentRows(agents, {sort: "name"})), ["1", "2", "3"]);
+});
+
+test("% Added sorts MFL's most added first, most added first, the rest after by projection", () => {
+    const player = (id, name, pos, proj) => ({id, name, mflName: name, pos, proj, pts: 0, mark: ""});
+    const agents = [player("1", "Ann Able", "RB", 9), player("2", "Bo Best", "WR", 1), player("3", "Cy Cole", "RB", 5), player("4", "Di Dee", "WR", 2)];
+    const added = new Map([["2", 35.86], ["3", 12.04], ["9", 40]]);
+    const rows = freeAgentRows(agents, {sort: "added", added});
+    assert.deepEqual(rows.map((row) => [row.player.id, row.added]), [["2", 35.86], ["3", 12.04], ["1", null], ["4", null]]);
+    assert.deepEqual(freeAgentRows(agents, {pos: "RB", sort: "added", added}).map((row) => row.player.id), ["3", "1"]);
+    // before MFL's list is in: by projection
+    assert.deepEqual(freeAgentRows(agents, {sort: "added"}).map((row) => row.player.id), ["1", "3", "4", "2"]);
+});
+
+test("MFL's most added are read by id", () => {
+    assert.deepEqual([...topAddsPercent(JSON.parse(readFileSync(new URL("./fixtures/top-adds.json", import.meta.url), "utf8")).topAdds)].slice(0, 2), [["16678", 37.63], ["17538", 35.86]]);
+    // MFL always lists some: none is a change, not "none added"
+    assert.equal(topAddsPercent({}), null);
+    assert.deepEqual([...topAddsPercent({player: [{id: "1", percent: null}, {id: "2", percent: "3.5"}]})], [["2", 3.5]]);
 });
 
 test("a composed bid: its amount as typed, its max, and the same claim twice in a group blocked", () => {
