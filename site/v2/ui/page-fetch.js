@@ -53,6 +53,9 @@ export function keepFor(url, {liveWeek, gameDay}) {
             return MOVES_KEPT;
         case "weeklyResults":
             return week ? 0 : HOUR;
+        // across MFL's leagues, for Moves › Add's % Added
+        case "topAdds":
+            return 3 * HOUR;
         case "injuries":
             // a past week's report is final; this week's (Lineup) is always asked; today's is what
             // shows a starter ruled out, so on game days it's kept only a few minutes

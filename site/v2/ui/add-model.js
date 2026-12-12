@@ -316,7 +316,8 @@ export const cutLater = (salary, years) => capPenalty(years, salary);
 // Free agents for the list, MFL's projection first. `blocked` is droppedByTeam's map. `values`: the
 // players' trade values (ui/nfl-values.js), each row's `value` ({redraft, dynasty} or null), sorted
 // by either highest first, a player without one last; without them a value sort is the projection's.
-export function freeAgentRows(freeAgents, {blocked = new Map(), text = "", pos = "ALL", sort = "proj", bids = true, watched = null, values = null}) {
+// `added`: MFL's most added (ui/top-adds.js), id → percent, for sort "added": most added first, the rest after.
+export function freeAgentRows(freeAgents, {blocked = new Map(), text = "", pos = "ALL", sort = "proj", bids = true, watched = null, values = null, added = null}) {
     const query = normalize(text);
     const rows = freeAgents
         .filter((player) => (pos === "ALL" || player.pos === pos) && (!query || normalize(player.name).includes(query)) && (!watched || watched.has(player.id)))
@@ -325,7 +326,7 @@ export function freeAgentRows(freeAgents, {blocked = new Map(), text = "", pos =
             // with no bid run left, a bid-only player can't be had
             const late = !bids && bidOnly(player);
             const value = values ? values.players.get(player.id) || null : null;
-            return {player, value, bid: bidOnly(player), off: Boolean(until) || late, why: until ? reAddText(until) : late ? "No bid runs left" : player.mark === "!" ? "Game started" : ""};
+            return {player, value, added: added && added.has(player.id) ? added.get(player.id) : null, bid: bidOnly(player), off: Boolean(until) || late, why: until ? reAddText(until) : late ? "No bid runs left" : player.mark === "!" ? "Game started" : ""};
         });
     const valued = (kind) => (a, b) => {
         const [x, y] = [a.value && a.value[kind], b.value && b.value[kind]];
@@ -336,9 +337,10 @@ export function freeAgentRows(freeAgents, {blocked = new Map(), text = "", pos =
         pts: (a, b) => (b.player.pts || 0) - (a.player.pts || 0) || (b.player.proj || 0) - (a.player.proj || 0),
         name: () => 0,
         redraft: valued("redraft"),
-        dynasty: valued("dynasty")
+        dynasty: valued("dynasty"),
+        added: (a, b) => (a.added === null ? 1 : 0) - (b.added === null ? 1 : 0) || (b.added || 0) - (a.added || 0) || by.proj(a, b)
     };
-    const key = values || !["redraft", "dynasty"].includes(sort) ? sort : "proj";
+    const key = sort === "added" ? (added ? "added" : "proj") : values || !["redraft", "dynasty"].includes(sort) ? sort : "proj";
     return rows.sort((a, b) => by[key](a, b) || a.player.mflName.localeCompare(b.player.mflName));
 }
 

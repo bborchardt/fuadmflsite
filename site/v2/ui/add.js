@@ -18,6 +18,7 @@ import {mflConfirm, mflFetch} from "./page-fetch.js";
 import {httpStatus} from "../lib/mfl.js";
 import {postToContractTopic} from "./lengths-form.js";
 import {CONTRACT_WINDOW_TEXT} from "../lib/adds.js";
+import {topAdds} from "./top-adds.js";
 import {watchList, whenPopupClosed} from "./watch.js";
 import {loadValues} from "./nfl-values.js";
 import {laterSeason, leagueSettings} from "./context.js";
@@ -234,6 +235,20 @@ export async function drawAdd({context, franchiseId, source = document, mount: g
             }
         }, (error) => console.warn("[fuad] couldn't load the players' values:", error));
     }
+    // MFL's most added (top-adds.js), for the % Added column, which shows dashes until they're in;
+    // today's, so on the league's newest season only, as the values are
+    let added = null;
+    function askAdded() {
+        leagueSettings(context).then((league) => (laterSeason(league, context.season) ? null : topAdds(context.season))).then((found) => {
+            if (!found) {
+                return;
+            }
+            added = found;
+            if (state.data && mount.isConnected && shown()) {
+                render();
+            }
+        }, (error) => console.warn("[fuad] couldn't load MFL's most added:", error));
+    }
     window.addEventListener("fuad-watch", () => {
         if (state.watching && state.data && mount.isConnected) {
             whenPopupClosed(render);
@@ -270,7 +285,7 @@ export async function drawAdd({context, franchiseId, source = document, mount: g
     function view() {
         return {
             state, team: team(), phase: checks(), banner: theBanner(), groups: views(), rounds: rounds(), nextRound: nextRound(), maxGroups: state.data.maxGroups, positions: state.data.positions, lists, names,
-            wide: wide.matches, watched, values, runsLeft: runsLeft(), now: now(), franchiseId, canMove: (action, key) => Boolean(claimLink(source, action, key))
+            wide: wide.matches, watched, values, added, runsLeft: runsLeft(), now: now(), franchiseId, canMove: (action, key) => Boolean(claimLink(source, action, key))
         };
     }
 
@@ -865,9 +880,9 @@ export async function drawAdd({context, franchiseId, source = document, mount: g
             state.screen = "review";
             window.history.pushState({fuadAdd: "review", depth}, "", stepUrl("review"));
         }
-        // a phone sorts only by what its Show shows, and says so
+        // a phone sorts only by what its Show shows (Proj's % Added too), and says so
         if (!wide.matches) {
-            state.sort = state.show !== "value" ? "proj" : ["redraft", "dynasty"].includes(state.sort) ? state.sort : "dynasty";
+            state.sort = state.show !== "value" ? (state.sort === "added" ? "added" : "proj") : ["redraft", "dynasty"].includes(state.sort) ? state.sort : "dynasty";
         }
         // the dialog closes for the phone's screens without dropping the move
         keepCompose = true;
@@ -904,6 +919,7 @@ export async function drawAdd({context, franchiseId, source = document, mount: g
         }
         render();
         askValues();
+        askAdded();
         // Rosters' Add opens with its player chosen (`#player-<id>`, on the home page `#moves-add/player-<id>`)
         const asked = askedPlayer(given ? "moves-add" : null);
         if (asked && state.data && !addsClosed(phase())) {

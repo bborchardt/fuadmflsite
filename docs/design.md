@@ -678,7 +678,10 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   adds Redraft and Dynasty after Years, under one Value heading, each sortable; a phone shows two
   number columns, and its Show row picks points or values, kept as the filters are. Add puts them after Pts in its free agents' list as Players does;
   a phone's Show swaps the projection for them, sorted by dynasty, and like the rest of Add's list
-  starts afresh each visit, as Add writes. Trades shows each player's two and each pick's one, with no
+  starts afresh each visit, as Add writes. Add also has % Added after Pos: MFL's most added across
+  its leagues (`topAdds`, docs/mfl.md), each sortable, a dash for a player it doesn't list, those
+  after when sorted by it; on a phone, Proj's side of Show pairs it with the projection. It's asked
+  as Add opens and kept 3 hours, and the list doesn't wait for it. Trades shows each player's two and each pick's one, with no
   totals. A proposal's sides add Redraft and Dynasty after Salary from 1024px; narrower, each side
   shows two headed columns, Years and Salary or with Show the two values (starting afresh, as Trades
   writes), since a line of both under each name was busy. An offer to the member and the phone's

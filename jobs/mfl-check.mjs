@@ -49,6 +49,7 @@ export function exportChecks({week, inSeason}) {
         {type: "futureDraftPicks"},
         {type: "playerScores", params: {W: "YTD"}},
         {type: "nflByeWeeks", base: "api"},
+        {type: "topAdds", base: "api"},
         {type: "projectedScores", params: {W: week}, when: inSeason && week > 0},
         {type: "nflSchedule", params: {W: week}, base: "api", when: inSeason && week > 0}
     ].filter((each) => each.when !== false);

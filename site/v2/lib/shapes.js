@@ -77,6 +77,8 @@ export const SHAPES = {
     // League's live scores are worked out from them (ui/live-scoring.js readRules); MFL gives each field as {$t}
     rules: [{path: ["positionRules"], need: ["positions"]}, {path: ["positionRules", "rule"], need: ["event", "points", "range"]}],
     injuries: [{path: ["injury"], need: ["id", "status"]}],
+    // Moves › Add's % Added: across MFL's leagues
+    topAdds: [{path: ["player"], need: ["id", "percent"], numbers: ["percent"]}],
     calendar: [{path: ["event"], need: ["type", "start_time"], numbers: ["start_time"]}],
     // who starts, and a player's points and seconds left where the stats feed can't be read
     liveScoring: [

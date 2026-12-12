@@ -5238,7 +5238,7 @@ html:not(.fuad-add-on) .fuad-add-layer { display: none; }
 
 #fuad-add .fuad-add-pos[aria-pressed="true"] { background: var(--fuad-text); color: var(--fuad-page); }
 
-#fuad-add .fuad-add-sorted { display: flex; justify-content: flex-end; padding: 0 2px; margin-bottom: -10px; }
+#fuad-add .fuad-add-sorted { display: flex; justify-content: flex-end; padding: 0 2px; }
 
 #fuad-add .fuad-add-fas { list-style: none; margin: 0; padding: 0; }
 
@@ -5265,7 +5265,6 @@ html:not(.fuad-add-on) .fuad-add-layer { display: none; }
 .fuad-add-layer .fuad-add-drop:disabled .fuad-add-name { color: var(--fuad-muted); }
 
 /* as bold as the values Show puts in its place, so switching changes the numbers, not their look */
-#fuad-add .fuad-add-proj { grid-row: span 2; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
 
 /* the players' trade values (ui/nfl-values.js): a phone shows them in the projection's place with
    Show, two columns each under its sort heading */
@@ -5285,7 +5284,6 @@ html:not(.fuad-add-on) .fuad-add-layer { display: none; }
 #fuad-add .fuad-add-sorted .fuad-add-sort::after { content: ""; position: absolute; left: -3px; right: -3px; top: -8px; bottom: -4px; }
 
 /* the headings sit above the list, not overlapping its first row as the plain label does */
-#fuad-add .fuad-add-sorted.fuad-add-sorted-by { margin-bottom: 0; }
 
 #fuad-add .fuad-add-sorted .fuad-add-sort[aria-pressed="true"] { color: var(--fuad-text); }
 
@@ -5562,7 +5560,7 @@ html:not(.fuad-add-on) .fuad-add-layer { display: none; }
     #fuad-add .fuad-add-fa-line {
         display: grid;
         /* Pos, Proj and Pts narrow, so the projection sits by the name; the text columns spread */
-        grid-template-columns: minmax(180px, 300px) 56px 64px 104px repeat(3, minmax(56px, 1fr)) 104px;
+        grid-template-columns: minmax(180px, 300px) 56px 80px 64px 104px repeat(3, minmax(56px, 1fr)) 104px;
         gap: 0 8px;
         align-items: center;
         min-height: 44px;
@@ -5571,8 +5569,8 @@ html:not(.fuad-add-on) .fuad-add-layer { display: none; }
         font-size: 14px;
     }
     /* with the two values after Pts, under a Value label */
-    #fuad-add .fuad-add-valued { min-width: 1060px; }
-    #fuad-add .fuad-add-valued .fuad-add-fa-line { grid-template-columns: minmax(180px, 300px) 56px 64px 72px 84px 84px repeat(3, minmax(48px, 1fr)) 96px; }
+    #fuad-add .fuad-add-valued { min-width: 950px; }
+    #fuad-add .fuad-add-valued .fuad-add-fa-line { grid-template-columns: minmax(160px, 300px) 56px 80px 64px 72px 84px 84px repeat(3, minmax(48px, 1fr)) 96px; }
     #fuad-add .fuad-add-valued .fuad-add-columns { padding-top: 24px; }
     #fuad-add .fuad-add-value-col { position: relative; }
     #fuad-add .fuad-add-value-head { position: absolute; top: -22px; left: 0; width: calc(200% + 8px); padding-bottom: 3px; border-bottom: 1px solid var(--fuad-rule); text-align: center; }

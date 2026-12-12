@@ -49,7 +49,14 @@ export const moveChecks = (v) => composeCheck(v.team, v.state.compose, {phase: v
 
 // the free agents listed, as filtered and sorted
 export const freeAgentList = (v) => freeAgentRows(v.lists.add, {blocked: droppedByTeam(v.team.players, v.franchiseId, v.now), text: v.state.q, pos: v.state.pos,
-    sort: v.state.sort, bids: v.runsLeft, watched: v.state.watching ? v.watched : null, values: v.values});
+    sort: v.state.sort, bids: v.runsLeft, watched: v.state.watching ? v.watched : null, values: v.values, added: v.added});
+
+// the % Added column's figure: a dash for a player MFL doesn't list, or before its list is in
+const addedText = (row) => (row.added === null ? "—" : `${Math.round(row.added)}%`);
+const addedCell = (row, cls = "") => {
+    const classes = [cls, row.added === null ? "fuad-muted" : ""].filter(Boolean).join(" ");
+    return `<span${classes ? ` class="${classes}"` : ""}>${esc(addedText(row))}</span>`;
+};
 
 // a free agent's value, or a dash where FantasyCalc gives none
 const valueCell = (row, kind, cls = "") => {
@@ -194,7 +201,7 @@ export function freeAgentRowsMarkup(v, list = freeAgentList(v)) {
     return list.map((row) => `<li><button type="button" class="fuad-add-fa" data-act="pick-fa" data-id="${esc(row.player.id)}"${row.off ? " disabled" : ""}>
         <span class="fuad-add-name">${esc(row.player.name)}</span>
         ${byValue ? `<span class="fuad-add-values">${valueCell(row, "redraft")}${valueCell(row, "dynasty")}</span>`
-        : `<span class="fuad-add-proj${row.player.proj ? "" : " fuad-muted"}">${esc(fmtProj(row.player.proj || 0))}</span>`}
+        : `<span class="fuad-add-values"><span${row.player.proj ? "" : ' class="fuad-muted"'}>${esc(fmtProj(row.player.proj || 0))}</span>${addedCell(row)}</span>`}
         <span class="fuad-meta">${faMeta(row.player, {showBidOnly: window_ && row.bid})}${row.why ? ` · <strong>${esc(row.why)}</strong>` : ""}</span>
     </button></li>`).join("");
 }
@@ -207,7 +214,8 @@ export function phonePlayers(v) {
     const sortBy = (key, label) => `<button type="button" class="fuad-add-sort fuad-num" data-act="sort" data-sort="${key}" aria-pressed="${v.state.sort === key}">${label}${v.state.sort === key ? " ↓" : ""}</button>`;
     return `${searchMarkup(v.state)}${chipsMarkup(v)}
     ${v.values ? `<div class="fuad-add-show" role="group" aria-label="Show"><span class="fuad-meta">Show</span>${choice("proj", "Proj")}${choice("value", "Value")}</div>` : ""}
-    <div class="fuad-add-sorted fuad-meta${byValue ? " fuad-add-sorted-by" : ""}">${byValue ? `<span class="fuad-add-values">${sortBy("redraft", 'Redraft<span class="fuad-hidden"> value</span>')}${sortBy("dynasty", 'Dynasty<span class="fuad-hidden"> value</span>')}</span>` : "<span>Proj ↓</span>"}</div>
+    <div class="fuad-add-sorted fuad-meta">${byValue ? `<span class="fuad-add-values">${sortBy("redraft", 'Redraft<span class="fuad-hidden"> value</span>')}${sortBy("dynasty", 'Dynasty<span class="fuad-hidden"> value</span>')}</span>`
+        : `<span class="fuad-add-values">${sortBy("proj", "Proj")}${sortBy("added", "% Added")}</span>`}</div>
     <ul class="fuad-add-fas" data-fa-list>${freeAgentRowsMarkup(v, list)}</ul>
     ${noMatch(list)}${creditMarkup(v)}`;
 }
@@ -345,6 +353,7 @@ function freeAgentLine(row, {window_, block, valued}) {
     return `<div class="fuad-add-fa-line" role="row">
     <span role="cell" class="fuad-add-fa-name"><button type="button" class="fuad-name" data-act="popup" data-id="${esc(row.player.id)}">${esc(row.player.name)}</button>${injury ? `<span class="fuad-tag fuad-tag-${injuryTone}">${esc(injury)}</span>` : ""}${window_ && row.bid ? '<span class="fuad-bid-only">bid only</span>' : ""}${row.why ? `<span class="fuad-muted fuad-add-why">${esc(row.why)}</span>` : ""}</span>
     <span role="cell" class="fuad-mid fuad-muted">${esc(row.player.pos)}</span>
+    ${addedCell(row, "fuad-num").replace("<span", '<span role="cell"')}
     <span role="cell" class="fuad-num${row.player.proj ? "" : " fuad-muted"}">${esc(fmtProj(row.player.proj || 0))}</span>
     <span role="cell" class="fuad-num">${esc(fmtProj(row.player.pts))}</span>
     ${valued ? `${valueCell(row, "redraft", "fuad-num").replace("<span", '<span role="cell"')}${valueCell(row, "dynasty", "fuad-num").replace("<span", '<span role="cell"')}` : ""}
@@ -367,7 +376,7 @@ export function deskHome(v) {
     <section class="fuad-panel fuad-add-free" aria-labelledby="fuad-add-free">
         <div class="fuad-add-free-head"><h2 id="fuad-add-free">Free agents</h2>${searchMarkup(state)}${chipsMarkup(v)}</div>
         <div class="fuad-table-scroll"><div class="fuad-add-fa-table${v.values ? " fuad-add-valued" : ""}" role="table" aria-label="Free agents">
-            <div class="fuad-add-fa-line fuad-add-columns" role="row"><span role="columnheader">${head("name", "Player")}</span><span role="columnheader" class="fuad-mid">Pos</span><span role="columnheader" class="fuad-num">${head("proj", "Proj", " fuad-num")}</span><span role="columnheader" class="fuad-num">${head("pts", "Pts", " fuad-num")}</span>${v.values ? `<span role="columnheader" class="fuad-num fuad-add-value-col"><span class="fuad-add-value-head" aria-hidden="true">Value</span>${head("redraft", 'Redraft<span class="fuad-hidden"> value</span>', " fuad-num")}</span><span role="columnheader" class="fuad-num">${head("dynasty", 'Dynasty<span class="fuad-hidden"> value</span>', " fuad-num")}</span>` : ""}<span role="columnheader" class="fuad-mid">NFL</span><span role="columnheader" class="fuad-mid">Opp</span><span role="columnheader" class="fuad-mid">Bye</span><span role="columnheader"></span></div>
+            <div class="fuad-add-fa-line fuad-add-columns" role="row"><span role="columnheader">${head("name", "Player")}</span><span role="columnheader" class="fuad-mid">Pos</span><span role="columnheader" class="fuad-num">${head("added", "% Added", " fuad-num")}</span><span role="columnheader" class="fuad-num">${head("proj", "Proj", " fuad-num")}</span><span role="columnheader" class="fuad-num">${head("pts", "Pts", " fuad-num")}</span>${v.values ? `<span role="columnheader" class="fuad-num fuad-add-value-col"><span class="fuad-add-value-head" aria-hidden="true">Value</span>${head("redraft", 'Redraft<span class="fuad-hidden"> value</span>', " fuad-num")}</span><span role="columnheader" class="fuad-num">${head("dynasty", 'Dynasty<span class="fuad-hidden"> value</span>', " fuad-num")}</span>` : ""}<span role="columnheader" class="fuad-mid">NFL</span><span role="columnheader" class="fuad-mid">Opp</span><span role="columnheader" class="fuad-mid">Bye</span><span role="columnheader"></span></div>
             <div role="rowgroup" data-fa-list>${freeAgentRowsMarkup(v, list)}</div>
         </div></div>
         ${noMatch(list)}${creditMarkup(v)}
