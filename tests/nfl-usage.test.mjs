@@ -258,6 +258,37 @@ test("a player traded in the season is held to each team's games while he was on
     assert.equal(players.get("m-WR1").advanced[2026].targetEpa.length, 3);
 });
 
+test("a player is held to every game his team has played, not just the weeks he played", () => {
+    const catch_ = (more) => play({receiver_player_id: "WR1", complete_pass: 1, ...more});
+    const filler = (week) => play({game_id: `2026_0${week}_DAL_WAS`, week, receiver_player_id: "F0"});
+    // DAL plays weeks 1 (data's filler), 2 and 3. 4 catches, all in its third game: 1.33 a team game,
+    // under the 1.875; 6 are over
+    const late = {game_id: "2026_03_DAL_WAS", week: 3};
+    const short = usage(data({pbp: [filler(2), ...Array.from({length: 4}, () => catch_(late))]}));
+    assert.equal(short.players.get("m-WR1").advanced[2026].targetEpa.length, 1);
+    const enough = usage(data({pbp: [filler(2), ...Array.from({length: 6}, () => catch_(late))]}));
+    assert.equal(enough.players.get("m-WR1").advanced[2026].targetEpa.length, 3);
+    // hurt after week 1: DAL's later games count too
+    const hurt = usage(data({pbp: [...Array.from({length: 4}, () => catch_({})), filler(2), filler(3)]}));
+    assert.equal(hurt.players.get("m-WR1").advanced[2026].targetEpa.length, 1);
+});
+
+test("a player back with a team he left, or with two teams in a week, is held to the games he could have played", () => {
+    const catch_ = (more) => play({receiver_player_id: "WR1", complete_pass: 1, ...more});
+    const game = (week, team, other) => ({game_id: `2026_0${week}_${team}_${other}`, week, posteam: team});
+    // DAL in week 1, NYG in week 2, DAL again in week 4; DAL's week-3 game (NYG has a bye) isn't his,
+    // nor NYG's week-4 game: 3 games, so 6 catches qualify (1.875 a game) and 5 don't
+    const others = [play({...game(3, "DAL", "WAS"), receiver_player_id: "F0"}), play({...game(4, "NYG", "PHI"), receiver_player_id: "F0"})];
+    const back = (count) => [catch_({}), ...Array.from({length: count - 2}, () => catch_(game(2, "NYG", "DAL"))), catch_(game(4, "DAL", "WAS"))];
+    assert.equal(usage(data({pbp: [...others, ...back(6)]})).players.get("m-WR1").advanced[2026].targetEpa.length, 3);
+    assert.equal(usage(data({pbp: [...others, ...back(5)]})).players.get("m-WR1").advanced[2026].targetEpa.length, 1);
+    // DAL's and NYG's week-2 games both his, and DAL's week 1 before them: 3 games, so 6 catches
+    // qualify and 5 don't
+    const both = (count) => [catch_(game(2, "DAL", "WAS")), ...Array.from({length: count - 1}, () => catch_(game(2, "NYG", "PHI")))];
+    assert.equal(usage(data({pbp: both(6)})).players.get("m-WR1").advanced[2026].targetEpa.length, 3);
+    assert.equal(usage(data({pbp: both(5)})).players.get("m-WR1").advanced[2026].targetEpa.length, 1);
+});
+
 test("a play called back for a penalty isn't a QB's dropback", () => {
     const {players} = usage(data({pbp: [play({play_type: "no_play", receiver_player_id: null, epa: -3})]}));
     // the filler's target alone, at 0 (one attempt: no rank)
