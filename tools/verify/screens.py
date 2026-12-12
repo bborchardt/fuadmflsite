@@ -1000,8 +1000,9 @@ def open_screen(browser, site, name, width):
     context.add_init_script(INIT.replace('window.fuadSettings = {extends: "48571"};', swaps.get("settings", 'window.fuadSettings = {extends: "48571"};')))
     context.add_init_script(NO_READ_GAP)
     if "kept" in swaps:
-        # a view's state as ui/kept.js keeps it in the history entry, which Back finds
-        context.add_init_script(f"history.replaceState({{fuadKept: {json.dumps(swaps['kept'])}}}, '');")
+        # a view's state as ui/kept.js keeps it in the history entry, which Back finds; the site's page
+        # only, as Firefox's page crashes on the blank one before it
+        context.add_init_script(f"if (location.protocol.startsWith('http')) history.replaceState({{fuadKept: {json.dumps(swaps['kept'])}}}, '');")
     if "flash" in swaps:
         # once per chain: a reload a step causes leaves storage as the page left it
         key, value = swaps["flash"]
