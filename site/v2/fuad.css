@@ -3479,7 +3479,8 @@ body #fuad-home select {
 /* Players: the find box and chips, then the table; on desktop it scrolls inside itself */
 #fuad-rosters .fuad-players { padding-bottom: 12px; }
 
-#fuad-rosters .fuad-players .fuad-values-credit { margin: 12px 0 0; }
+#fuad-rosters .fuad-players .fuad-values-credit,
+#fuad-rosters .fuad-players .fuad-stats-credit { margin: 12px 0 0 !important; }
 
 /* Players' Value label over its two columns (the same width), ruled to show which: a desktop's, as
    a phone's Show row says which they are */
@@ -3807,20 +3808,56 @@ body #fuad-home select {
     #fuad-rosters .fuad-player-table .fuad-col-dynasty { width: 68px; }
 }
 
-/* the two value columns take a name under 140px until 1024px: a table with them stays a phone's until
-   then, its Show row picking points or values wherever it is */
+/* the two value columns take a name under 140px until 1024px: the table stays a phone's until then,
+   its Show row (rosters-view.js playerChips) a phone's wherever it is */
 @media (min-width: 57.01em) and (max-width: 64em) {
-    #fuad-rosters .fuad-valued .fuad-wide { display: none; }
-    #fuad-rosters .fuad-valued .fuad-phone-only { display: block !important; }
-    #fuad-rosters .fuad-valued .fuad-col-projected,
-    #fuad-rosters .fuad-valued .fuad-col-points,
-    #fuad-rosters .fuad-valued .fuad-col-salary { width: 60px; }
-    #fuad-rosters .fuad-valued .fuad-col-redraft,
-    #fuad-rosters .fuad-valued .fuad-col-dynasty { width: 68px; }
+    #fuad-rosters .fuad-player-table .fuad-wide { display: none; }
+    #fuad-rosters .fuad-player-table .fuad-phone-only { display: block !important; }
+    #fuad-rosters .fuad-player-table .fuad-col-projected,
+    #fuad-rosters .fuad-player-table .fuad-col-points,
+    #fuad-rosters .fuad-player-table .fuad-col-salary { width: 60px; }
+    #fuad-rosters .fuad-player-table .fuad-col-redraft,
+    #fuad-rosters .fuad-player-table .fuad-col-dynasty { width: 68px; }
 }
 
+#fuad-rosters .fuad-show-note { align-self: center; margin-left: 4px; }
+
+/* Stats: more columns than fit, so the table scrolls sideways inside itself, the player (and a
+   desktop's position) staying; each column as wide as its figures, its heading wrapping */
+#fuad-rosters .fuad-players-scroll.fuad-stats-scroll { overflow-x: auto; }
+#fuad-rosters .fuad-player-table.fuad-stats-table { table-layout: auto; width: max-content; min-width: 100%; }
+#fuad-rosters .fuad-stats-table th:not(.fuad-col-name):not(.fuad-team),
+#fuad-rosters .fuad-stats-table td:not(.fuad-col-name) { width: auto; white-space: nowrap; }
+#fuad-rosters .fuad-stats-table thead th { vertical-align: bottom; }
+#fuad-rosters .fuad-stats-table thead .fuad-sort { display: inline-block; max-width: 84px; white-space: normal; text-align: right; }
+#fuad-rosters .fuad-stats-table .fuad-col-name,
+#fuad-rosters .fuad-stats-table .fuad-team { box-sizing: border-box; width: 180px; min-width: 180px; max-width: 180px; }
+#fuad-rosters .fuad-stats-table .fuad-col-position { box-sizing: border-box; width: 48px; min-width: 48px; }
+#fuad-rosters .fuad-stats-table .fuad-pin { position: sticky; left: 0; z-index: 1; background: var(--fuad-panel); }
+#fuad-rosters .fuad-stats-table .fuad-row-mine .fuad-pin { background: var(--fuad-raised); }
+#fuad-rosters .fuad-stats-table .fuad-pin-next { left: var(--fuad-stats-name, 180px); box-shadow: 8px 0 8px -8px rgba(0, 0, 0, 0.7); }
+#fuad-rosters .fuad-stats-groups > * { padding-bottom: 0; border-top: 0; border-bottom: 0; }
+#fuad-rosters .fuad-stats-group { text-align: left; }
+/* the group's name stays in sight beside the pinned columns as its columns scroll under them */
+#fuad-rosters .fuad-stats-group > span { display: block; position: sticky; left: calc(var(--fuad-stats-name, 180px) + 56px); padding: 0 0 4px 8px; border-bottom: 1px solid var(--fuad-rule); }
+#fuad-rosters .fuad-stats-table .fuad-below { color: var(--fuad-faint); }
+
+/* a desktop's Stats: as tall as the window at most, so its sideways scrollbar is in sight, the list
+   scrolling inside it under its headings */
 @media (min-width: 64.01em) {
-    #fuad-rosters .fuad-show-row { display: none; }
+    /* ruled off at its foot, where the list it scrolls is cut */
+    #fuad-rosters .fuad-players-scroll.fuad-stats-scroll { max-height: calc(100vh - 24px); overflow-y: auto; border-bottom: 1px solid var(--fuad-rule); }
+    #fuad-rosters .fuad-stats-table thead > tr > * { position: sticky; top: 0; z-index: 1; background: var(--fuad-panel); }
+    /* under the group headings' row, as tall as rosters.js measures it */
+    #fuad-rosters .fuad-stats-table thead > tr + tr > * { top: var(--fuad-stats-groups, 30px); }
+    #fuad-rosters .fuad-stats-table thead .fuad-pin { z-index: 2; }
+}
+
+/* a phone's Stats: the player alone stays, narrower, his position and team under his name */
+@media (max-width: 64em) {
+    #fuad-rosters .fuad-stats-table .fuad-col-name,
+    #fuad-rosters .fuad-stats-table .fuad-team { width: 120px; min-width: 120px; max-width: 120px; box-shadow: 8px 0 8px -8px rgba(0, 0, 0, 0.7); }
+    #fuad-rosters .fuad-stats-group > span { left: calc(var(--fuad-stats-name, 120px) + 8px); }
 }
 
 /* a highlighted row (yours) gets room around its text; the text stays in line with the other rows */

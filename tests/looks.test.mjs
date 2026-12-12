@@ -284,7 +284,7 @@ test("every look has its colors, and they stand out from its backgrounds", () =>
         const pairs = [
             ...["text", "soft", "muted", "accent", "good", "bad", "caution"].flatMap((fg) =>
                 ["page", "panel", "raised", "quiet", "band"].map((bg) => [fg, bg, 4.5])),
-            ["faint", "page", 3], ["faint", "panel", 3],
+            ["faint", "page", 3], ["faint", "panel", 3], ["faint", "raised", 3],
             ["on-accent", "accent", 4.5], ["on-accent", "accent-hover", 4.5]
         ];
         for (const [fg, bg, least] of pairs) {

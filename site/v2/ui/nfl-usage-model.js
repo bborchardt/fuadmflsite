@@ -169,3 +169,103 @@ export function expectedPoints(expected, position, rules) {
     }
     return scoreStats(stats, position, rules);
 }
+
+// ---- Players › Stats ----
+
+// a figure for a column: "—" for one he hasn't
+const shown = (format) => (value) => (value === null ? "—" : format(value));
+const whole = shown((value) => String(Math.round(value)));
+const share100 = shown((value) => `${Math.round(value)}%`);
+const tenths = shown((value) => value.toFixed(1));
+const hundredths = shown((value) => value.toFixed(2));
+const signedTenths = shown(signed(1));
+const signedHundredths = shown(signed(2));
+const percentTenths = shown(percentOf(1));
+const ofTeam = (part, whole_) => (whole_ > 0 ? part / whole_ * 100 : null);
+
+// the figures each advanced one is ranked against, as the hub has it (jobs/nfl-usage.mjs MEASURES): a
+// receiver's broken tackles are his catches', an RB's his carries'
+export const MEASURE = {
+    epa: "pass", cpoe: "pass", passAdot: "pass", timeToThrow: "pass", aggressiveness: "pass", pressure: "pass", badThrow: "pass",
+    ryoe: "rush", yacPerCarry: "rush", rushEpa: "rush", eightBox: "rush",
+    separation: "catch", yacOverExpected: "catch", racr: "catch", targetEpa: "catch", drop: "catch", catchable: "catch", contested: "catch"
+};
+// the hub ranks a figure only for a player over its minimum, and always ranks these, which every
+// player with the plays has (from the play-by-play): ranked on any, he's over the minimum
+const ALWAYS_RANKED = {pass: ["epa"], rush: ["rushEpa"], catch: ["racr", "targetEpa"]};
+
+// The season's figures, as numbers (null for one he hasn't), for Players' Stats columns and sorts, and
+// the advanced ones he's under the minimum for, which a column dims and sorts last. Expected points
+// are the season's, scored by the league's rules; null without them.
+export function seasonFigures(player, read, position, rules) {
+    const teamOf = (week) => (read.teams.get(week.team) || new Map()).get(week.week) || {};
+    const mine = sum(player.weeks, COUNTS);
+    const team = sum(player.weeks.map(teamOf), TEAM_COUNTS);
+    const advanced = (player.advanced || {})[read.season] || {};
+    const value = (stat) => (advanced[stat] ? advanced[stat][0] : null);
+    const ranked = (measure) => ALWAYS_RANKED[measure].some((stat) => (advanced[stat] || []).length === 3);
+    const figures = {
+        expPts: rules ? player.weeks.reduce((all, week) => all + (week.exp ? expectedPoints(week.exp, position, rules) : 0), 0) : null,
+        snap: ofTeam(mine.snaps, team.snaps), att: mine.att, tgt: mine.tgt, tgtShare: ofTeam(mine.tgt, team.tgt), car: mine.car,
+        carShare: ofTeam(mine.car, team.car), airShare: ofTeam(mine.ay, team.ay),
+        wopr: team.tgt > 0 && team.ay > 0 ? 1.5 * mine.tgt / team.tgt + 0.7 * mine.ay / team.ay : null,
+        adot: mine.tgt > 0 ? mine.ay / mine.tgt : null, deep: mine.deep, rzTgt: mine.rzTgt, rzTgtShare: ofTeam(mine.rzTgt, team.rzTgt),
+        rzTouches: mine.rzTgt + mine.rzCar, rzTouchShare: ofTeam(mine.rzTgt + mine.rzCar, team.rzTgt + team.rzCar),
+        rzAtt: mine.rzAtt, rzCar: mine.rzCar, glCar: mine.glCar, ezTgt: mine.ezTgt, thirdDown: mine.thirdDown,
+        brokenTackles: value("brokenTackles"),
+        expPassTds: advanced.passTds ? advanced.passTds[0] : null, passTds: advanced.passTds ? advanced.passTds[1] : null,
+        expTds: advanced.tds ? advanced.tds[0] : null, tds: advanced.tds ? advanced.tds[1] : null,
+        expYards: advanced.yards ? advanced.yards[0] : null, yards: advanced.yards ? advanced.yards[1] : null
+    };
+    const below = new Set();
+    for (const [stat, measure] of Object.entries(MEASURE)) {
+        figures[stat] = value(stat === "passAdot" ? "adot" : stat);
+        if (!ranked(measure)) {
+            below.add(stat);
+        }
+    }
+    if (!ranked(position === "RB" ? "rush" : "catch")) {
+        below.add("brokenTackles");
+    }
+    return {figures, below};
+}
+
+// Players' Stats columns: [key, heading, format, first direction (1: lowest first)]; with a position
+// picked its usage and advanced figures, else the usage every position has
+const COLUMN = {
+    snap: ["Snap %", share100], att: ["Pass att", whole], tgt: ["Targets", whole], tgtShare: ["Target share", share100], car: ["Carries", whole],
+    carShare: ["Carry share", share100], airShare: ["Air yards share", share100], wopr: ["WOPR", hundredths], adot: ["aDOT", tenths],
+    deep: ["Deep targets", whole], rzTgt: ["RZ targets", whole], rzTgtShare: ["RZ target share", share100], rzTouches: ["RZ touches", whole],
+    rzTouchShare: ["RZ touch share", share100], rzAtt: ["RZ pass att", whole], rzCar: ["RZ carries", whole], glCar: ["Goal-line carries", whole],
+    ezTgt: ["End-zone targets", whole], thirdDown: ["3rd-down touches", whole],
+    epa: ["EPA per dropback", hundredths], cpoe: ["CPOE", tenths], passAdot: ["aDOT", tenths], timeToThrow: ["Time to throw", hundredths],
+    aggressiveness: ["Aggressiveness", tenths], pressure: ["Pressure %", percentTenths, 1], badThrow: ["Bad throw %", percentTenths, 1],
+    ryoe: ["RYOE per carry", signedHundredths], yacPerCarry: ["Yards after contact per carry", tenths], brokenTackles: ["Broken tackles", whole],
+    rushEpa: ["EPA per carry", hundredths], eightBox: ["8+ in the box %", share100],
+    separation: ["Separation", tenths], yacOverExpected: ["YAC over expected", signedTenths], racr: ["RACR", hundredths],
+    targetEpa: ["EPA per target", hundredths], drop: ["Drop %", percentTenths, 1], catchable: ["Catchable target %", share100],
+    contested: ["Contested target %", share100],
+    expPassTds: ["Exp pass TDs", tenths], passTds: ["Pass TDs", whole], expTds: ["Exp TDs", tenths], tds: ["TDs", whole],
+    expYards: ["Exp yards", whole], yards: ["Yards", whole]
+};
+const STATS_SETS = {
+    All: {usage: ["snap", "att", "tgt", "car", "deep", "rzTouches", "glCar", "ezTgt", "thirdDown"], advanced: []},
+    QB: {usage: ["snap", "att", "car", "carShare", "rzAtt", "rzCar", "glCar"],
+        advanced: ["epa", "cpoe", "passAdot", "timeToThrow", "aggressiveness", "pressure", "badThrow", "expPassTds", "passTds"]},
+    RB: {usage: ["snap", "car", "carShare", "tgt", "tgtShare", "rzTouches", "rzTouchShare", "glCar", "thirdDown"],
+        advanced: ["ryoe", "yacPerCarry", "brokenTackles", "rushEpa", "eightBox", "expTds", "tds", "expYards", "yards"]},
+    WR: {usage: ["snap", "tgt", "tgtShare", "airShare", "wopr", "adot", "deep", "rzTgt", "rzTgtShare", "ezTgt"],
+        advanced: ["separation", "yacOverExpected", "racr", "targetEpa", "drop", "brokenTackles", "catchable", "contested", "expTds", "tds", "expYards", "yards"]}
+};
+STATS_SETS.TE = STATS_SETS.WR;
+
+const column = (key) => ({key, label: COLUMN[key][0], format: COLUMN[key][1], first: COLUMN[key][2] || -1});
+
+// the columns for the positions picked: {set: "WR", or "All" for none or several, usage, advanced}
+export function statsColumns(positions) {
+    const set = positions.length === 1 && statsPosition(positions[0]) ? positions[0] : "All";
+    return {set, usage: STATS_SETS[set].usage.map(column), advanced: STATS_SETS[set].advanced.map(column)};
+}
+
+// every Stats column's first sort direction, by key, Exp pts's with them
+export const STATS_DIRECTION = {expPts: -1, ...Object.fromEntries(Object.keys(COLUMN).map((key) => [key, column(key).first]))};

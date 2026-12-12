@@ -135,6 +135,8 @@ SCREENS = {
     "winners": (f"/2026/home/{LEAGUE}#league-winners", {}),
     "rosters": (f"/2026/home/{LEAGUE}#rosters-players", {}),
     "rosters-teams": (f"/2026/home/{LEAGUE}#rosters-teams", {}),
+    # Players' Stats for WRs, as Back finds it left (ui/kept.js): its columns scroll sideways inside it
+    "rosters-stats": (f"/2026/home/{LEAGUE}#rosters-players", {"kept": {"players": {"show": "stats", "positions": ["WR"]}}}),
     # once the league has renewed (its export lists 2027): the season's copy of the values, from March
     "rosters-renewed": (f"/2026/home/{LEAGUE}#rosters-players", {"renewed": True}),
     "rosters-teams-renewed": (f"/2026/home/{LEAGUE}#rosters-teams", {"renewed": True}),
@@ -997,6 +999,10 @@ def open_screen(browser, site, name, width):
     context.clock.set_fixed_time(swaps.get("now", NOW))
     context.add_init_script(INIT.replace('window.fuadSettings = {extends: "48571"};', swaps.get("settings", 'window.fuadSettings = {extends: "48571"};')))
     context.add_init_script(NO_READ_GAP)
+    if "kept" in swaps:
+        # a view's state as ui/kept.js keeps it in the history entry, which Back finds; the site's page
+        # only, as Firefox's page crashes on the blank one before it
+        context.add_init_script(f"if (location.protocol.startsWith('http')) history.replaceState({{fuadKept: {json.dumps(swaps['kept'])}}}, '');")
     if "flash" in swaps:
         # once per chain: a reload a step causes leaves storage as the page left it
         key, value = swaps["flash"]

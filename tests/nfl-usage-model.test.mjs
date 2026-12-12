@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {USAGE_URL, advancedTable, expectedPoints, readUsage, statsPosition, teamLine, usageTable} from "../site/v2/ui/nfl-usage-model.js";
+import {MEASURE, STATS_DIRECTION, USAGE_URL, advancedTable, expectedPoints, readUsage, seasonFigures, statsColumns, statsPosition, teamLine, usageTable} from "../site/v2/ui/nfl-usage-model.js";
 import {loadUsage} from "../site/v2/ui/nfl-usage.js";
 import {statsSection} from "../site/v2/ui/nfl-usage-view.js";
 import {readRules} from "../site/v2/ui/live-scoring.js";
@@ -149,4 +149,50 @@ test("the file is read once a page: one unreachable is no stats and asked for ag
             console[level] = fn;
         });
     }
+});
+
+test("Players' Stats: the season's figures as numbers, shares over his teams' weeks, expected points summed", () => {
+    const read = readUsage(file({1: receiver}));
+    const {figures, below} = seasonFigures(read.players.get("1"), read, "WR", RULES);
+    // 8 of DAL's 64 targets in weeks 1 and 2; 92 of 128 snaps
+    assert.equal(figures.tgt, 8);
+    assert.equal(figures.tgtShare, 12.5);
+    assert.equal(figures.snap, 92 / 128 * 100);
+    assert.equal(figures.adot, 12.5);
+    assert.equal(figures.separation, 2.96);
+    assert.equal(figures.expTds, 10.46);
+    assert.equal(figures.tds, 10);
+    assert.equal(figures.racr, null);
+    assert.equal(figures.expPts.toFixed(1), expectedPoints(receiver.weeks[0].exp, "WR", RULES).toFixed(1));
+    // ranked on neither RACR nor EPA per target: under the catch minimum, though ranked on separation
+    assert.ok(below.has("separation") && below.has("brokenTackles"));
+    const ranked = readUsage(file({1: {...receiver, advanced: {2026: {...receiver.advanced[2026], targetEpa: [0.2, 9, 70]}}}}));
+    assert.ok(!seasonFigures(ranked.players.get("1"), ranked, "WR", RULES).below.has("separation"));
+    // without the scoring rules, no expected points
+    assert.equal(seasonFigures(read.players.get("1"), read, "WR", null).figures.expPts, null);
+});
+
+test("Players' Stats dims a figure by the hub's own minimum for it", async () => {
+    const {MEASURES} = await import("../jobs/nfl-usage.mjs");
+    // the QB's aDOT the hub's adot, as the usage aDOT is a receiver's
+    const hub = Object.fromEntries(Object.entries(MEASURES).filter(([stat]) => stat !== "brokenTackles").map(([stat, measure]) => [stat === "adot" ? "passAdot" : stat, measure]));
+    assert.deepEqual(MEASURE, hub);
+    assert.equal(MEASURES.brokenTackles, "rush");
+});
+
+test("Players' Stats columns: a position's usage and advanced figures, or the usage every position has", () => {
+    const wr = statsColumns(["WR"]);
+    assert.equal(wr.set, "WR");
+    assert.deepEqual(wr.advanced.map(({key}) => key).slice(-4), ["expTds", "tds", "expYards", "yards"]);
+    assert.equal(statsColumns(["TE"]).usage.length, wr.usage.length);
+    for (const positions of [[], ["WR", "RB"], ["PK"]]) {
+        const all = statsColumns(positions);
+        assert.equal(all.set, "All");
+        assert.equal(all.advanced.length, 0);
+    }
+    assert.equal(wr.usage.find(({key}) => key === "tgtShare").format(36.4), "36%");
+    assert.equal(wr.usage.find(({key}) => key === "tgtShare").format(null), "—");
+    // fewer drops is better: lowest first
+    assert.equal(STATS_DIRECTION.drop, 1);
+    assert.equal(STATS_DIRECTION.racr, -1);
 });

@@ -168,7 +168,7 @@ function ranked(figures, positionOf, qualifies) {
 }
 
 // which minimum each figure's rank is held to
-const MEASURES = {
+export const MEASURES = {
     epa: "pass", cpoe: "pass", adot: "pass", timeToThrow: "pass", aggressiveness: "pass", pressure: "pass", badThrow: "pass",
     ryoe: "rush", yacPerCarry: "rush", brokenTackles: "rush", rushEpa: "rush", eightBox: "rush",
     separation: "catch", yacOverExpected: "catch", racr: "catch", targetEpa: "catch", drop: "catch", catchable: "catch", contested: "catch"
