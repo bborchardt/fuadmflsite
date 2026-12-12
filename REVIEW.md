@@ -63,7 +63,7 @@ from AGENTS.md.
   hub is GitHub Pages too, but another site's, which only the player popup, as it opens, Rosters ›
   Players, Teams and a team's page, and Moves › Add and Trades ask. The daily job depends on MFL, GitHub, the NFL data hub's values file, and, for backup starters and the anti-tanking check, nflverse's weekly rosters
   and DynastyProcess's player IDs; the NFL data hub's run on nflverse's contracts, DynastyProcess's
-  player IDs, FantasyCalc's values and the hub's own Pages. Any new outside service is a decision recorded under Accepted decisions, saying what
+  player IDs, FantasyCalc's values, nflverse's and ffverse's stats files (the usage stats) and the hub's own Pages. Any new outside service is a decision recorded under Accepted decisions, saying what
   happens while it's down.
 - Design docs: docs/design.md, docs/mfl.md.
 
@@ -162,6 +162,12 @@ from AGENTS.md.
   under 300 players, the run fails (emailing the hub's owner) and the hub keeps the last file, which
   the popup goes on showing; the next run tries again. A hub that can't be read publishes nothing.
   (jobs/nfl-data.mjs, jobs/nfl-contracts.mjs)
+- nflverse's play-by-play, snap counts, depth charts, Next Gen Stats, PFR's advanced stats and FTN's
+  charting, and ffverse's expected stats: the NFL data hub's run reads them each morning for the
+  usage stats, once for every league. While any is down, or one isn't as the source reads it, or
+  they match under 300 players, the run fails (emailing the hub's owner) and the hub keeps the last
+  file; the next run tries again. In September, while a new season's files come out, a missing or empty
+  one has last season's file made again, unchanged, rather than fail, until the hub has the season's. (jobs/nfl-usage.mjs)
 - FantasyCalc's dynasty and redraft values: the NFL data hub's run asks for each league format's two
   answers once each morning, within its terms (docs/design.md: NFL data). While it's down, or answers
   under 300 players with MFL's id (its redraft answer: 50), the run fails (emailing the hub's owner)

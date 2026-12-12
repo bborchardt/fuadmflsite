@@ -1,7 +1,7 @@
 // The NFL data hub (docs/design.md: NFL data): data every league's site reads and no league owns,
 // published to its own repository's GitHub Pages (bborchardt/fuad-nfl-data), so publishing never
 // redeploys the site. The hub's workflow calls .github/workflows/nfl-data.yml, which runs this with
-// this repository's code. Each source (the NFL contracts, the dynasty values) writes its own versioned
+// this repository's code. Each source (the NFL contracts, the dynasty values, the usage stats) writes its own versioned
 // files; as a deploy replaces the whole site, a run republishes every file, keeping as it was any
 // whose source failed, an index.json saying when each last changed, and a page crediting each source.
 //
@@ -16,9 +16,10 @@ import {dirname, join} from "node:path";
 import {pathToFileURL} from "node:url";
 import * as nflContracts from "./nfl-contracts.mjs";
 import * as nflValues from "./nfl-values.mjs";
+import * as nflUsage from "./nfl-usage.mjs";
 import {networkError} from "./network-error.mjs";
 
-export const SOURCES = [nflContracts, nflValues];
+export const SOURCES = [nflContracts, nflValues, nflUsage];
 export const INDEX = "index.json";
 export const PAGE = "index.html";
 
