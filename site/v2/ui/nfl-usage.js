@@ -4,7 +4,7 @@
 
 import {USAGE_FILE, USAGE_URL, readUsage} from "./nfl-usage-model.js";
 
-export {advancedTable, expectedPoints, statsPosition, teamLine, usageTable} from "./nfl-usage-model.js";
+export {advancedTable, expectedPoints, seasonFigures, statsPosition, teamLine, usageTable} from "./nfl-usage-model.js";
 export {statsSection, wireStats} from "./nfl-usage-view.js";
 
 let loading = null;

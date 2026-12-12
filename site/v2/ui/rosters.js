@@ -4,7 +4,7 @@
 
 import {keepHere, keptHere, onSectionTap} from "./kept.js";
 import {onBack} from "./back.js";
-import {listProjection, weekFeed} from "./projections.js";
+import {leagueRules, listProjection, weekFeed} from "./projections.js";
 import {API_BASE, asArray, exportSection, exportUrl, fetchExport, numberOf} from "../lib/mfl.js";
 import {drawPanel} from "./panel.js";
 import {cached} from "./store.js";
@@ -19,11 +19,12 @@ import {careers, champions, series} from "./history.js";
 import {watchList, whenPopupClosed} from "./watch.js";
 import {allPlayRecords, bracketCount, byRounds, placeBrackets, placesByRounds, playoffPicture, standings} from "./league-model.js";
 import {
-    FIRST_DIRECTION, SEASONS_SHOWN, VALUE_SORTS, boardPicksOf, byeWeeks, draftBoard, draftOrder, drafted, filterPlayers, pickNumbers, picksOf, playerPool, withValues, playoffFinish, pointsById,
+    FIRST_DIRECTION, SEASONS_SHOWN, boardPicksOf, byeWeeks, draftBoard, draftOrder, drafted, filterPlayers, pickNumbers, picksOf, playerPool, withStats, withValues, playoffFinish, pointsById,
     sortPlayers, teamSheets
 } from "./rosters-model.js";
 import {heldPicks, teamValues} from "./team-values-model.js";
 import {seasonValues} from "./nfl-values.js";
+import {loadUsage, seasonFigures, statsPosition} from "./nfl-usage.js";
 import {draftMarkup, fillOwners, historyMarkup, ownersOf, picksPanels, playerChips, playerLayout, playerRows, playersFrame, teamMarkup, teamsMarkup} from "./rosters-view.js";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -411,6 +412,8 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
             let firstSort = null;
             const fresh = () => ({positions: [], years: [], owners: [], watching: false, text: "", sort: firstSort, direction: firstSort && FIRST_DIRECTION[firstSort], show: "points"});
             const state = fresh();
+            // a phone's last pick of its columns, which a desktop's Contract goes back to
+            let phonePick = "points";
             // the filters, search and sort, as each way here expects (ui/kept.js)
             const keep = () => keepHere("players", state);
             let showState = () => {};
@@ -424,11 +427,15 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                     });
                     next.watching = kept.watching === true;
                     next.text = typeof kept.text === "string" ? kept.text : "";
-                    next.show = kept.show === "value" ? "value" : "points";
+                    next.show = ["value", "contract", "stats"].includes(kept.show) ? kept.show : "points";
                     if (Object.prototype.hasOwnProperty.call(FIRST_DIRECTION, kept.sort)) {
                         next.sort = kept.sort;
                         next.direction = kept.direction === 1 || kept.direction === -1 ? kept.direction : null;
                     }
+                }
+                // left on Stats, the pick before it stands
+                if (next.show !== "stats") {
+                    phonePick = next.show;
                 }
                 // the list is long: redrawn only for a change
                 if (JSON.stringify(next) !== JSON.stringify(state)) {
@@ -445,9 +452,12 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                     if (!kept) {
                         keep();
                     }
+                    // drawn while hidden, Stats' pinned parts weren't measured
+                    window.requestAnimationFrame(() => repin());
                 },
                 reset: () => take(null)
             });
+            let repin = () => {};
             // Players' own tab, tapped on Players, starts it afresh in this entry, as its section's link
             // does; a tab from another view is a new entry, which resume starts afresh
             onSectionTap("Rosters/Players", () => {
@@ -490,9 +500,49 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                     asking = null;
                 }).catch((error) => console.error("[fuad] Players couldn't draw the values:", error));
             };
+            // the hub's usage stats, for Stats: as the values, the list draws without them and again once
+            // they're in; only the season Pts has (last season's before week 1). The league's scoring, for
+            // the season's expected points, is asked only once Stats is shown, as MFL is asked for it
+            let stats = null;
+            let statsIn = () => {};
+            let askingStats = null;
+            const askStats = (pointsSeason) => {
+                // a page open from before week 1 into the season: last season's are put away
+                if (stats && stats.read.season !== pointsSeason) {
+                    stats = null;
+                    askingStats = null;
+                }
+                askingStats = askingStats || loadUsage().then((read) => {
+                    if (read && read.season === pointsSeason) {
+                        stats = {read, rules: null};
+                        statsIn();
+                    } else {
+                        askingStats = null;
+                    }
+                }).catch((error) => {
+                    askingStats = null;
+                    console.error("[fuad] Players couldn't draw the stats:", error);
+                });
+            };
+            let askingRules = null;
+            const askRules = () => {
+                askingRules = askingRules || leagueRules(context).then((rules) => {
+                    // rules that can't be had aren't asked for again this page, as each ask is MFL's
+                    if (rules && stats) {
+                        stats.rules = rules;
+                        statsIn();
+                    }
+                }).catch((error) => console.error("[fuad] Players couldn't draw the expected points:", error));
+            };
+            // each player's figures, worked out once for the stats and rules they're from
+            let figured = null;
+            // a desktop's Show row picks the whole table or Stats, a phone's its columns (fuad.css)
+            const wide = window.matchMedia("(min-width: 64.01em)");
             // drawn again when loaded again: its taps go to the latest drawing's
             let onTap = () => {};
             let tapsWired = false;
+            let wideChanged = () => {};
+            wide.addEventListener("change", () => wideChanged());
             drawPanel(mount, {
                 what: "players", rows: 12, refreshes,
                 load: async () => {
@@ -520,14 +570,26 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                 render: ({pool, before, positions}, body) => {
                     mount.classList.remove("fuad-panel");
                     askValues();
+                    askStats(before ? season - 1 : season);
                     firstSort = before ? "points" : "projected";
                     const sorted = () => {
                         state.sort = state.sort || firstSort;
                         state.direction = state.direction || FIRST_DIRECTION[state.sort];
                     };
                     sorted();
-                    // a value sort kept from a page that had values sorts as the list starts until they're in
-                    const sortKey = () => (VALUE_SORTS.includes(state.sort) && !values ? firstSort : state.sort);
+                    // what's shown: a choice that isn't in yet (the values, the stats) shows as the list starts
+                    const shownAs = () => (state.show === "stats" && !stats ? (wide.matches ? "contract" : "points")
+                        : state.show === "value" && !values ? "points" : state.show);
+                    // the sort a column shown has: a sort kept from a page that had other columns (Stats, the
+                    // values, or a desktop's when a phone's are shown) sorts as the view starts until they're back
+                    // a desktop's table is the whole one, whichever of a phone's it was left on
+                    // Stats by Exp pts once the rules are in to work it out
+                    const fallback = () => (shownAs() === "stats" ? (before || !stats.rules ? "points" : "expPts")
+                        : wide.matches ? firstSort : {points: firstSort, value: "dynasty", contract: "salary"}[shownAs()]);
+                    const sortKey = () => {
+                        const keys = wide.matches ? layout.columns.filter(([, , sortable = true]) => sortable).map(([key]) => key) : ["name", ...layout.phoneKeys];
+                        return keys.includes(state.sort) ? state.sort : fallback();
+                    };
                     let layout = null;
                     let listed = pool;
                     let tbody = null;
@@ -536,7 +598,8 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                     const redraw = () => {
                         const key = sortKey();
                         const direction = key === state.sort ? state.direction : FIRST_DIRECTION[key];
-                        chips.innerHTML = playerChips(state, {positions, yearChips: layout.yearChips, viewer, watched, values: Boolean(values)});
+                        chips.innerHTML = playerChips(state, {positions, yearChips: layout.yearChips, viewer, watched, values: Boolean(values), stats: Boolean(stats),
+                            wide: wide.matches, shown: shownAs(), note: Boolean(layout.stats) && layout.stats.set === "All" && state.positions.length !== 1});
                         const shown = sortPlayers(filterPlayers(listed, {...state, viewer, watched: state.watching ? watched : null}), key, direction);
                         tbody.innerHTML = playerRows(shown, layout, {before, viewer});
                         none.hidden = shown.length > 0;
@@ -547,13 +610,45 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                             button.querySelector(".fuad-sort-mark").textContent = on ? (direction > 0 ? " ▲" : " ▼") : "";
                         });
                     };
+                    // Stats' pinned parts placed by what the text draws: a desktop's headings under its group
+                    // headings, and the position (and the group names) beside the player, however wide a name or
+                    // the text makes his column. Not while hidden (another Rosters view), which measures nothing:
+                    // measured again when shown, and once the fonts are in
+                    const pinHeadings = () => {
+                        const groups = body.querySelector(".fuad-stats-groups");
+                        const name = body.querySelector(".fuad-stats-table thead .fuad-col-name:not(td)");
+                        if (!groups || !name || !groups.getBoundingClientRect().height) {
+                            return;
+                        }
+                        const table = groups.closest("table");
+                        table.style.setProperty("--fuad-stats-groups", `${groups.getBoundingClientRect().height}px`);
+                        table.style.setProperty("--fuad-stats-name", `${name.getBoundingClientRect().width}px`);
+                    };
+                    repin = pinHeadings;
+                    if (document.fonts) {
+                        document.fonts.ready.then(() => repin());
+                    }
                     // the frame, drawn whole once a load; for the values arriving and for Show, which change
                     // the columns, only the table and the credit, so the search box a member may be typing in
                     // stays (iOS won't raise the keyboard again for a box a script focuses)
                     let framed = false;
                     const drawFrame = () => {
                         listed = values ? withValues(pool, values) : pool;
-                        layout = playerLayout({before, season, values, show: state.show});
+                        if (stats) {
+                            const {read, rules} = stats;
+                            if (!figured || figured.pool !== pool || figured.rules !== rules) {
+                                figured = {pool, rules, of: new Map(pool.map((player) => {
+                                    const mine = statsPosition(player.position) && read.players.get(player.id);
+                                    // expected points only for the season's own weeks, as the popup has them
+                                    return [player.id, mine ? seasonFigures(mine, read, player.position, before ? null : rules) : null];
+                                }))};
+                            }
+                            listed = withStats(listed, (player) => figured.of.get(player.id));
+                            if (shownAs() === "stats" && !before && !rules) {
+                                askRules();
+                            }
+                        }
+                        layout = playerLayout({before, season, values, show: shownAs(), stats: stats && stats.read, positions: state.positions});
                         const panel = framed && body.querySelector(".fuad-players");
                         // a refresh's placeholders or failure in its place: its next drawing has the values
                         if (framed && !panel) {
@@ -563,7 +658,8 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                             const next = document.createElement("div");
                             next.innerHTML = playersFrame(layout, state.text);
                             panel.querySelector(".fuad-players-scroll").replaceWith(next.querySelector(".fuad-players-scroll"));
-                            const [was, now] = [panel.querySelector(".fuad-values-credit"), next.querySelector(".fuad-values-credit")];
+                            const credit = ".fuad-values-credit, .fuad-stats-credit";
+                            const [was, now] = [panel.querySelector(credit), next.querySelector(credit)];
                             if (was) {
                                 was.remove();
                             }
@@ -572,6 +668,7 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                             }
                             tbody = body.querySelector("tbody");
                             redraw();
+                            pinHeadings();
                             return;
                         }
                         framed = true;
@@ -595,7 +692,10 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                         redraw();
                     };
                     drawFrame();
+                    pinHeadings();
                     valuesIn = () => redrawn(drawFrame);
+                    statsIn = () => redrawn(drawFrame);
+                    wideChanged = () => redrawn(drawFrame);
                     showState = () => {
                         sorted();
                         body.querySelector("input").value = state.text;
@@ -608,14 +708,10 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                     onTap = (event) => {
                         const show = event.target.closest("[data-show]");
                         if (show) {
-                            state.show = show.dataset.show;
-                            // the sort follows to a column now shown, as a phone shows no other's mark
-                            const shownKeys = playerLayout({before, season, values, show: state.show}).phoneKeys;
-                            const hidden = [...VALUE_SORTS, "projected", "points"].includes(state.sort) && !shownKeys.includes(state.sort);
-                            if (hidden && window.matchMedia("(max-width: 64em)").matches) {
-                                state.sort = shownKeys[shownKeys.length - 1];
-                                state.direction = FIRST_DIRECTION[state.sort];
-                                sorted();
+                            // a desktop's Contract is the whole table: a phone's pick, as it was before Stats, kept
+                            state.show = show.dataset.show === "contract" && wide.matches ? phonePick : show.dataset.show;
+                            if (state.show !== "stats") {
+                                phonePick = state.show;
                             }
                             drawFrame();
                             keep();
@@ -640,7 +736,12 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                             } else {
                                 list.push(value);
                             }
-                            redraw();
+                            // Stats' columns are the position's
+                            if (chip.dataset.chip === "positions" && layout.stats) {
+                                drawFrame();
+                            } else {
+                                redraw();
+                            }
                             keep();
                             body.querySelector(`[data-chip="${chip.dataset.chip}"][data-value="${CSS.escape(value)}"]`).focus();
                             return;
@@ -663,7 +764,12 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                             state.years.length = 0;
                             state.owners.length = 0;
                             state.watching = false;
-                            redraw();
+                            // Stats' columns are the position's
+                            if (layout.stats) {
+                                drawFrame();
+                            } else {
+                                redraw();
+                            }
                             keep();
                         }
                     };

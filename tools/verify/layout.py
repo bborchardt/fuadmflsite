@@ -16,7 +16,8 @@ squeezed  text wrapped to under four characters a line ("Final" a letter a line)
 offscreen something past the window's edge, not inside a box that scrolls
 clipped   a box cutting off its own content, other than with an ellipsis
 cut       a control (button, field, list) mostly past the edge of a box that scrolls sideways (under
-          half of it, or under 24px, in view), so a member finds it only by scrolling there
+          half of it, or under 24px, in view), so a member finds it only by scrolling there; not a
+          heading of Players' Stats, which comes into view with its column
 overlap   two controls drawn over each other
 offcentre in a row that centres its children on one line, a child's one line of text more than 2px
           from the row's middle (a box centred with its text not, from padding on one side)
@@ -120,7 +121,7 @@ MEASURE = r"""() => {
         const s = getComputedStyle(el);
         if (s.position !== 'fixed' && (r.right > innerWidth + 1 || r.left < -1) && !scrolls(el)
             && !(el.closest('.fuad-layer') && r.right <= 0)) found.push(['offscreen', name(el)]);
-        if (el.matches('button, input:not([type=hidden]), select, textarea')) {
+        if (el.matches('button, input:not([type=hidden]), select, textarea') && !el.closest('.fuad-stats-table thead')) {
             for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
                 const o = getComputedStyle(a).overflowX;
                 if (o === 'auto' || o === 'scroll') {

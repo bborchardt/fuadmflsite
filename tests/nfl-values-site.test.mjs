@@ -115,12 +115,13 @@ test("Players with values: Redraft and Dynasty after Years under one Value headi
     assert.match(chips, /aria-pressed="false" data-show="points">Points<\/button><button type="button" class="fuad-filter" aria-pressed="true" data-show="value">Value<\/button>/);
 });
 
-test("Players without values: no value columns, Show row or credit", () => {
-    const layout = playerLayout({before: false, season: 2026, show: "value"});
+test("Players without values: no value columns, Value choice or credit", () => {
+    const layout = playerLayout({before: false, season: 2026, show: "points"});
     assert.ok(!layout.columns.some(([key]) => key === "redraft"));
     assert.deepEqual(layout.phoneKeys, ["projected", "points"]);
     assert.doesNotMatch(playersFrame(layout, ""), /Value|FantasyCalc|fuad-valued/);
-    assert.doesNotMatch(playerChips({positions: [], years: [], owners: [], show: "value"}, {positions: ["QB"], yearChips: ["All"], viewer: "0001", watched: null}), /data-show/);
+    const chips = playerChips({positions: [], years: [], owners: [], show: "points"}, {positions: ["QB"], yearChips: ["All"], viewer: "0001", watched: null});
+    assert.deepEqual([...chips.matchAll(/data-show="(\w+)"/g)].map(([, key]) => key), ["points", "contract"]);
 });
 
 test("Players sort by either value, highest first, a player without one last either way", () => {

@@ -10,6 +10,7 @@ import {contractYears, figure, money, valueText} from "./format.js";
 import {teamPicturesMarkup, withIcon} from "./team-pictures.js";
 import {teamValuesCredit, valuesCredit} from "./nfl-values-view.js";
 import {pickValue} from "./nfl-values-model.js";
+import {statsColumns} from "./nfl-usage-model.js";
 
 const pts = (value) => figure(value, 1);
 
@@ -383,13 +384,30 @@ const VALUE_KEYS = ["redraft", "dynasty"];
 
 // the table's columns, the two a phone shows, and the Years left chips: before the season last
 // season's points, no projections, and free agents' own chip. `values`: the players' values are
-// shown, a phone's two columns theirs when `show` is "value"
-export function playerLayout({before, season, values = null, show = "points"}) {
+// shown, a phone's two columns theirs when `show` is "value". `show` is what the Show row has picked,
+// as it's shown (rosters.js): "points", "value" or "contract" a phone's two columns (a desktop's
+// table has them all); "stats" the Stats table, from `stats` (the usage file's season) for the
+// `positions` picked, with the season's expected points (none before week 1, as Pts is last season's
+// and the rules this one's)
+export function playerLayout({before, season, values = null, show = "points", stats = null, positions = []}) {
+    const yearChips = before ? ["All", "FA", "1", "2", "3", "4", "5"] : ["All", "1", "2", "3", "4", "5"];
+    if (show === "stats" && stats) {
+        const {set, usage, advanced} = statsColumns(positions);
+        const figures = [...usage, ...advanced];
+        const lead = [["name", "Player"], ["position", "Pos", false], ["nfl", "NFL", false], ...(before ? [] : [["projected", "Proj"]]), ["points", before ? `${season - 1} pts` : "Pts"], ...(before ? [] : [["expPts", "Exp pts"]])];
+        return {
+            columns: [...lead, ...figures.map(({key, label}) => [key, label])],
+            phoneKeys: [...lead.map(([key]) => key).filter((key) => key === "points" || key === "expPts"), ...figures.map(({key}) => key)],
+            stats: {season: stats.season, set, lead: lead.length, usage: usage.length, advanced: advanced.length,
+                formats: new Map(figures.map(({key, format}) => [key, format]))},
+            yearChips, values
+        };
+    }
     return {
         columns: [["name", "Player"], ["position", "Pos", false], ["nfl", "NFL", false], ["bye", "Bye"], ...(before ? [] : [["projected", "Proj"]]), ["points", before ? `${season - 1} pts` : "Pts"], ["salary", "Salary"], ["years", "Years"],
             ...(values ? [["redraft", "Redraft"], ["dynasty", "Dynasty"]] : []), ["owner", "Team", false]],
-        phoneKeys: values && show === "value" ? VALUE_KEYS : before ? ["points", "salary"] : ["projected", "points"],
-        yearChips: before ? ["All", "FA", "1", "2", "3", "4", "5"] : ["All", "1", "2", "3", "4", "5"],
+        phoneKeys: values && show === "value" ? VALUE_KEYS : show === "contract" ? ["salary", "years"] : before ? ["points", "salary"] : ["projected", "points"],
+        yearChips,
         values
     };
 }
@@ -400,35 +418,56 @@ const onPhone = (key, phoneKeys) => (key === "name" || phoneKeys.includes(key) ?
 // values, the two value columns sit under a Value label (desktop: a phone has picked them with Show),
 // drawn from the first's cell, as a second header row would leave the fixed layout without their
 // widths; and the credit FantasyCalc's terms ask for goes under the table
-export function playersFrame({columns, phoneKeys, values}, text) {
-    const heads = `<tr>${columns.map(([key, label, sortable = true]) => {
-        const numeric = ["bye", "projected", "points", "salary", "years", ...VALUE_KEYS].includes(key) ? " fuad-num" : ["position", "nfl"].includes(key) ? " fuad-mid" : "";
+export function playersFrame({columns, phoneKeys, values, stats}, text) {
+    const heads = `${stats ? statsGroups(columns, phoneKeys, stats) : ""}<tr>${columns.map(([key, label, sortable = true]) => {
+        const numeric = key === "name" ? "" : ["position", "nfl"].includes(key) ? " fuad-mid" : key === "owner" ? "" : " fuad-num";
         const over = key === VALUE_KEYS[0] ? '<span class="fuad-value-head" aria-hidden="true">Value</span>' : "";
         const said = VALUE_KEYS.includes(key) ? '<span class="fuad-hidden"> value</span>' : "";
-        return `<th scope="col" class="fuad-col-${key}${onPhone(key, phoneKeys)}${numeric}">${over}${sortable ? `<button type="button" class="fuad-sort" data-sort="${key}">${esc(label)}${said}<span class="fuad-sort-mark" aria-hidden="true"></span></button>` : esc(label)}</th>`;
+        return `<th scope="col" class="fuad-col-${key}${onPhone(key, phoneKeys)}${numeric}${pinned(key, stats)}">${over}${sortable ? `<button type="button" class="fuad-sort" data-sort="${key}">${esc(label)}${said}<span class="fuad-sort-mark" aria-hidden="true"></span></button>` : esc(label)}</th>`;
     }).join("")}</tr>`;
     return `
 <section class="fuad-panel fuad-players">
     <label class="fuad-find"><span class="fuad-hidden">Find a player</span><input type="search" placeholder="Find a player" autocomplete="off" value="${esc(text)}"></label>
     <div class="fuad-chips-block"></div>
-    <div class="fuad-table-scroll fuad-players-scroll"><table class="fuad-table fuad-player-table${values ? " fuad-valued" : ""}">
+    <div class="fuad-table-scroll fuad-players-scroll${stats ? " fuad-stats-scroll" : ""}"><table class="fuad-table fuad-player-table${values && !stats ? " fuad-valued" : ""}${stats ? " fuad-stats-table" : ""}">
         <thead>${heads}</thead>
         <tbody></tbody>
     </table></div>
     <p class="fuad-muted fuad-empty fuad-none" hidden>No players match. <button type="button" class="fuad-quiet-link" data-show-all>Show all</button></p>
-    ${values ? valuesCredit(values, {format: values.format}) : ""}
+    ${stats ? STATS_CREDIT : values ? valuesCredit(values, {format: values.format}) : ""}
 </section>`;
 }
 
-function playerCell(player, key, {phoneKeys, before}) {
+// the Stats table's player and position stay as it scrolls (a phone's position is under the name)
+const pinned = (key, stats) => (stats && key === "name" ? " fuad-pin" : stats && key === "position" ? " fuad-pin fuad-pin-next" : "");
+
+// the Stats table's group headings, over the usage and advanced figures; empty over the columns
+// before them, each shown where its column is
+function statsGroups(columns, phoneKeys, {season, set, lead, usage, advanced}) {
+    const empty = columns.slice(0, lead).map(([key]) => `<td class="fuad-col-${key}${onPhone(key, phoneKeys)}${pinned(key, true)}"></td>`).join("");
+    const group = (count, name) => (count ? `<th scope="colgroup" colspan="${count}" class="fuad-stats-group"><span class="fuad-label">${esc(`${season} ${name} · ${set === "All" ? "All positions" : set}`)}</span></th>` : "");
+    return `<tr class="fuad-stats-groups">${empty}${group(usage, "usage")}${group(advanced, "advanced")}</tr>`;
+}
+
+// as the player popup credits them (ui/nfl-usage-view.js)
+const STATS_CREDIT = '<p class="fuad-meta fuad-stats-credit">Stats: <a href="https://github.com/nflverse/nflverse-data" target="_blank" rel="noopener">nflverse</a>, Next Gen Stats, PFR, FTN · Exp: <a href="https://github.com/ffverse/ffopportunity" target="_blank" rel="noopener">ffverse</a></p>';
+
+function playerCell(player, key, {phoneKeys, before, stats}) {
     const phone = onPhone(key, phoneKeys);
+    if (stats && (key === "expPts" || stats.formats.has(key))) {
+        const value = player.stats ? player.stats.figures[key] : null;
+        const known = value !== null && value !== undefined && !Number.isNaN(value);
+        const below = known && player.stats.below.has(key) ? " fuad-below" : "";
+        return `<td class="fuad-num${known ? below : " fuad-muted"}${phone}">${known ? esc(key === "expPts" ? value.toFixed(1) : stats.formats.get(key)(value)) : "—"}</td>`;
+    }
     switch (key) {
         case "name": {
-            const contract = player.fa ? "Free agent" : player.rfa ? "RFA" : `${before ? "" : `${money(player.salary)} · `}${contractYears(player)}`;
-            return `<th scope="row" class="fuad-team"><button type="button" class="fuad-name" data-player="${esc(player.id)}">${esc(player.name)}</button>
+            // the money and years not repeated beside a phone's Salary and Years columns
+            const contract = player.fa ? "Free agent" : player.rfa ? "RFA" : phoneKeys.includes("years") ? "" : `${before ? "" : `${money(player.salary)} · `}${contractYears(player)}`;
+            return `<th scope="row" class="fuad-team${pinned("name", stats)}"><button type="button" class="fuad-name" data-player="${esc(player.id)}">${esc(player.name)}</button>
     <span class="fuad-meta fuad-phone-only">${esc([player.position, player.nfl, contract, player.fa ? "" : player.ownerName].filter(Boolean).join(" · "))}</span></th>`;
         }
-        case "position": return `<td class="fuad-mid${phone}">${esc(player.position)}</td>`;
+        case "position": return `<td class="fuad-mid${phone}${pinned("position", stats)}">${esc(player.position)}</td>`;
         case "nfl": return `<td class="fuad-mid${phone}">${esc(player.nfl)}</td>`;
         case "bye": return `<td class="fuad-num${phone}">${esc(player.bye || "—")}</td>`;
         case "projected": return `<td class="fuad-num${phone}">${esc(figure(player.projected, 1))}</td>`;
@@ -442,15 +481,20 @@ function playerCell(player, key, {phoneKeys, before}) {
 }
 
 // the players shown, the viewer's own marked
-export function playerRows(shown, {columns, phoneKeys}, {before, viewer}) {
-    return shown.map((player) => `<tr class="${player.owner && player.owner === viewer ? "fuad-row-mine" : ""}">${columns.map(([key]) => playerCell(player, key, {phoneKeys, before})).join("")}</tr>`).join("");
+export function playerRows(shown, {columns, phoneKeys, stats}, {before, viewer}) {
+    return shown.map((player) => `<tr class="${player.owner && player.owner === viewer ? "fuad-row-mine" : ""}">${columns.map(([key]) => playerCell(player, key, {phoneKeys, before, stats})).join("")}</tr>`).join("");
 }
 
 // the filter chips, `positions` the league's (lib/rules.js lineupPositions); the Owner row has Mine and the Watching star only for a member logged in.
-// With `values`, a phone's Show row picks its two number columns: points or values
-export function playerChips(state, {positions, yearChips, viewer, watched, values = false}) {
-    const show = values
-        ? `<div class="fuad-chip-row-group fuad-show-row" role="group" aria-label="Show"><span class="fuad-label fuad-chip-row-label" aria-hidden="true">Show</span>${[["points", "Points"], ["value", "Value"]].map(([key, label]) => `<button type="button" class="fuad-filter" aria-pressed="${state.show === key}" data-show="${key}">${label}</button>`).join("")}</div>`
+// The Show row: a phone's picks its two number columns (points, values with `values`, or contract) or
+// the Stats table (with `stats`); a desktop's (`wide`) the whole table or Stats. `shown`: what's shown
+// (rosters.js); `note`: Stats are shown for all positions, which a position picked adds to
+export function playerChips(state, {positions, yearChips, viewer, watched, values = false, stats = false, wide = false, shown = state.show || "points", note = false}) {
+    const choices = wide ? [["contract", "Contract"], ...(stats ? [["stats", "Stats"]] : [])]
+        : [["points", "Points"], ...(values ? [["value", "Value"]] : []), ["contract", "Contract"], ...(stats ? [["stats", "Stats"]] : [])];
+    const pressed = (key) => (wide ? (key === "stats") === (shown === "stats") : key === shown);
+    const show = choices.length > 1
+        ? `<div class="fuad-chip-row-group fuad-show-row" role="group" aria-label="Show"><span class="fuad-label fuad-chip-row-label" aria-hidden="true">Show</span>${choices.map(([key, label]) => `<button type="button" class="fuad-filter" aria-pressed="${pressed(key)}" data-show="${key}">${label}</button>`).join("")}${note ? '<span class="fuad-meta fuad-show-note">Pick a position for more detailed stats.</span>' : ""}</div>`
         : "";
     return chipRow("Position", ["All", ...positions], state.positions, "positions")
         + chipRow("Years left", yearChips, state.years, "years")

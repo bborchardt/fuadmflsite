@@ -152,7 +152,12 @@ from AGENTS.md.
   or not as the source writes them (logged), the popup leaves the Stats section out. Drawing them for
   the file's own season asks MFL for the league's `rules` export, kept a day and shared with Scores,
   for the expected points beside each week; without it they're left out. (ui/nfl-usage.js:
-  `loadUsage`; ui/popup.js: `showStats`) The popup, Rosters › Players and Moves › Add and Trades ask for the players' values
+  `loadUsage`; ui/popup.js: `showStats`) Rosters › Players asks for the usage stats as it draws, even
+  for a member who never picks Stats, to know whether to offer it: 138 KB compressed, downloaded once
+  a day after the hub's update and otherwise a check Pages answers without the file, from GitHub, not
+  MFL. While they're down it offers no Stats. It asks for the `rules` export only once Stats is shown,
+  not again that page if it fails, the Exp pts column dashes without it. (ui/rosters.js: `askStats`,
+  `askRules`) The popup, Rosters › Players and Moves › Add and Trades ask for the players' values
   once a page too, a league's `tradeValues` setting naming the file, which the browser keeps until the
   hub's next morning run (a season renewed from: its copy on the league's own Pages, a year); while
   it's down they show the file kept, however old, or with none leave the values out (Players, Add and

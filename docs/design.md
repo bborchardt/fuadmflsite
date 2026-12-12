@@ -677,7 +677,8 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   on Rosters and in the popup, as it stood when the league turned over, and none on Add and Trades,
   where nothing is decided any more. Players
   adds Redraft and Dynasty after Years, under one Value heading, each sortable; a phone shows two
-  number columns, and its Show row picks points or values, kept as the filters are. Add puts them after Pts in its free agents' list as Players does;
+  number columns, and its Show row picks points, values or the contract (salary and years), or Stats
+  (below), kept as the filters are. Add puts them after Pts in its free agents' list as Players does;
   a phone's Show swaps the projection for them, sorted by dynasty, and like the rest of Add's list
   starts afresh each visit, as Add writes. Add also has % Added after Pos: MFL's most added across
   its leagues (`topAdds`, docs/mfl.md), each sortable, a dash for a player it doesn't list, those
@@ -767,6 +768,21 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   only. The popup asks for the file as it opens, as it does the contracts, and Pages' cache keeps it
   10 minutes; one that can't be had or read leaves the section out, logged, and rules that can't be
   had leave out the expected points.
+- **Rosters › Players has a Stats view** of the same figures, to sort across players: a desktop's Show
+  row picks the whole table (Contract) or Stats, a phone's (to 1024px, as the values' columns) its two
+  number columns or Stats (a desktop's Contract going back to the phone's last pick). Stats keeps the
+  player, position, team, Proj and Pts, then the season's expected points (each week's, scored as the
+  popup's, summed; none before week 1, as the popup has none for last season) and the usage and advanced figures
+  under their headings ("2026 usage · WR"): with one position picked its popup rows, each pair
+  (expected and actual TDs and yards) split in two, and with none or several the usage every position
+  has, the Show row saying "Pick a position for more detailed stats." It scrolls sideways inside
+  itself with the player pinned (and on a desktop his position); a phone keeps only Pts and the
+  figures, the rest under the name. An advanced figure under the hub's minimum is dimmed and sorts
+  after the ranked ones, told by whether the hub ranked his EPA (a QB's per dropback, an RB's per
+  carry, a receiver's per target or RACR), which every player over the minimum has. It's offered once
+  the file is in, only when its season is the one Pts counts (last season's before week 1), and the
+  rules are asked for once it's shown (their dashes until then, or if they can't be had); a sort on a
+  column not shown sorts as the view starts until it's back.
 - **The hub's page credits each source** (`index.html`, no script), as FantasyCalc's terms ask for
   one link to it anyone can follow without JavaScript or a login.
 

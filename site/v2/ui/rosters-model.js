@@ -8,6 +8,7 @@ import {CAP_TIGHT, cents, money, yearsText, dayText} from "./format.js";
 import settings from "../lib/settings.js";
 import {byAllPlay} from "./league-model.js";
 import {pct, recordText} from "../lib/payouts.js";
+import {STATS_DIRECTION} from "./nfl-usage-model.js";
 
 export const SEASONS_SHOWN = 5;
 
@@ -230,8 +231,8 @@ const SORTS = {
     redraft: (a, b) => (a.redraft === null ? -1 : a.redraft) - (b.redraft === null ? -1 : b.redraft),
     dynasty: (a, b) => (a.dynasty === null ? -1 : a.dynasty) - (b.dynasty === null ? -1 : b.dynasty)
 };
-// names read A–Z first; the numbers highest first
-export const FIRST_DIRECTION = {name: 1, bye: 1, points: -1, projected: -1, salary: -1, years: -1, redraft: -1, dynasty: -1};
+// names read A–Z first; the numbers highest first, but for a Stats figure where fewer is better
+export const FIRST_DIRECTION = {name: 1, bye: 1, points: -1, projected: -1, salary: -1, years: -1, redraft: -1, dynasty: -1, ...STATS_DIRECTION};
 // the sorts that need the players' values
 export const VALUE_SORTS = ["redraft", "dynasty"];
 
@@ -244,8 +245,21 @@ export function withValues(pool, values) {
     });
 }
 
-// a figure not known (NaN), or a value FantasyCalc doesn't give, goes last either way
+// the pool with each player's Stats figures (ui/nfl-usage-model.js seasonFigures): `figuresOf` the
+// player's, or null for one the hub hasn't
+export function withStats(pool, figuresOf) {
+    return pool.map((player) => ({...player, stats: figuresOf(player)}));
+}
+
+// a figure not known (NaN), or a value FantasyCalc doesn't give, goes last either way; so does a Stats
+// figure he hasn't, and after those he has, one he's under the minimum for
 export function sortPlayers(list, key, direction = FIRST_DIRECTION[key]) {
+    if (!SORTS[key] && Object.prototype.hasOwnProperty.call(STATS_DIRECTION, key)) {
+        const figure = (player) => (player.stats ? player.stats.figures[key] : null);
+        const known = (value) => value !== null && value !== undefined && !Number.isNaN(value);
+        const rank = (player) => (!known(figure(player)) ? 2 : player.stats.below.has(key) ? 1 : 0);
+        return list.slice().sort((a, b) => rank(a) - rank(b) || (rank(a) < 2 ? direction * (figure(a) - figure(b)) : 0) || SORTS.name(a, b));
+    }
     const field = SORTS[key] ? key : "points";
     const unknown = (player) => Number(Number.isNaN(player[field]) || (VALUE_SORTS.includes(field) && player[field] === null));
     return list.slice().sort((a, b) => unknown(a) - unknown(b) || direction * SORTS[field](a, b) || SORTS.name(a, b));
