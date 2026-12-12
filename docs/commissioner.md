@@ -173,7 +173,8 @@ gets it recorded twice.
 The "NFL data" workflow, under the Actions tab of the hub repository (bborchardt/fuad-nfl-data),
 runs every morning (docs/design.md: NFL data) for every league at once: it publishes the NFL contracts the
 player popup shows (OverTheCap's, from nflverse) and FantasyCalc's dynasty and redraft values, which Rosters ›
-Players, Teams, each team's page, Moves › Add and Trades and the popup show, to the hub's Pages,
+Players, Teams, each team's page, Moves › Add and Trades and the popup show, and the usage stats
+for the popup (nflverse's play-by-play and other stats files, ffverse's expected stats), to the hub's Pages,
 with a page crediting each source. Run it by hand to have a change
 show at once; ticking Dry run reads and checks everything and publishes nothing. A run within 3
 hours of the last one that published the values (even one that failed only on FantasyCalc's redraft
@@ -256,8 +257,8 @@ undoes it. What counts and how the order changes: docs/design.md (Anti-tanking).
   stops every version, not only the beta. Then make the same change in `mfl/message-header.html`
   through a pull request, so the next paste doesn't bring it back (Betas and versions).
 - **A failed "NFL data" run** (Actions in the hub repository, bborchardt/fuad-nfl-data; GitHub
-  emails you): nflverse's contracts file, DynastyProcess's id list or FantasyCalc's values couldn't
-  be had, or have changed, or the hub's Pages couldn't be read. The hub keeps each failed source's
+  emails you): nflverse's contracts file or stats files, ffverse's expected stats, DynastyProcess's id
+  list or FantasyCalc's values couldn't be had, or have changed, or the hub's Pages couldn't be read. The hub keeps each failed source's
   file from the last run that published it (the popup's contracts included), so one that clears on
   the next run needs nothing; one that keeps coming back is a
   code change.

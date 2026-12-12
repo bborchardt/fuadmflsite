@@ -10,7 +10,7 @@ import {FORMATS, copyFile, readValues, valuesUrl, withoutTrends} from "./nfl-val
 export {valueSection, valuesCredit} from "./nfl-values-view.js";
 
 const HOUR = 60 * 60 * 1000;
-// The hub asks FantasyCalc once a morning (about 08:10 UTC), so a kept file is used until a day and
+// The hub asks FantasyCalc once a morning (about 11:10 UTC), so a kept file is used until a day and
 // two hours after its values were asked; past that, one kept under an hour ago still is, so a late
 // run isn't asked after on every page
 const NEXT_RUN = 26 * HOUR;

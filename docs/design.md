@@ -445,6 +445,7 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   | The daily job's check (`jobs/mfl-check.mjs`) | every morning | An export, page or feed v2 reads that MFL changed or removed, as the commissioner's team sees it; MFL's picker script's pick or bid rule changed from the saved copy Add follows | How a page draws; MFL's other scripts; the message board's pages but its topic list; what only a member's own settings change; the commissioner's own pages |
   | `lib/rounds.js` (`roundPlaces`), in a league with `playoffs.rounds` | each time League › Winners or Rosters › Draft loads in the playoffs | The commissioner's playoff-week matchups not fitting the rounds: a round's weeks not MFL's, a week with none, a team back after going out, a head-to-head round's winners not going on, or a ranked round's top scores, or its `advance`, not going on; all but the last two show a note in place of the places | Matchups that fit the rounds but aren't what the league decided; on League › Scores, a ranked round's card is left out when a round's team has no matchup that week, with nothing said |
   | The NFL data hub's contracts (`jobs/nfl-contracts.mjs`) | every morning | nflverse's contracts file without a column the job reads, DynastyProcess's ids without MFL's or the NFL's, or the two matching under 300 players: the run fails, emailing the hub's owner, and the hub keeps the last file | A contract OverTheCap has wrong or late; a player the id list gives the wrong MFL id |
+  | The NFL data hub's usage stats (`jobs/nfl-usage.mjs`) | every morning | A file of nflverse's or ffverse's without a column the job reads, DynastyProcess's ids without MFL's, the NFL's, PFR's or the position, or under 300 players matched: the run fails, emailing the hub's owner, and the hub keeps the last file | A play nflverse has charted wrong; a column whose meaning changes with its name kept (PFR's drop rate is a fraction, its pressure rate a percentage); a player the id list gives the wrong MFL id |
   | The NFL data hub's values (`jobs/nfl-values.mjs`) | every morning | FantasyCalc's answers without a field the job reads, or under 300 players with MFL's id (its redraft answer: 50): the run fails, emailing the hub's owner, and the hub keeps the last file, or for the redraft answer publishes the dynasty answer with the last file's redraft trends | A value FantasyCalc has wrong; a player it gives the wrong MFL id; a change to its terms |
   | The devices form's rows (Devices) | each page with errors | A fallback, a "Couldn't load" or an "MFL's … has changed" a member met | What no member opened |
 
@@ -629,7 +630,7 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   fork reads the same hub.
 - **The hub holds data; the code that makes it is here** (`jobs/nfl-data.mjs`, a source a file
   `jobs/nfl-<source>.mjs`, `.github/workflows/nfl-data.yml`): the hub's own workflow holds only its
-  schedule (every morning at 08:10 UTC, after nflverse's update) and calls this repository's, which
+  schedule (every morning at 11:10 UTC, after nflverse's play-by-play update at about 10:00) and calls this repository's, which
   runs master's code and publishes to the hub's Pages with the hub's own permissions. So a change to
   a file's format and the site's reader of it go in one pull request.
 - **Each file is versioned** (`contracts/v1.json`): a change its readers can't take writes the next
@@ -723,6 +724,32 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   doesn't list yet counts each team's own picks, and one FantasyCalc doesn't value yet its latest
   draft's values; without MFL's picks, no values show. Drawn without the values, then with them once
   they're in.
+- **Usage stats are counted from nflverse's files** (`jobs/nfl-usage.mjs`): its play-by-play (this
+  season's and last), snap counts, depth charts, Next Gen Stats, PFR's advanced stats and FTN's
+  charting, with ffverse's expected stats, matched to MFL's players by DynastyProcess's ids. The
+  file (`usage/v1.json`) holds counts, not shares: each player's week (snaps, targets and their air
+  yards, carries, pass attempts, red-zone targets, carries and attempts, goal-line carries, third-down
+  touches, deep and end-zone targets, and the week's expected stats) beside his team's (plays,
+  dropbacks, snaps, targets, air yards, carries, red-zone targets and carries), so a week's share and
+  the season's are one division, the season's of the totals, as nflverse and fantasy sites give it.
+  The expected stats are their parts (receptions, yards, TDs, two-point tries, interceptions), for
+  the site to score by the league's rules. The regular season only (ffverse's weeks run into the
+  playoffs), two-point tries left out; a play nflverse gives no EPA or yard line for isn't counted
+  for either. Each
+  player's advanced figures for this season and last (QBs: EPA per dropback, CPOE, aDOT, time to
+  throw, aggressiveness, pressure and bad throw rates; RBs: rush yards over expected per carry, yards
+  after contact per carry, broken tackles, EPA per carry, share of carries against 8+ in the box;
+  WRs and TEs: separation, YAC over expected, RACR, EPA per target, drop rate, broken tackles,
+  catchable and contested target rates; expected TDs and yards beside the actual) carry a rank among
+  the players at the position who meet the NFL's leaderboard minimum per team game for what the
+  figure measures (14 pass attempts, 6.25 carries, 1.875 catches), fewer first for drops, pressure
+  and bad throws; a player under it has his figure without a rank. aDOT, time to throw,
+  aggressiveness, contested targets and 8+ in the box have none: each is a role, a style or what he
+  faced, not better or worse, and a rank beside it would read as a grade. Next Gen's season figures cover
+  only its own qualifiers, so others have none. The season is the year's from September, last
+  year's before; in September, until each of a season's files is out (or has rows), and while the
+  hub has no file of the season's, last season's is made again, unchanged, so the run doesn't fail
+  each morning. A player traded in the season is held to the minimum over all his teams' games.
 - **The hub's page credits each source** (`index.html`, no script), as FantasyCalc's terms ask for
   one link to it anyone can follow without JavaScript or a login.
 
