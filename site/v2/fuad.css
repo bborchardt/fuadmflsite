@@ -1946,7 +1946,7 @@ body .fuad-load textarea {
 /* the usage stats (ui/nfl-usage-view.js): the width of both columns, under them */
 .fuad-stats { grid-column: 1 / -1; width: 100%; min-width: 0; box-sizing: border-box; }
 
-.fuad-stats-top { margin: 0 0 8px; font-size: 13px; color: var(--fuad-muted); }
+.fuad-stats .fuad-stats-top { margin: 0 0 12px; font-size: 13px; color: var(--fuad-muted); }
 
 .fuad-stats-top strong { color: var(--fuad-text); font-weight: 600; }
 
