@@ -56,18 +56,32 @@ export function statsSection({season, line, usage, advanced}) {
     </section>`;
 }
 
-// the section's switch, and the Usage table scrolled to the latest weeks
-export function wireStats(section) {
+// The section's switch, and the Usage table scrolled to the latest weeks. A switch keeps the buttons
+// where they were on screen: the views differ in height, so scrolled down, a shorter one would pull
+// the popup up under the finger. Where it can't scroll that far, the section is padded below instead.
+export function wireStats(section, scroller = section.closest(".fuad-popup-layer")) {
     const scroll = section.querySelector(".fuad-stats-scroll");
     if (scroll) {
         scroll.scrollLeft = scroll.scrollWidth;
     }
     section.querySelectorAll("[data-stats-show]").forEach((button) => {
         button.addEventListener("click", () => {
+            const before = button.getBoundingClientRect().top;
+            section.style.minHeight = "";
             section.querySelectorAll("[data-stats-show]").forEach((other) => other.setAttribute("aria-pressed", String(other === button)));
             section.querySelectorAll("[data-stats-view]").forEach((view) => {
                 view.hidden = view.dataset.statsView !== button.dataset.statsShow;
             });
+            if (!scroller) {
+                return;
+            }
+            const moved = () => button.getBoundingClientRect().top - before;
+            scroller.scrollTop += moved();
+            const short = moved();
+            if (short > 0) {
+                section.style.minHeight = `${section.offsetHeight + short}px`;
+                scroller.scrollTop += moved();
+            }
         });
     });
 }
