@@ -1126,10 +1126,16 @@ body [tabindex]:focus-visible {
 }
 
 /* upright, iOS 26 fades a blur in below the status bar, over the header's top (on the maintainer's
-   iPhone, 10px clears it); it keeps the bar's room itself and gives the page a top inset of 0 (WebKit
+   iPhone, 10px clears it, 12px with room); it keeps the bar's room itself and gives the page a top inset of 0 (WebKit
    bug 301994), so the gap can't hang on the inset */
 @media (orientation: portrait) {
     .fuad-app body { padding-top: calc(env(safe-area-inset-top, 0px) + 12px); }
+    /* where a heading pinned at the window's top starts its letters, from the window's top: 6px below
+       where the header's start at rest, past the blur, which reaches further down over a list scrolled
+       under it than over the header (docs/design.md: Devices). Each pinned row sets its top from it,
+       less how far into the row its own letters start, and its room above from it, less the gap
+       already there (24px at most, so no less than that) */
+    html.fuad-app { --fuad-pinned-text: 35px; }
 }
 
 .fuad-app .fuad-drawer { padding-top: env(safe-area-inset-top, 0px); }
@@ -3863,14 +3869,16 @@ body #fuad-home select {
 #fuad-rosters .fuad-players-head th,
 #fuad-rosters .fuad-players-head td { box-sizing: border-box; }
 /* in an iPhone's app, below the status bar as the page's header is (.fuad-app body); upright, clear of
-   iOS 26's blur too, which reaches about 20px down the page (the maintainer's iPhone: a heading's text
-   starts 8px into its row, and the header's 12px leaves its text clear), the band over it covered
+   iOS 26's blur too (--fuad-pinned-text: its letters start at the row's top), the band over it covered
    so the rows don't show between; an older iOS, which has no blur, keeps the band too, and its rows
    show under the status bar as the rest of the page's do */
 .fuad-app #fuad-rosters .fuad-pinned > .fuad-players-head { top: env(safe-area-inset-top, 0px); }
 
 @media (orientation: portrait) {
-    .fuad-app #fuad-rosters .fuad-pinned > .fuad-players-head { top: calc(env(safe-area-inset-top, 0px) + 20px); box-shadow: 0 1px 0 var(--fuad-rule), 0 -20px 0 var(--fuad-panel); }
+    /* the band clear of the buttons above while the list is at its top: padding, which the margin
+       above can't swallow as it would a margin; pinned or not, so the list doesn't move as it pins */
+    .fuad-app #fuad-rosters .fuad-players-block { padding-top: calc(var(--fuad-pinned-text) - 24px); }
+    .fuad-app #fuad-rosters .fuad-pinned > .fuad-players-head { top: calc(env(safe-area-inset-top, 0px) + var(--fuad-pinned-text)); box-shadow: 0 1px 0 var(--fuad-rule), 0 calc(-1 * var(--fuad-pinned-text)) 0 var(--fuad-panel); }
 }
 
 /* unseen, but read and reached by the keyboard, the copy standing for them on the screen */
@@ -5403,8 +5411,8 @@ html:not(.fuad-add-on) .fuad-add-layer { display: none; }
 .fuad-app #fuad-add .fuad-add-sorted { top: env(safe-area-inset-top, 0px); }
 @media (orientation: portrait) {
     /* the band over it clear of the row above (Show, or the position chips with no values) while the
-       list is at its top: 20px over the row, 14px of gap and 6px more */
-    .fuad-app #fuad-add .fuad-add-sorted { top: calc(env(safe-area-inset-top, 0px) + 20px); margin-top: 6px; box-shadow: 0 1px 0 var(--fuad-rule), 0 -20px 0 var(--fuad-page); }
+       list is at its top, the 14px gap and the rest; its letters 7px into the row (--fuad-pinned-text) */
+    .fuad-app #fuad-add .fuad-add-sorted { top: calc(env(safe-area-inset-top, 0px) + var(--fuad-pinned-text) - 7px); margin-top: calc(var(--fuad-pinned-text) - 21px); box-shadow: 0 1px 0 var(--fuad-rule), 0 calc(7px - var(--fuad-pinned-text)) 0 var(--fuad-page); }
 }
 
 #fuad-add .fuad-add-fas { list-style: none; margin: 0; padding: 0; }
@@ -5791,7 +5799,10 @@ html:not(.fuad-add-on) .fuad-add-layer { display: none; }
 .fuad-app #fuad-add .fuad-add-fa-line.fuad-add-columns { top: env(safe-area-inset-top, 0px); }
 
 @media (orientation: portrait) {
-    .fuad-app #fuad-add .fuad-add-fa-line.fuad-add-columns { top: calc(env(safe-area-inset-top, 0px) + 20px); box-shadow: 0 1px 0 var(--fuad-rule), 0 -20px 0 var(--fuad-panel); }
+    /* margin: the band clear of the position chips above while the list is at its top, over the 10px
+       gap (a tablet's or desktop's list: a phone draws no such row); its first letters 2px into the row
+       with no values, further with them (--fuad-pinned-text) */
+    .fuad-app #fuad-add .fuad-add-fa-line.fuad-add-columns { top: calc(env(safe-area-inset-top, 0px) + var(--fuad-pinned-text) - 2px); margin-top: calc(var(--fuad-pinned-text) - 12px); box-shadow: 0 1px 0 var(--fuad-rule), 0 calc(2px - var(--fuad-pinned-text)) 0 var(--fuad-panel); }
 }
 
 .fuad-add-layer { display: flex; align-items: flex-start; justify-content: center; padding: 120px 24px 24px; box-sizing: border-box; overflow-y: auto; }

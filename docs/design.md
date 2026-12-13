@@ -207,7 +207,15 @@ Why the league site and the daily job work the way they do. MFL's own behavior i
   An iPhone's app draws to the screen's
   edges, under a status bar coloured like the page: in the app only, `viewport-fit=cover` gives the
   page the status bar's and home bar's heights, which it clears, with room for the blur iOS 26 fades
-  in below the status bar (upright, a fixed gap: iOS reports no top inset there). A link to another host (MFL's Dashboard and older seasons are on
+  in below the status bar (upright, a fixed gap: iOS reports no top inset there). A heading pinned at
+  the window's top (Players, Moves › Add) has a list scrolled under the status bar, which carries the
+  blur further down than over the header at rest: upright, its letters start 6pt below where the
+  header's do (`--fuad-pinned-text` in `fuad.css`, which each pinned row's offset comes from, less how
+  far into the row its letters start), with a band of the page's colour over the strip above it.
+  Measured from the maintainer's iPhone screenshots: aligned on the status bar's clock (the same place
+  in every one), where letters start and how sharp their tops are against a row's below; the blur
+  softened the top 4pt of a heading's letters starting 2pt above the header's. A new pinned heading
+  takes the setting; a change to it is checked the same way. A link to another host (MFL's Dashboard and older seasons are on
   other servers, and the outside sites) opens with a browser bar, as the app's scope is the host.
   The iPhone's app has no Back and no pull to refresh, so in it v2 puts Back beside Menu whenever
   there's somewhere to go back to, and Refresh after Menu (not on a detour's screen, whose step
