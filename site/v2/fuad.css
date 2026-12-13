@@ -3618,6 +3618,14 @@ body #fuad-home select {
 
 #fuad-rosters .fuad-sort::after { content: ""; position: absolute; left: -4px; right: -4px; top: -14px; bottom: -14px; }
 
+/* Players' headings a step nearer the text's colour than the other tables', as they stay over a long
+   list, small and in capitals; the one sorted on in the text's own colour, but not the Value label
+   over two columns that sits in the first's heading */
+#fuad-rosters .fuad-players-block thead th,
+#fuad-rosters .fuad-players-block thead .fuad-value-head { color: var(--fuad-soft); }
+#fuad-rosters .fuad-players-block thead th[aria-sort="ascending"],
+#fuad-rosters .fuad-players-block thead th[aria-sort="descending"] { color: var(--fuad-text); }
+
 @media (hover: hover) {
     #fuad-rosters .fuad-sort:hover { color: var(--fuad-text); }
 }
@@ -5433,7 +5441,7 @@ html:not(.fuad-add-on) .fuad-add-layer { display: none; }
 
 #fuad-add .fuad-add-values { grid-row: span 2; display: grid; grid-template-columns: 64px 64px; gap: 0 6px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 
-#fuad-add .fuad-add-sorted .fuad-add-values { font-weight: 400; }
+#fuad-add .fuad-add-sorted .fuad-add-values { font-weight: 400; color: var(--fuad-soft); }
 
 /* the sort headings as the meta line's text, each with a taller tap area */
 #fuad-add .fuad-add-sorted .fuad-add-sort { position: relative; min-height: 0; padding: 0; border-radius: 0; background: none; color: inherit; font: inherit; white-space: nowrap; text-align: right; }
@@ -5676,7 +5684,7 @@ html:not(.fuad-add-on) .fuad-add-layer { display: none; }
         font-weight: 600;
         letter-spacing: 0.04em;
         text-transform: uppercase;
-        color: var(--fuad-muted);
+        color: var(--fuad-soft);
     }
     #fuad-add .fuad-add-columns { align-items: end; padding-bottom: 6px; }
     #fuad-add .fuad-add-group-line { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 4px 4px; border-top: 1px solid var(--fuad-raised-edge); }
