@@ -647,9 +647,12 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                         const widths = [...table.tHead.querySelectorAll("th, td")].map((cell) => `${cell.getBoundingClientRect().width}px`);
                         const [tableWidth, headHeight] = [table.getBoundingClientRect().width, table.tHead.getBoundingClientRect().height];
                         const [inside, shown] = [scroll.scrollWidth, scroll.clientWidth];
+                        // the table's own width, not its box's scroll, which a heading's sort mark a few px past its
+                        // column would widen
+                        const spills = tableWidth > shown + 1;
                         // a phone's table that scrolls sideways (Stats, or one too wide) moves under a finger, which
                         // the copy would follow a frame late
-                        if (!wide.matches && (layout.stats || inside > shown)) {
+                        if (!wide.matches && (layout.stats || spills)) {
                             block.classList.remove("fuad-pinned");
                             return;
                         }
@@ -660,8 +663,9 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                         // whole px, as the table's scroll is, or one scrolled to the end would hold the other back
                         copy.style.width = `${Math.ceil(tableWidth)}px`;
                         head.style.marginBottom = `-${headHeight}px`;
-                        // a table that fits: its copy, a part of a px wider, not to be nudged sideways by a finger
-                        head.style.overflowX = inside > shown ? "" : "hidden";
+                        // a table that fits: its copy, a part of a px wider or with a sort mark past its column, not to be
+                        // nudged sideways by a finger
+                        head.style.overflowX = (wide.matches ? inside > shown : spills) ? "" : "hidden";
                         bar.firstElementChild.style.width = `${inside}px`;
                         // Stats alone: another table is no box that scrolls (fuad.css), only wider than its place
                         bar.hidden = !scroll.classList.contains("fuad-stats-scroll") || inside <= shown;
