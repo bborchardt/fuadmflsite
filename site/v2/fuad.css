@@ -5394,7 +5394,9 @@ html:not(.fuad-add-on) .fuad-add-layer { display: none; }
 /* in an iPhone's app, below the status bar, as Players' headings are (#fuad-rosters) */
 .fuad-app #fuad-add .fuad-add-sorted { top: env(safe-area-inset-top, 0px); }
 @media (orientation: portrait) {
-    .fuad-app #fuad-add .fuad-add-sorted { top: calc(env(safe-area-inset-top, 0px) + 20px); box-shadow: 0 1px 0 var(--fuad-rule), 0 -20px 0 var(--fuad-page); }
+    /* the band over it clear of the row above (Show, or the position chips with no values) while the
+       list is at its top: 20px over the row, 14px of gap and 6px more */
+    .fuad-app #fuad-add .fuad-add-sorted { top: calc(env(safe-area-inset-top, 0px) + 20px); margin-top: 6px; box-shadow: 0 1px 0 var(--fuad-rule), 0 -20px 0 var(--fuad-page); }
 }
 
 #fuad-add .fuad-add-fas { list-style: none; margin: 0; padding: 0; }
