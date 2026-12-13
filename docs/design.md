@@ -777,11 +777,12 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   (expected and actual TDs and yards) split in two, and with none or several the usage every position
   has, the Show row saying "Pick a position for more detailed stats." It scrolls sideways inside
   itself with the player pinned (and on a desktop his position); a phone keeps only Pts and the
-  figures, the rest under the name. A desktop's Players list, Contract or Stats, scrolls with the
-  page, with a copy of its headings at the window's top laid over the table's own (which a screen
-  reader and the keyboard use), and Stats' sideways scrollbar at the window's foot, both kept in
-  step by `ui/rosters.js`: a box that scrolls sideways can't have headings that stay in the
-  window's sight. An advanced figure under the hub's minimum is dimmed and sorts
+  figures, the rest under the name. The Players list scrolls with the page, with a copy of its
+  headings at the window's top laid over the table's own (which a screen reader and the keyboard
+  use), and a desktop's Stats' sideways scrollbar at the window's foot, both kept in step by
+  `ui/rosters.js`: a box that scrolls sideways can't have headings that stay in the window's sight.
+  A phone's table that scrolls sideways under a finger (Stats, or one too wide for the screen), which
+  the copy would follow a frame late, keeps its headings in the table. An advanced figure under the hub's minimum is dimmed and sorts
   after the ranked ones, told by whether the hub ranked his EPA (a QB's per dropback, an RB's per
   carry, a receiver's per target or RACR), which every player over the minimum has. It's offered once
   the file is in, only when its season is the one Pts counts (last season's before week 1), and the
