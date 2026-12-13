@@ -30,6 +30,18 @@ import {draftMarkup, fillOwners, historyMarkup, ownersOf, picksPanels, playerChi
 const DAY = 24 * 60 * 60 * 1000;
 const MINUTE = 60 * 1000;
 
+// Players' headings' copy, table and scrollbar, each moved sideways to the others' place: the scroll
+// event one sends back a frame later is passed over, as followed it would set the table back to where
+// it was, stopping a finger's swipe as it glides on
+const echoes = new WeakMap();
+function moveTo(part, x) {
+    const was = part.scrollLeft;
+    part.scrollLeft = x;
+    if (part.scrollLeft !== was) {
+        echoes.set(part, part.scrollLeft);
+    }
+}
+
 export const VIEWS = ["my-team", "teams", "players", "draft"];
 
 // "#rosters-teams/0004" → {view: "teams", team: "0004"}
@@ -627,7 +639,7 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                         repin();
                     };
                     // Stats' pinned parts placed by what the text draws: the position (and the group names) beside
-                    // the player, however wide a name or the text makes his column; and the copy (but a phone's table that scrolls sideways) of the
+                    // the player, however wide a name or the text makes his column; and the copy of the
                     // headings (rosters-view.js) as wide, column by column, as the table's own, laid over them, its
                     // scrollbar as wide as the table. Not while hidden (another Rosters view), which measures
                     // nothing: measured again when shown, and once the fonts are in
@@ -650,9 +662,8 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                         // the table's own width, not its box's scroll, which a heading's sort mark a few px past its
                         // column would widen
                         const spills = tableWidth > shown + 1;
-                        // a phone's table that scrolls sideways (Stats, or one too wide) moves under a finger, which
-                        // the copy would follow a frame late
-                        if (!wide.matches && (layout.stats || spills)) {
+                        // a phone's or tablet's other table, too wide, in a box that may not scroll (fuad.css): its own
+                        if (!wide.matches && spills && !layout.stats) {
                             block.classList.remove("fuad-pinned");
                             return;
                         }
@@ -668,24 +679,25 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                         head.style.overflowX = (wide.matches ? inside > shown : spills) ? "" : "hidden";
                         bar.firstElementChild.style.width = `${inside}px`;
                         // Stats alone: another table is no box that scrolls (fuad.css), only wider than its place
-                        bar.hidden = !scroll.classList.contains("fuad-stats-scroll") || inside <= shown;
-                        if (!bar.hidden && !wheeled.has(block)) {
+                        bar.hidden = !wide.matches || !scroll.classList.contains("fuad-stats-scroll") || inside <= shown;
+                        if (layout.stats && inside > shown && !wheeled.has(block)) {
                             wheeled.add(block);
                             block.addEventListener("wheel", (event) => across(event, block), {passive: false});
                         }
                         // the table's own headings hidden under the copy only once it's laid over them
                         block.classList.add("fuad-pinned");
-                        head.scrollLeft = scroll.scrollLeft;
-                        bar.scrollLeft = scroll.scrollLeft;
+                        moveTo(head, scroll.scrollLeft);
+                        moveTo(bar, scroll.scrollLeft);
                     };
                     repin = pinHeadings;
-                    // a sideways swipe or wheel over a desktop's Stats moves the three in the same frame: left to the
-                    // browser, the table would move a frame before the headings that follow it, which wobble. Only
-                    // where the table scrolls sideways, as a wheel listener that can cancel slows every scroll over it
+                    // a sideways wheel or trackpad swipe over Stats moves the three in the same frame: left to the
+                    // browser, the table would move a frame before the headings that follow it, which wobble (a
+                    // finger's swipe, which sends no wheel events, is followed by the scroll event). Only where the
+                    // table scrolls sideways, as a wheel listener that can cancel slows every scroll over it
                     const wheeled = new WeakSet();
                     const across = (event, block) => {
                         const scroll = block.querySelector(".fuad-players-scroll");
-                        if (!wide.matches || scroll.scrollWidth <= scroll.clientWidth || Math.abs(event.deltaX) <= Math.abs(event.deltaY)) {
+                        if (!block.classList.contains("fuad-pinned") || scroll.scrollWidth <= scroll.clientWidth || Math.abs(event.deltaX) <= Math.abs(event.deltaY)) {
                             return;
                         }
                         const unit = event.deltaMode === 1 ? 16 : 1;
@@ -701,7 +713,7 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                             window.scrollBy(0, event.deltaY * (event.deltaMode === 2 ? window.innerHeight : unit));
                         }
                         block.querySelectorAll(".fuad-players-head, .fuad-players-scroll, .fuad-players-bar").forEach((part) => {
-                            part.scrollLeft = x;
+                            moveTo(part, x);
                         });
                     };
                     if (document.fonts) {
@@ -787,13 +799,20 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                         body.addEventListener("scroll", (event) => {
                             const from = event.target;
                             const block = from instanceof Element && from.matches(".fuad-players-head, .fuad-players-scroll, .fuad-players-bar") && from.closest(".fuad-players-block");
-                            if (block) {
-                                block.querySelectorAll(".fuad-players-head, .fuad-players-scroll, .fuad-players-bar").forEach((other) => {
-                                    if (other !== from && other.scrollLeft !== from.scrollLeft) {
-                                        other.scrollLeft = from.scrollLeft;
-                                    }
-                                });
+                            if (!block) {
+                                return;
                             }
+                            // cleared by its next event either way, so one gone stale can't pass over a member's own
+                            const echo = echoes.get(from);
+                            echoes.delete(from);
+                            if (echo === from.scrollLeft) {
+                                return;
+                            }
+                            block.querySelectorAll(".fuad-players-head, .fuad-players-scroll, .fuad-players-bar").forEach((other) => {
+                                if (other !== from && other.scrollLeft !== from.scrollLeft) {
+                                    moveTo(other, from.scrollLeft);
+                                }
+                            });
                         }, true);
                         // the table's own headings, unseen under their copy, show a keyboard's focus on it
                         const ringed = (event, on) => {
