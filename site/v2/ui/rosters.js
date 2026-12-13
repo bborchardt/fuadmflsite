@@ -30,14 +30,14 @@ import {draftMarkup, fillOwners, historyMarkup, ownersOf, picksPanels, playerChi
 const DAY = 24 * 60 * 60 * 1000;
 const MINUTE = 60 * 1000;
 
-// Players' headings' copy, table and scrollbar, each moved sideways to the others' place: the scroll
-// event one sends back a frame later is passed over, as followed it would set the table back to where
-// it was, stopping a finger's swipe as it glides on
+// Players' table and a desktop's scrollbar, each moved sideways to the other's place: the scroll event
+// one sends back a frame later is passed over, as followed it would set the table back to where it was,
+// stopping a finger's swipe as it glides on. The headings' copy only follows (fuad.css), its events unread
 const echoes = new WeakMap();
 function moveTo(part, x) {
     const was = part.scrollLeft;
     part.scrollLeft = x;
-    if (part.scrollLeft !== was) {
+    if (part.scrollLeft !== was && !part.matches(".fuad-players-head")) {
         echoes.set(part, part.scrollLeft);
     }
 }
@@ -674,9 +674,6 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                         // whole px, as the table's scroll is, or one scrolled to the end would hold the other back
                         copy.style.width = `${Math.ceil(tableWidth)}px`;
                         head.style.marginBottom = `-${headHeight}px`;
-                        // a table that fits: its copy, a part of a px wider or with a sort mark past its column, not to be
-                        // nudged sideways by a finger
-                        head.style.overflowX = (wide.matches ? inside > shown : spills) ? "" : "hidden";
                         bar.firstElementChild.style.width = `${inside}px`;
                         // Stats alone: another table is no box that scrolls (fuad.css), only wider than its place
                         bar.hidden = !wide.matches || !scroll.classList.contains("fuad-stats-scroll") || inside <= shown;
@@ -686,7 +683,7 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                         }
                         // the table's own headings hidden under the copy only once it's laid over them
                         block.classList.add("fuad-pinned");
-                        moveTo(head, scroll.scrollLeft);
+                        head.scrollLeft = scroll.scrollLeft;
                         moveTo(bar, scroll.scrollLeft);
                     };
                     repin = pinHeadings;
@@ -795,10 +792,10 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                     if (!tapsWired) {
                         tapsWired = true;
                         body.addEventListener("click", (event) => onTap(event));
-                        // the headings' copy, table and (a desktop's Stats') scrollbar scrolled sideways together
+                        // the table, or a desktop's scrollbar, moved: the other and the headings' copy follow
                         body.addEventListener("scroll", (event) => {
                             const from = event.target;
-                            const block = from instanceof Element && from.matches(".fuad-players-head, .fuad-players-scroll, .fuad-players-bar") && from.closest(".fuad-players-block");
+                            const block = from instanceof Element && from.matches(".fuad-players-scroll, .fuad-players-bar") && from.closest(".fuad-players-block");
                             if (!block) {
                                 return;
                             }
