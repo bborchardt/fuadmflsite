@@ -3855,10 +3855,11 @@ body #fuad-home select {
 
 /* a phone's Stats: the player alone stays, narrower, his position and team under his name */
 @media (max-width: 64em) {
+    /* its edge a line drawn inside the cell, as WebKit leaves a sticky cell's border behind once it scrolls */
     #fuad-rosters .fuad-stats-table .fuad-col-name,
-    #fuad-rosters .fuad-stats-table .fuad-team { width: 120px; min-width: 120px; max-width: 120px; box-shadow: 8px 0 8px -8px rgba(0, 0, 0, 0.7); }
-    #fuad-rosters .fuad-stats-group > span { left: calc(var(--fuad-stats-name, 120px) + 8px); }
-    /* Pts, the first column beside the player, clear of his column's shadow */
+    #fuad-rosters .fuad-stats-table .fuad-team { width: 128px; min-width: 128px; max-width: 128px; padding-right: 12px; box-shadow: inset -1px 0 0 var(--fuad-grabber); }
+    #fuad-rosters .fuad-stats-group > span { left: calc(var(--fuad-stats-name, 128px) + 8px); }
+    /* Pts, the first column beside the player, clear of his column's edge */
     #fuad-rosters .fuad-stats-table .fuad-col-points { padding-left: 14px; }
 }
 
