@@ -5388,7 +5388,14 @@ html:not(.fuad-add-on) .fuad-add-layer { display: none; }
 
 #fuad-add .fuad-add-pos[aria-pressed="true"] { background: var(--fuad-text); color: var(--fuad-page); }
 
-#fuad-add .fuad-add-sorted { display: flex; justify-content: flex-end; padding: 0 2px; }
+/* at the window's top as the list scrolls under it, so its two figures stay labelled; down to the list
+   over the gap between them (14px), its rule on the first row's own */
+#fuad-add .fuad-add-sorted { position: sticky; top: 0; z-index: 2; display: flex; justify-content: flex-end; margin: -6px 0 -14px; padding: 6px 2px 14px; background: var(--fuad-page); box-shadow: 0 1px 0 var(--fuad-rule); }
+/* in an iPhone's app, below the status bar, as Players' headings are (#fuad-rosters) */
+.fuad-app #fuad-add .fuad-add-sorted { top: env(safe-area-inset-top, 0px); }
+@media (orientation: portrait) {
+    .fuad-app #fuad-add .fuad-add-sorted { top: calc(env(safe-area-inset-top, 0px) + 20px); box-shadow: 0 1px 0 var(--fuad-rule), 0 -20px 0 var(--fuad-page); }
+}
 
 #fuad-add .fuad-add-fas { list-style: none; margin: 0; padding: 0; }
 
@@ -5414,8 +5421,6 @@ html:not(.fuad-add-on) .fuad-add-layer { display: none; }
 #fuad-add .fuad-add-drop:disabled .fuad-add-name,
 .fuad-add-layer .fuad-add-drop:disabled .fuad-add-name { color: var(--fuad-muted); }
 
-/* as bold as the values Show puts in its place, so switching changes the numbers, not their look */
-
 /* the players' trade values (ui/nfl-values.js): a phone shows them in the projection's place with
    Show, two columns each under its sort heading */
 #fuad-add .fuad-add-show { display: flex; align-items: center; gap: 6px; margin-top: 10px; }
@@ -5432,8 +5437,6 @@ html:not(.fuad-add-on) .fuad-add-layer { display: none; }
 #fuad-add .fuad-add-sorted .fuad-add-sort { position: relative; min-height: 0; padding: 0; border-radius: 0; background: none; color: inherit; font: inherit; white-space: nowrap; text-align: right; }
 
 #fuad-add .fuad-add-sorted .fuad-add-sort::after { content: ""; position: absolute; left: -3px; right: -3px; top: -8px; bottom: -4px; }
-
-/* the headings sit above the list, not overlapping its first row as the plain label does */
 
 #fuad-add .fuad-add-sorted .fuad-add-sort[aria-pressed="true"] { color: var(--fuad-text); }
 
