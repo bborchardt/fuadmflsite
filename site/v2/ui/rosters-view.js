@@ -417,7 +417,11 @@ const onPhone = (key, phoneKeys) => (key === "name" || phoneKeys.includes(key) ?
 // Players' frame: the search, the chips' place, the table's head; its rows come from playerRows. With
 // values, the two value columns sit under a Value label (desktop: a phone has picked them with Show),
 // drawn from the first's cell, as a second header row would leave the fixed layout without their
-// widths; and the credit FantasyCalc's terms ask for goes under the table
+// widths; and the credit FantasyCalc's terms ask for goes under the table. The headings are drawn
+// twice: a desktop shows the copy above the table, which stays at the window's top as the page
+// scrolls (the table's own, unseen, are the ones a screen reader and the keyboard use), and under the table a scrollbar that stays at its foot when Stats is wider than the
+// window (rosters.js keeps both in step), as a box that scrolls sideways can't have headings that
+// stay in the window's sight
 export function playersFrame({columns, phoneKeys, values, stats}, text) {
     const heads = `${stats ? statsGroups(columns, phoneKeys, stats) : ""}<tr>${columns.map(([key, label, sortable = true]) => {
         const numeric = key === "name" ? "" : ["position", "nfl"].includes(key) ? " fuad-mid" : key === "owner" ? "" : " fuad-num";
@@ -425,14 +429,16 @@ export function playersFrame({columns, phoneKeys, values, stats}, text) {
         const said = VALUE_KEYS.includes(key) ? '<span class="fuad-hidden"> value</span>' : "";
         return `<th scope="col" class="fuad-col-${key}${onPhone(key, phoneKeys)}${numeric}${pinned(key, stats)}">${over}${sortable ? `<button type="button" class="fuad-sort" data-sort="${key}">${esc(label)}${said}<span class="fuad-sort-mark" aria-hidden="true"></span></button>` : esc(label)}</th>`;
     }).join("")}</tr>`;
+    const tableClass = `fuad-table fuad-player-table${values && !stats ? " fuad-valued" : ""}${stats ? " fuad-stats-table" : ""}`;
     return `
 <section class="fuad-panel fuad-players">
     <label class="fuad-find"><span class="fuad-hidden">Find a player</span><input type="search" placeholder="Find a player" autocomplete="off" value="${esc(text)}"></label>
     <div class="fuad-chips-block"></div>
-    <div class="fuad-table-scroll fuad-players-scroll${stats ? " fuad-stats-scroll" : ""}"><table class="fuad-table fuad-player-table${values && !stats ? " fuad-valued" : ""}${stats ? " fuad-stats-table" : ""}">
+    <div class="fuad-players-block"><div class="fuad-players-head" aria-hidden="true"><table class="${tableClass}"><thead>${heads.replace(/<button /g, '<button tabindex="-1" ')}</thead></table></div>
+    <div class="fuad-table-scroll fuad-players-scroll${stats ? " fuad-stats-scroll" : ""}"><table class="${tableClass}">
         <thead>${heads}</thead>
         <tbody></tbody>
-    </table></div>
+    </table></div><div class="fuad-players-bar" aria-hidden="true" hidden><div></div></div></div>
     <p class="fuad-muted fuad-empty fuad-none" hidden>No players match. <button type="button" class="fuad-quiet-link" data-show-all>Show all</button></p>
     ${stats ? STATS_CREDIT : values ? valuesCredit(values, {format: values.format}) : ""}
 </section>`;

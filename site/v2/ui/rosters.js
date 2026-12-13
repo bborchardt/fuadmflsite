@@ -543,6 +543,18 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
             let tapsWired = false;
             let wideChanged = () => {};
             wide.addEventListener("change", () => wideChanged());
+            // a desktop's Stats' columns, sized by the window's width
+            // once a frame, however many times a window being dragged says it's resized
+            let resized = false;
+            window.addEventListener("resize", () => {
+                if (!resized) {
+                    resized = true;
+                    window.requestAnimationFrame(() => {
+                        resized = false;
+                        repin();
+                    });
+                }
+            });
             drawPanel(mount, {
                 what: "players", rows: 12, refreshes,
                 load: async () => {
@@ -568,6 +580,8 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                     return {pool: playerPool(built, {freeAgents, points, projections: before ? new Map() : projections, byes, names, offseason: before, positions}), before, positions};
                 },
                 render: ({pool, before, positions}, body) => {
+                    // the headings are drawn twice (rosters-view.js): the table's own, which the keyboard uses
+                    const shownOne = (selector) => [...body.querySelectorAll(selector)].find((found) => !found.closest(".fuad-players-head")) || null;
                     mount.classList.remove("fuad-panel");
                     askValues();
                     askStats(before ? season - 1 : season);
@@ -609,22 +623,76 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                             button.closest("th").setAttribute("aria-sort", on ? (direction > 0 ? "ascending" : "descending") : "none");
                             button.querySelector(".fuad-sort-mark").textContent = on ? (direction > 0 ? " ▲" : " ▼") : "";
                         });
+                        // the rows' figures size the columns the headings' copy follows
+                        repin();
                     };
-                    // Stats' pinned parts placed by what the text draws: a desktop's headings under its group
-                    // headings, and the position (and the group names) beside the player, however wide a name or
-                    // the text makes his column. Not while hidden (another Rosters view), which measures nothing:
-                    // measured again when shown, and once the fonts are in
+                    // Stats' pinned parts placed by what the text draws: the position (and the group names) beside
+                    // the player, however wide a name or the text makes his column; and a desktop's copy of the
+                    // headings (rosters-view.js) as wide, column by column, as the table's own, laid over them, its
+                    // scrollbar as wide as the table. Not while hidden (another Rosters view), which measures
+                    // nothing: measured again when shown, and once the fonts are in
                     const pinHeadings = () => {
-                        const groups = body.querySelector(".fuad-stats-groups");
-                        const name = body.querySelector(".fuad-stats-table thead .fuad-col-name:not(td)");
-                        if (!groups || !name || !groups.getBoundingClientRect().height) {
+                        const scroll = body.querySelector(".fuad-players-scroll");
+                        const table = scroll && scroll.querySelector("table");
+                        const name = table && table.querySelector("thead .fuad-col-name:not(td)");
+                        if (!name || !table.tHead.getBoundingClientRect().height) {
                             return;
                         }
-                        const table = groups.closest("table");
-                        table.style.setProperty("--fuad-stats-groups", `${groups.getBoundingClientRect().height}px`);
-                        table.style.setProperty("--fuad-stats-name", `${name.getBoundingClientRect().width}px`);
+                        const width = `${name.getBoundingClientRect().width}px`;
+                        table.style.setProperty("--fuad-stats-name", width);
+                        const head = body.querySelector(".fuad-players-head");
+                        const bar = body.querySelector(".fuad-players-bar");
+                        if (!head.getBoundingClientRect().height && !wide.matches) {
+                            return;
+                        }
+                        const copy = head.querySelector("table");
+                        copy.style.setProperty("--fuad-stats-name", width);
+                        const cells = [...copy.tHead.querySelectorAll("th, td")];
+                        // all read, then all set: a read after each set would lay the page out again
+                        const widths = [...table.tHead.querySelectorAll("th, td")].map((cell) => `${cell.getBoundingClientRect().width}px`);
+                        widths.forEach((across, i) => Object.assign(cells[i].style, {width: across, minWidth: across, maxWidth: across}));
+                        // whole px, as the table's scroll is, or one scrolled to the end would hold the other back
+                        copy.style.width = `${Math.ceil(table.getBoundingClientRect().width)}px`;
+                        head.style.marginBottom = `-${table.tHead.getBoundingClientRect().height}px`;
+                        bar.firstElementChild.style.width = `${scroll.scrollWidth}px`;
+                        // Stats alone: another table is no box that scrolls (fuad.css), only wider than its place
+                        bar.hidden = !scroll.classList.contains("fuad-stats-scroll") || scroll.scrollWidth <= scroll.clientWidth;
+                        const block = scroll.closest(".fuad-players-block");
+                        if (!bar.hidden && !wheeled.has(block)) {
+                            wheeled.add(block);
+                            block.addEventListener("wheel", (event) => across(event, block), {passive: false});
+                        }
+                        // the table's own headings hidden under the copy only once it's laid over them
+                        block.classList.add("fuad-pinned");
+                        head.scrollLeft = scroll.scrollLeft;
+                        bar.scrollLeft = scroll.scrollLeft;
                     };
                     repin = pinHeadings;
+                    // a sideways swipe or wheel over a desktop's Stats moves the three in the same frame: left to the
+                    // browser, the table would move a frame before the headings that follow it, which wobble. Only
+                    // where the table scrolls sideways, as a wheel listener that can cancel slows every scroll over it
+                    const wheeled = new WeakSet();
+                    const across = (event, block) => {
+                        const scroll = block.querySelector(".fuad-players-scroll");
+                        if (!wide.matches || scroll.scrollWidth <= scroll.clientWidth || Math.abs(event.deltaX) <= Math.abs(event.deltaY)) {
+                            return;
+                        }
+                        const unit = event.deltaMode === 1 ? 16 : 1;
+                        const by = event.deltaX * (event.deltaMode === 2 ? scroll.clientWidth : unit);
+                        const x = Math.max(0, Math.min(scroll.scrollWidth - scroll.clientWidth, scroll.scrollLeft + by));
+                        // at its end, the browser's own: a trackpad's swipe back
+                        if (x === scroll.scrollLeft) {
+                            return;
+                        }
+                        event.preventDefault();
+                        // a slanted swipe's own share down the page, which the cancelled event would lose
+                        if (event.deltaY) {
+                            window.scrollBy(0, event.deltaY * (event.deltaMode === 2 ? window.innerHeight : unit));
+                        }
+                        block.querySelectorAll(".fuad-players-head, .fuad-players-scroll, .fuad-players-bar").forEach((part) => {
+                            part.scrollLeft = x;
+                        });
+                    };
                     if (document.fonts) {
                         document.fonts.ready.then(() => repin());
                     }
@@ -657,7 +725,7 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                         if (panel) {
                             const next = document.createElement("div");
                             next.innerHTML = playersFrame(layout, state.text);
-                            panel.querySelector(".fuad-players-scroll").replaceWith(next.querySelector(".fuad-players-scroll"));
+                            panel.querySelector(".fuad-players-block").replaceWith(next.querySelector(".fuad-players-block"));
                             const credit = ".fuad-values-credit, .fuad-stats-credit";
                             const [was, now] = [panel.querySelector(credit), next.querySelector(credit)];
                             if (was) {
@@ -704,6 +772,40 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                     if (!tapsWired) {
                         tapsWired = true;
                         body.addEventListener("click", (event) => onTap(event));
+                        // a desktop's Players: its headings' copy, table and scrollbar scrolled sideways together
+                        body.addEventListener("scroll", (event) => {
+                            const from = event.target;
+                            const block = from instanceof Element && from.matches(".fuad-players-head, .fuad-players-scroll, .fuad-players-bar") && from.closest(".fuad-players-block");
+                            if (block) {
+                                block.querySelectorAll(".fuad-players-head, .fuad-players-scroll, .fuad-players-bar").forEach((other) => {
+                                    if (other !== from && other.scrollLeft !== from.scrollLeft) {
+                                        other.scrollLeft = from.scrollLeft;
+                                    }
+                                });
+                            }
+                        }, true);
+                        // a desktop's table's own headings, unseen under their copy, show a keyboard's focus on it
+                        const ringed = (event, on) => {
+                            const sort = event.target.closest && event.target.closest(".fuad-players-scroll .fuad-sort");
+                            const copy = sort && sort.closest(".fuad-players-block").querySelector(`.fuad-players-head [data-sort="${CSS.escape(sort.dataset.sort)}"]`);
+                            if (copy) {
+                                let keyboard = true;
+                                try {
+                                    keyboard = sort.matches(":focus-visible");
+                                } catch {
+                                    // Safari before 15.4 knows no :focus-visible: ringed for every focus
+                                }
+                                copy.classList.toggle("fuad-focus-ring", on && keyboard);
+                            }
+                        };
+                        body.addEventListener("focusin", (event) => ringed(event, true));
+                        // a click on the copy, hidden from a screen reader, sorts without focusing it
+                        body.addEventListener("mousedown", (event) => {
+                            if (event.target.closest(".fuad-players-head button")) {
+                                event.preventDefault();
+                            }
+                        });
+                        body.addEventListener("focusout", (event) => ringed(event, false));
                     }
                     onTap = (event) => {
                         const show = event.target.closest("[data-show]");
@@ -756,7 +858,10 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                             state.sort = key;
                             redraw();
                             keep();
-                            body.querySelector(`[data-sort="${key}"]`).focus();
+                            // not from the headings' copy, as a focus on the table's own would scroll the page to them
+                            if (!sort.closest(".fuad-players-head")) {
+                                shownOne(`[data-sort="${key}"]`).focus();
+                            }
                             return;
                         }
                         if (event.target.closest("[data-show-all]")) {
@@ -784,7 +889,7 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                         const had = (chip || player) && body.contains(active);
                         draw();
                         // a player no longer on the list leaves focus on the Watching chip
-                        const again = had && (body.querySelector(chip || player) || body.querySelector('[data-chip="watching"]'));
+                        const again = had && (shownOne(chip || player) || body.querySelector('[data-chip="watching"]'));
                         if (again) {
                             again.focus();
                         }

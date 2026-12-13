@@ -95,8 +95,8 @@ test("Players with values: Redraft and Dynasty after Years under one Value headi
     assert.deepEqual(points.phoneKeys, ["projected", "points"]);
     const frame = playersFrame(points, "");
     // one header row, for the fixed layout's widths: the Value label drawn from the first's cell, and
-    // each read as a value
-    assert.equal((frame.match(/<tr>/g) || []).length, 1);
+    // each read as a value (the headings twice, a desktop's copy and the table's own)
+    assert.deepEqual(frame.match(/<thead>.*?<\/thead>/gs).map((head) => head.match(/<tr>/g).length), [1, 1]);
     assert.match(frame, /<th scope="col" class="fuad-col-redraft fuad-wide fuad-num"><span class="fuad-value-head" aria-hidden="true">Value<\/span><button type="button" class="fuad-sort" data-sort="redraft">Redraft<span class="fuad-hidden"> value<\/span>/);
     assert.match(frame, /<table class="fuad-table fuad-player-table fuad-valued">/);
     assert.match(frame, /Values: <a href="https:\/\/fantasycalc\.com"[^>]*>FantasyCalc<\/a>, Dec \d+ \(superflex, TE premium\)/);
