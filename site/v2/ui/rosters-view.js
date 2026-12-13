@@ -471,7 +471,7 @@ function playerCell(player, key, {phoneKeys, before, stats}) {
         case "nfl": return `<td class="fuad-mid${phone}">${esc(player.nfl)}</td>`;
         case "bye": return `<td class="fuad-num${phone}">${esc(player.bye || "—")}</td>`;
         case "projected": return `<td class="fuad-num${phone}">${esc(figure(player.projected, 1))}</td>`;
-        case "points": return `<td class="fuad-num${phone}">${esc(pts(player.points))}</td>`;
+        case "points": return `<td class="fuad-num${phone}${stats ? " fuad-col-points" : ""}">${esc(pts(player.points))}</td>`;
         case "salary": return `<td class="fuad-num${phone}">${player.salary === null ? "—" : esc(money(player.salary))}</td>`;
         case "years": return player.fa && !before ? `<td class="fuad-num fuad-muted${phone}">—</td>` : `<td class="fuad-num${phone}">${player.fa ? "UFA" : player.rfa ? "RFA" : esc(contractYears(player))}</td>`;
         case "redraft":

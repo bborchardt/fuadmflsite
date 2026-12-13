@@ -3785,7 +3785,7 @@ body #fuad-home select {
 /* the owner shares what's left with the name, so neither is squeezed */
 #fuad-rosters .fuad-player-table .fuad-col-owner { width: auto; }
 
-#fuad-rosters .fuad-player-table td { overflow-wrap: break-word; }
+#fuad-rosters .fuad-player-table td { overflow-wrap: break-word; vertical-align: middle; }
 
 @media (max-width: 48em) {
     #fuad-rosters .fuad-player-table .fuad-col-projected,
@@ -3858,6 +3858,8 @@ body #fuad-home select {
     #fuad-rosters .fuad-stats-table .fuad-col-name,
     #fuad-rosters .fuad-stats-table .fuad-team { width: 120px; min-width: 120px; max-width: 120px; box-shadow: 8px 0 8px -8px rgba(0, 0, 0, 0.7); }
     #fuad-rosters .fuad-stats-group > span { left: calc(var(--fuad-stats-name, 120px) + 8px); }
+    /* Pts, the first column beside the player, clear of his column's shadow */
+    #fuad-rosters .fuad-stats-table .fuad-col-points { padding-left: 14px; }
 }
 
 /* a highlighted row (yours) gets room around its text; the text stays in line with the other rows */
