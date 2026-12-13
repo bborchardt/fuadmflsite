@@ -214,7 +214,9 @@ Why the league site and the daily job work the way they do. MFL's own behavior i
   far into the row its letters start), with a band of the page's colour over the strip above it.
   Measured from the maintainer's iPhone screenshots: aligned on the status bar's clock (the same place
   in every one), where letters start and how sharp their tops are against a row's below; the blur
-  softened the top 4pt of a heading's letters starting 2pt above the header's. A new pinned heading
+  softened the top 4pt of a heading's letters starting 2pt above the header's, and at 6pt below
+  (100–101pt from the screen's top) Players' and Moves › Add's letters are as sharp as the rows'
+  from their tops, with the brightest buttons scrolled under the status bar. A new pinned heading
   takes the setting; a change to it is checked the same way. A link to another host (MFL's Dashboard and older seasons are on
   other servers, and the outside sites) opens with a browser bar, as the app's scope is the host.
   The iPhone's app has no Back and no pull to refresh, so in it v2 puts Back beside Menu whenever
