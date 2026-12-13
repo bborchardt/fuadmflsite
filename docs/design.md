@@ -781,8 +781,7 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   headings at the window's top laid over the table's own (which a screen reader and the keyboard
   use), and a desktop's Stats' sideways scrollbar at the window's foot, both kept in step by
   `ui/rosters.js`: a box that scrolls sideways can't have headings that stay in the window's sight.
-  A phone's table that scrolls sideways under a finger (Stats, or one too wide for the screen), which
-  the copy would follow a frame late, keeps its headings in the table. An advanced figure under the hub's minimum is dimmed and sorts
+  A phone's or tablet's other table, too wide for its box, keeps its headings in the table. An advanced figure under the hub's minimum is dimmed and sorts
   after the ranked ones, told by whether the hub ranked his EPA (a QB's per dropback, an RB's per
   carry, a receiver's per target or RACR), which every player over the minimum has. It's offered once
   the file is in, only when its season is the one Pts counts (last season's before week 1), and the

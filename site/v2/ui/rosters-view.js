@@ -419,8 +419,7 @@ const onPhone = (key, phoneKeys) => (key === "name" || phoneKeys.includes(key) ?
 // drawn from the first's cell, as a second header row would leave the fixed layout without their
 // widths; and the credit FantasyCalc's terms ask for goes under the table. The headings are drawn
 // twice: the copy above the table stays at the window's top as the page scrolls (the table's own,
-// unseen, are the ones a screen reader and the keyboard use; a phone's table that scrolls sideways
-// keeps them), and under a desktop's Stats a scrollbar stays at the window's foot (rosters.js keeps
+// unseen, are the ones a screen reader and the keyboard use), and under a desktop's Stats a scrollbar stays at the window's foot (rosters.js keeps
 // both in step), as a box that scrolls sideways can't have headings that stay in the window's sight
 export function playersFrame({columns, phoneKeys, values, stats}, text) {
     const heads = `${stats ? statsGroups(columns, phoneKeys, stats) : ""}<tr>${columns.map(([key, label, sortable = true]) => {
