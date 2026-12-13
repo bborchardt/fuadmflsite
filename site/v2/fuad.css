@@ -5005,14 +5005,13 @@ html:not(.fuad-add-on) .fuad-add-layer { display: none; }
 #fuad-add button:disabled,
 .fuad-add-layer button:disabled { cursor: default; }
 
-#fuad-add h2,
-.fuad-add-layer .fuad-add-dialog-cols h2 {
+#fuad-add h2 {
     margin: 0;
     padding: 0;
     background: none;
     border: 0;
     color: var(--fuad-text);
-    font: 700 20px/1.2 var(--fuad-display);
+    font: 700 22px/1.2 var(--fuad-display);
     letter-spacing: 0.02em;
     text-align: left;
     text-transform: uppercase;
@@ -5674,8 +5673,6 @@ html:not(.fuad-add-on) .fuad-add-layer { display: none; }
     #fuad-add { gap: 16px; padding-top: 0; }
     #fuad-add .fuad-add-bids,
     #fuad-add .fuad-add-free { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 10px; border-radius: 18px; }
-    #fuad-add .fuad-add-bids h2,
-    #fuad-add .fuad-add-free h2 { font-size: 22px; }
     #fuad-add .fuad-add-bids-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; }
     #fuad-add .fuad-add-bids-totals { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; }
     #fuad-add .fuad-add-bids-totals .fuad-add-cap-label { align-items: flex-end; }
@@ -6113,7 +6110,7 @@ html:not(.fuad-ir-on) #fuad-ir { display: none; }
     padding: 0;
     border: 0;
     background: none;
-    font: 700 20px var(--fuad-display);
+    font: 700 22px var(--fuad-display);
     letter-spacing: 0;
     text-transform: uppercase;
     color: var(--fuad-text);
