@@ -135,7 +135,8 @@ test("Players' Stats: the season's figures after Pts and Exp pts under their gro
         stats: figures && {figures, below: new Set(below)}});
     const pool = [player("Ranked", {expPts: 120.04, racr: 0.9, snap: 80}), player("Short", {expPts: 30, racr: 1.9, snap: 20}, ["racr"]), player("None", null)];
     const rows = playerRows(pool, layout, {before: false, viewer: null});
-    assert.match(rows, /<td class="fuad-num">120\.0<\/td><td class="fuad-num">80%<\/td>/);
+    // Pts marked, for a phone's space beside the pinned player
+    assert.match(rows, /<td class="fuad-num fuad-col-points">100\.0<\/td><td class="fuad-num">120\.0<\/td><td class="fuad-num">80%<\/td>/);
     assert.match(rows, /<td class="fuad-num fuad-below">1\.90<\/td>/);
     assert.match(rows, /<td class="fuad-num fuad-muted">—<\/td>/);
     // sorted by RACR: the one under the minimum after the ranked, the one without last, either way
