@@ -350,7 +350,7 @@ export async function drawAdd({context, franchiseId, source = document, mount: g
                 title: phoneTitle(v, screen),
                 onTitle: screen === "drops" && c ? (opener) => window.fuadOpenPlayer && window.fuadOpenPlayer(c.add, {opener}) : null
             });
-            mount.innerHTML = screen === "players" ? phonePlayers(v) : screen === "drops" ? dropList(v) : screen === "review" ? reviewForm(v, {withPicks: true}) : phoneHome(v);
+            mount.innerHTML = screen === "players" ? phonePlayers(v) : screen === "drops" ? `<section class="fuad-panel fuad-add-drops" aria-label="Drop">${dropList(v)}</section>` : screen === "review" ? reviewForm(v, {withPicks: true}) : phoneHome(v);
             mount.dataset.screen = screen;
         }
         const root = wide.matches && state.compose ? layer : mount;

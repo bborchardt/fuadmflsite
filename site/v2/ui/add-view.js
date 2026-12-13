@@ -215,12 +215,12 @@ export function phonePlayers(v) {
     const byValue = Boolean(v.values) && v.state.show === "value";
     const choice = (value, label) => `<button type="button" class="fuad-add-pos" data-act="show" data-show="${value}" aria-pressed="${v.state.show === value}">${label}</button>`;
     const sortBy = (key, label) => `<button type="button" class="fuad-add-sort fuad-num" data-act="sort" data-sort="${key}" aria-pressed="${v.state.sort === key}">${label}${v.state.sort === key ? " ↓" : ""}</button>`;
-    return `${searchMarkup(v.state)}${chipsMarkup(v)}
+    return `<section class="fuad-panel fuad-add-players" aria-label="Free agents">${searchMarkup(v.state)}${chipsMarkup(v)}
     ${v.values ? `<div class="fuad-add-show" role="group" aria-label="Show"><span class="fuad-meta">Show</span>${choice("proj", "Proj")}${choice("value", "Value")}</div>` : ""}
     <div class="fuad-add-sorted fuad-meta">${byValue ? `<span class="fuad-add-values">${sortBy("redraft", 'Redraft<span class="fuad-hidden"> value</span>')}${sortBy("dynasty", 'Dynasty<span class="fuad-hidden"> value</span>')}</span>`
         : `<span class="fuad-add-values">${sortBy("proj", "Proj")}${sortBy("added", "% Added")}</span>`}</div>
     <ul class="fuad-add-fas" data-fa-list>${freeAgentRowsMarkup(v, list)}</ul>
-    ${noMatch(list)}${creditMarkup(v)}`;
+    ${noMatch(list)}</section>${creditMarkup(v)}`;
 }
 
 // the team's players to drop for the composed move, by position, and No drop

@@ -5406,13 +5406,22 @@ html:not(.fuad-add-on) .fuad-add-layer { display: none; }
 
 /* at the window's top as the list scrolls under it, so its two figures stay labelled; down to the list
    over the gap between them (14px), its rule on the first row's own */
-#fuad-add .fuad-add-sorted { position: sticky; top: 0; z-index: 2; display: flex; justify-content: flex-end; margin: -6px 0 -14px; padding: 6px 2px 14px; background: var(--fuad-page); box-shadow: 0 1px 0 var(--fuad-rule); }
+/* a phone's free agents, and the players to drop for one, in a card, as Drop's roster is; spaced as
+   they were on the page */
+#fuad-add .fuad-add-players,
+#fuad-add .fuad-add-drops { display: flex; flex-direction: column; gap: 14px; }
+/* on the card, the chips and rules that were the card's colour against the page take the ones
+   the desk's card uses */
+#fuad-add .fuad-add-players .fuad-add-pos { background: var(--fuad-quiet); }
+#fuad-add .fuad-add-players .fuad-add-pos[aria-pressed="true"] { background: var(--fuad-text); }
+#fuad-add .fuad-add-drops .fuad-add-drop { border-bottom-color: var(--fuad-rule); }
+#fuad-add .fuad-add-sorted { position: sticky; top: 0; z-index: 2; display: flex; justify-content: flex-end; margin: -6px 0 -14px; padding: 6px 2px 14px; background: var(--fuad-panel); box-shadow: 0 1px 0 var(--fuad-rule); }
 /* in an iPhone's app, below the status bar, as Players' headings are (#fuad-rosters) */
 .fuad-app #fuad-add .fuad-add-sorted { top: env(safe-area-inset-top, 0px); }
 @media (orientation: portrait) {
     /* the band over it clear of the row above (Show, or the position chips with no values) while the
        list is at its top, the 14px gap and the rest; its letters 7px into the row (--fuad-pinned-text) */
-    .fuad-app #fuad-add .fuad-add-sorted { top: calc(env(safe-area-inset-top, 0px) + var(--fuad-pinned-text) - 7px); margin-top: calc(var(--fuad-pinned-text) - 21px); box-shadow: 0 1px 0 var(--fuad-rule), 0 calc(7px - var(--fuad-pinned-text)) 0 var(--fuad-page); }
+    .fuad-app #fuad-add .fuad-add-sorted { top: calc(env(safe-area-inset-top, 0px) + var(--fuad-pinned-text) - 7px); margin-top: calc(var(--fuad-pinned-text) - 21px); box-shadow: 0 1px 0 var(--fuad-rule), 0 calc(7px - var(--fuad-pinned-text)) 0 var(--fuad-panel); }
 }
 
 #fuad-add .fuad-add-fas { list-style: none; margin: 0; padding: 0; }
