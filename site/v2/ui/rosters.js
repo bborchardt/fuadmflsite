@@ -627,7 +627,7 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                         repin();
                     };
                     // Stats' pinned parts placed by what the text draws: the position (and the group names) beside
-                    // the player, however wide a name or the text makes his column; and a desktop's copy of the
+                    // the player, however wide a name or the text makes his column; and the copy (but a phone's table that scrolls sideways) of the
                     // headings (rosters-view.js) as wide, column by column, as the table's own, laid over them, its
                     // scrollbar as wide as the table. Not while hidden (another Rosters view), which measures
                     // nothing: measured again when shown, and once the fonts are in
@@ -642,22 +642,29 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                         table.style.setProperty("--fuad-stats-name", width);
                         const head = body.querySelector(".fuad-players-head");
                         const bar = body.querySelector(".fuad-players-bar");
-                        if (!head.getBoundingClientRect().height && !wide.matches) {
+                        const block = scroll.closest(".fuad-players-block");
+                        // all read, then all set: a read after a set would lay the page out again
+                        const widths = [...table.tHead.querySelectorAll("th, td")].map((cell) => `${cell.getBoundingClientRect().width}px`);
+                        const [tableWidth, headHeight] = [table.getBoundingClientRect().width, table.tHead.getBoundingClientRect().height];
+                        const [inside, shown] = [scroll.scrollWidth, scroll.clientWidth];
+                        // a phone's table that scrolls sideways (Stats, or one too wide) moves under a finger, which
+                        // the copy would follow a frame late
+                        if (!wide.matches && (layout.stats || inside > shown)) {
+                            block.classList.remove("fuad-pinned");
                             return;
                         }
                         const copy = head.querySelector("table");
                         copy.style.setProperty("--fuad-stats-name", width);
                         const cells = [...copy.tHead.querySelectorAll("th, td")];
-                        // all read, then all set: a read after each set would lay the page out again
-                        const widths = [...table.tHead.querySelectorAll("th, td")].map((cell) => `${cell.getBoundingClientRect().width}px`);
-                        widths.forEach((across, i) => Object.assign(cells[i].style, {width: across, minWidth: across, maxWidth: across}));
+                        widths.forEach((size, i) => Object.assign(cells[i].style, {width: size, minWidth: size, maxWidth: size}));
                         // whole px, as the table's scroll is, or one scrolled to the end would hold the other back
-                        copy.style.width = `${Math.ceil(table.getBoundingClientRect().width)}px`;
-                        head.style.marginBottom = `-${table.tHead.getBoundingClientRect().height}px`;
-                        bar.firstElementChild.style.width = `${scroll.scrollWidth}px`;
+                        copy.style.width = `${Math.ceil(tableWidth)}px`;
+                        head.style.marginBottom = `-${headHeight}px`;
+                        // a table that fits: its copy, a part of a px wider, not to be nudged sideways by a finger
+                        head.style.overflowX = inside > shown ? "" : "hidden";
+                        bar.firstElementChild.style.width = `${inside}px`;
                         // Stats alone: another table is no box that scrolls (fuad.css), only wider than its place
-                        bar.hidden = !scroll.classList.contains("fuad-stats-scroll") || scroll.scrollWidth <= scroll.clientWidth;
-                        const block = scroll.closest(".fuad-players-block");
+                        bar.hidden = !scroll.classList.contains("fuad-stats-scroll") || inside <= shown;
                         if (!bar.hidden && !wheeled.has(block)) {
                             wheeled.add(block);
                             block.addEventListener("wheel", (event) => across(event, block), {passive: false});
@@ -772,7 +779,7 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                     if (!tapsWired) {
                         tapsWired = true;
                         body.addEventListener("click", (event) => onTap(event));
-                        // a desktop's Players: its headings' copy, table and scrollbar scrolled sideways together
+                        // the headings' copy, table and (a desktop's Stats') scrollbar scrolled sideways together
                         body.addEventListener("scroll", (event) => {
                             const from = event.target;
                             const block = from instanceof Element && from.matches(".fuad-players-head, .fuad-players-scroll, .fuad-players-bar") && from.closest(".fuad-players-block");
@@ -784,7 +791,7 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                                 });
                             }
                         }, true);
-                        // a desktop's table's own headings, unseen under their copy, show a keyboard's focus on it
+                        // the table's own headings, unseen under their copy, show a keyboard's focus on it
                         const ringed = (event, on) => {
                             const sort = event.target.closest && event.target.closest(".fuad-players-scroll .fuad-sort");
                             const copy = sort && sort.closest(".fuad-players-block").querySelector(`.fuad-players-head [data-sort="${CSS.escape(sort.dataset.sort)}"]`);

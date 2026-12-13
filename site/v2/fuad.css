@@ -3844,29 +3844,32 @@ body #fuad-home select {
 #fuad-rosters .fuad-stats-group > span { display: block; position: sticky; left: calc(var(--fuad-stats-name, 180px) + 56px); padding: 0 0 4px 8px; border-bottom: 1px solid var(--fuad-rule); }
 #fuad-rosters .fuad-stats-table .fuad-below { color: var(--fuad-faint); }
 
-/* a desktop's Players list scrolls with the page: its headings' copy stays at the window's top, laid
-   over the table's own (unseen, sizing the columns), and Stats' scrollbar at the window's foot, both
-   kept in step with the table by rosters.js; a phone's table scrolls under its own */
+/* the Players list scrolls with the page: its headings' copy stays at the window's top, laid over the
+   table's own (unseen, sizing the columns), and a desktop's Stats' scrollbar at the window's foot, both
+   kept in step with the table by rosters.js; a phone's table that scrolls sideways (Stats, or one too
+   wide) scrolls under its own */
 #fuad-rosters .fuad-players-head,
 #fuad-rosters .fuad-players-bar { display: none; }
+/* ruled off under, on the first row's own rule until the list scrolls under it */
+#fuad-rosters .fuad-pinned > .fuad-players-head { display: block; position: sticky; top: 0; z-index: 3; overflow-x: auto; overflow-y: hidden; background: var(--fuad-panel); box-shadow: 0 1px 0 var(--fuad-rule); }
+#fuad-rosters .fuad-players-head th,
+#fuad-rosters .fuad-players-head td { box-sizing: border-box; }
+/* unseen, but read and reached by the keyboard, the copy standing for them on the screen */
+#fuad-rosters .fuad-pinned > .fuad-players-scroll thead { opacity: 0; }
+#fuad-rosters .fuad-players-head .fuad-focus-ring { outline: 2px solid var(--fuad-accent); outline-offset: 2px; }
+/* its bar hidden: it moves with the table, never by itself */
+/* stylelint-disable-next-line plugin/no-unsupported-browser-features -- only hides; Safari's is hidden by the -webkit- rule */
+#fuad-rosters .fuad-players-head { scrollbar-width: none; }
+#fuad-rosters .fuad-players-head::-webkit-scrollbar { display: none; }
 
 @media (min-width: 64.01em) {
-    /* ruled off under, on the first row's own rule until the list scrolls under it */
-    #fuad-rosters .fuad-pinned > .fuad-players-head { display: block; position: sticky; top: 0; z-index: 3; overflow-x: auto; overflow-y: hidden; background: var(--fuad-panel); box-shadow: 0 1px 0 var(--fuad-rule); }
-    #fuad-rosters .fuad-players-head th,
-    #fuad-rosters .fuad-players-head td { box-sizing: border-box; }
-    /* unseen, but read and reached by the keyboard, the copy standing for them on the screen */
-    #fuad-rosters .fuad-pinned > .fuad-players-scroll thead { opacity: 0; }
-    #fuad-rosters .fuad-players-head .fuad-focus-ring { outline: 2px solid var(--fuad-accent); outline-offset: 2px; }
     /* never up and down, which a wheel over it would scroll first: a tap area past the last row makes it
        a few px taller inside */
     /* not ruled over, as Contract isn't: the copy lies where the rule would be */
     #fuad-rosters .fuad-players-scroll.fuad-stats-scroll { overflow-y: hidden; border-top: 0; }
-    /* the headings' and the table's own bars hidden, the one at the window's foot standing for them */
-    #fuad-rosters .fuad-players-head,
+    /* the table's own bar hidden, the one at the window's foot standing for it */
     /* stylelint-disable-next-line plugin/no-unsupported-browser-features -- only hides; Safari's is hidden by the -webkit- rule */
     #fuad-rosters .fuad-pinned > .fuad-players-scroll.fuad-stats-scroll { scrollbar-width: none; }
-    #fuad-rosters .fuad-players-head::-webkit-scrollbar,
     #fuad-rosters .fuad-pinned > .fuad-players-scroll.fuad-stats-scroll::-webkit-scrollbar { display: none; }
     #fuad-rosters .fuad-players-bar { display: block; position: sticky; bottom: 0; z-index: 3; overflow-x: auto; overflow-y: hidden; background: var(--fuad-panel); border-top: 1px solid var(--fuad-rule); }
     #fuad-rosters .fuad-players-bar[hidden] { display: none; }
