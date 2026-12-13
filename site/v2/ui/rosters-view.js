@@ -433,7 +433,7 @@ export function playersFrame({columns, phoneKeys, values, stats}, text) {
 <section class="fuad-panel fuad-players">
     <label class="fuad-find"><span class="fuad-hidden">Find a player</span><input type="search" placeholder="Find a player" autocomplete="off" value="${esc(text)}"></label>
     <div class="fuad-chips-block"></div>
-    <div class="fuad-players-block"><div class="fuad-players-head" aria-hidden="true"><table class="${tableClass}"><thead>${heads.replace(/<button /g, '<button tabindex="-1" ')}</thead></table></div>
+    <div class="fuad-players-block"><div class="fuad-players-head" aria-hidden="true" data-follows><table class="${tableClass}"><thead>${heads.replace(/<button /g, '<button tabindex="-1" ')}</thead></table></div>
     <div class="fuad-table-scroll fuad-players-scroll${stats ? " fuad-stats-scroll" : ""}"><table class="${tableClass}">
         <thead>${heads}</thead>
         <tbody></tbody>

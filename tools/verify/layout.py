@@ -13,7 +13,7 @@ turned sideways or a small laptop, and a desktop.
 Then it measures:
 
 squeezed  text wrapped to under four characters a line ("Final" a letter a line)
-offscreen something past the window's edge, not inside a box that scrolls
+offscreen something past the window's edge, not inside a box that scrolls (or follows one: data-follows)
 clipped   a box cutting off its own content, other than with an ellipsis
 cut       a control (button, field, list) mostly past the edge of a box that scrolls sideways (under
           half of it, or under 24px, in view), so a member finds it only by scrolling there; not a
@@ -102,7 +102,7 @@ MEASURE = r"""() => {
         return `${root && root !== el ? '#' + root.id + ' ' : ''}${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}${cls}${text ? ` "${text}"` : ''}`;
     };
     const scrolls = (el) => { for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
-        const o = getComputedStyle(a).overflowX; if (o === 'auto' || o === 'scroll') return true; } return false; };
+        const o = getComputedStyle(a).overflowX; if (o === 'auto' || o === 'scroll' || a.hasAttribute('data-follows')) return true; } return false; };
     const found = [];
     const all = roots.flatMap((root) => [root, ...root.querySelectorAll('*')]).filter(shown);
     // squeezed: a text's lines, by their tops
@@ -131,7 +131,7 @@ MEASURE = r"""() => {
                 }
             }
         }
-        if ((s.overflowX === 'hidden' || s.overflowX === 'clip') && el.scrollWidth > el.clientWidth + 2
+        if ((s.overflowX === 'hidden' || s.overflowX === 'clip') && !el.hasAttribute('data-follows') && el.scrollWidth > el.clientWidth + 2
             && s.textOverflow !== 'ellipsis' && el.clientWidth > 2) found.push(['clipped', name(el)]);
     }
     // a fixed or sticky bar, or a dialog, is there to cover the page: only controls in the same layer can clash

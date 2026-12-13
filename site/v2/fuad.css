@@ -3850,7 +3850,8 @@ body #fuad-home select {
 #fuad-rosters .fuad-players-head,
 #fuad-rosters .fuad-players-bar { display: none; }
 /* ruled off under, on the first row's own rule until the list scrolls under it */
-#fuad-rosters .fuad-pinned > .fuad-players-head { display: block; position: sticky; top: 0; z-index: 3; overflow-x: auto; overflow-y: hidden; background: var(--fuad-panel); box-shadow: 0 1px 0 var(--fuad-rule); }
+/* moved only by the script, to follow the table: no wheel or finger moves it out of step */
+#fuad-rosters .fuad-pinned > .fuad-players-head { display: block; position: sticky; top: 0; z-index: 3; overflow: hidden; background: var(--fuad-panel); box-shadow: 0 1px 0 var(--fuad-rule); }
 #fuad-rosters .fuad-players-head th,
 #fuad-rosters .fuad-players-head td { box-sizing: border-box; }
 /* in an iPhone's app, below the status bar as the page's header is (.fuad-app body); upright, clear of
@@ -3871,10 +3872,6 @@ body #fuad-home select {
    copy: a tap area past the last row makes it a few px taller inside */
 #fuad-rosters .fuad-pinned > .fuad-players-scroll.fuad-stats-scroll { border-top: 0; overflow-y: hidden; }
 #fuad-rosters .fuad-players-head .fuad-focus-ring { outline: 2px solid var(--fuad-accent); outline-offset: 2px; }
-/* its bar hidden: it moves with the table, never by itself */
-/* stylelint-disable-next-line plugin/no-unsupported-browser-features -- only hides; Safari's is hidden by the -webkit- rule */
-#fuad-rosters .fuad-players-head { scrollbar-width: none; }
-#fuad-rosters .fuad-players-head::-webkit-scrollbar { display: none; }
 
 @media (min-width: 64.01em) {
     #fuad-rosters .fuad-players-scroll.fuad-stats-scroll { overflow-y: hidden; }
