@@ -5684,8 +5684,8 @@ html:not(.fuad-add-on) .fuad-add-layer { display: none; }
     #fuad-add .fuad-add-claim-actions button { position: relative; min-height: 32px; padding: 0 12px; border-radius: 9px; font-size: 13px; }
     #fuad-add .fuad-add-claim-actions button::after,
     #fuad-add .fuad-add-claim-line .fuad-add-arrow::after { content: ""; position: absolute; left: 0; right: 0; top: -6px; bottom: -6px; }
-    /* a window narrower than the table (a tablet, a phone turned sideways) scrolls it sideways: the
-       actions stay pinned at its right edge, over the columns scrolling under them */
+    /* a window narrower than the pending bids (a tablet, a phone turned sideways) scrolls them sideways:
+       the actions stay pinned at its right edge, over the columns scrolling under them */
     #fuad-add .fuad-add-claim-line > :nth-last-child(-n+2),
     #fuad-add .fuad-add-fa-line > :last-child { position: sticky; right: 0; z-index: 1; align-self: stretch; display: flex; align-items: center; background: var(--fuad-panel); box-shadow: -10px 0 0 var(--fuad-panel); }
     #fuad-add .fuad-add-claim-line > :nth-last-child(2) { right: 246px; justify-content: center; }
@@ -5706,7 +5706,8 @@ html:not(.fuad-add-on) .fuad-add-layer { display: none; }
     #fuad-add .fuad-add-free-head .fuad-add-pos { flex: none; min-width: 48px; height: 36px; background: var(--fuad-quiet); }
     /* a pressed chip keeps its light background over the quiet one */
     #fuad-add .fuad-add-free-head .fuad-add-pos[aria-pressed="true"] { background: var(--fuad-text); }
-    #fuad-add .fuad-add-fa-table { min-width: 900px; }
+    /* its columns' least, so a window just wide enough doesn't scroll it a few px */
+    #fuad-add .fuad-add-fa-table { min-width: 828px; }
     #fuad-add .fuad-add-fa-line {
         display: grid;
         /* Pos, Proj and Pts narrow, so the projection sits by the name; the text columns spread */
@@ -5719,13 +5720,18 @@ html:not(.fuad-add-on) .fuad-add-layer { display: none; }
         font-size: 14px;
     }
     /* with the two values after Pts, under a Value label */
-    #fuad-add .fuad-add-valued { min-width: 950px; }
+    #fuad-add .fuad-add-valued { min-width: 928px; }
     #fuad-add .fuad-add-valued .fuad-add-fa-line { grid-template-columns: minmax(160px, 300px) 56px 80px 64px 72px 84px 84px repeat(3, minmax(48px, 1fr)) 96px; }
     #fuad-add .fuad-add-valued .fuad-add-columns { padding-top: 24px; }
     #fuad-add .fuad-add-value-col { position: relative; }
     #fuad-add .fuad-add-value-head { position: absolute; top: -22px; left: 0; width: calc(200% + 8px); padding-bottom: 3px; border-bottom: 1px solid var(--fuad-rule); text-align: center; }
     /* the row's 14px is declared after the headings' 12px */
     #fuad-add .fuad-add-fa-line.fuad-add-columns { border-top: 0; font-size: 12px; }
+    /* the headings at the window's top as the list scrolls under them: the list never scrolls sideways
+       (a tablet's is the shorter one below), so its box needn't, which would hold them in it */
+    #fuad-add .fuad-add-free .fuad-table-scroll { overflow: visible; }
+    #fuad-add .fuad-add-fa-line.fuad-add-columns { position: sticky; top: 0; z-index: 2; background: var(--fuad-panel); box-shadow: 0 1px 0 var(--fuad-rule); }
+    #fuad-add .fuad-add-fa-sub { display: none; flex-basis: 100%; }
     #fuad-add .fuad-add-sort { position: relative; min-height: 0; padding: 0; border-radius: 0; text-align: left; }
     #fuad-add .fuad-add-sort.fuad-num { width: 100%; text-align: right; }
     #fuad-add .fuad-add-sort::after { content: ""; position: absolute; left: -4px; right: -4px; top: -14px; bottom: -14px; }
@@ -5753,6 +5759,26 @@ html:not(.fuad-add-on) .fuad-add-layer { display: none; }
     @media (hover: hover) {
         #fuad-add .fuad-add-row-action:not(:disabled):hover { background: var(--fuad-accent-hover); }
     }
+}
+
+/* a tablet's, or a phone's on its side: Pos, NFL, Opp and Bye on a line under the name, so the list fits.
+   Up to the full list's own width in px, not em: a browser's smaller default font would bring an em
+   bound down past it, and the full list, which doesn't scroll sideways, would run off the page */
+@media (min-width: 48.01em) and (max-width: 1024px) {
+    #fuad-add .fuad-add-full { display: none; }
+    #fuad-add .fuad-add-fa-sub { display: block; }
+    #fuad-add .fuad-add-fa-table,
+    #fuad-add .fuad-add-valued { min-width: 0; }
+    #fuad-add .fuad-add-fa-line { grid-template-columns: minmax(150px, 1fr) 80px 64px 64px 104px; }
+    #fuad-add .fuad-add-valued .fuad-add-fa-line { grid-template-columns: minmax(150px, 1fr) 80px 64px 64px 84px 84px 96px; }
+    #fuad-add .fuad-add-fa-line:not(.fuad-add-columns) { padding-top: 6px; padding-bottom: 6px; }
+}
+
+/* in an iPhone's app, below the status bar, as Players' headings are (#fuad-rosters) */
+.fuad-app #fuad-add .fuad-add-fa-line.fuad-add-columns { top: env(safe-area-inset-top, 0px); }
+
+@media (orientation: portrait) {
+    .fuad-app #fuad-add .fuad-add-fa-line.fuad-add-columns { top: calc(env(safe-area-inset-top, 0px) + 20px); box-shadow: 0 1px 0 var(--fuad-rule), 0 -20px 0 var(--fuad-panel); }
 }
 
 .fuad-add-layer { display: flex; align-items: flex-start; justify-content: center; padding: 120px 24px 24px; box-sizing: border-box; overflow-y: auto; }

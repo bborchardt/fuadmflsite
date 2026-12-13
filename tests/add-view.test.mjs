@@ -108,6 +108,9 @@ test("the free agents: bid only in the window, and no Add while the team is over
     assert.match(desk, /aria-label="Bid Simi Fehoko" disabled>Bid</);
     assert.match(desk, /aria-label="Add Tyler Higbee" disabled>Add</);
     assert.match(desk, /data-sort="name" aria-pressed="true">Player ↑</);
+    // a tablet's line under the name, the columns it stands for kept for wider windows
+    assert.match(desk, /class="fuad-meta fuad-add-fa-sub">[A-Z]{2,3} · WR · @SF · bye 8</);
+    assert.match(desk, /class="fuad-mid fuad-muted fuad-add-full">WR</);
     // no bids pending and no bid period: no bids table
     assert.doesNotMatch(desk, /Pending bids/);
 });

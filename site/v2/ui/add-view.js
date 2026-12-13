@@ -70,8 +70,11 @@ function fmtProj(value) {
     return value === null || value === undefined ? "—" : String(Math.round(value * 10) / 10);
 }
 
+// this week's opponent and the bye, as a free agent's line under the name reads them
+const faWhere = (player) => (/^bye$/i.test(player.opp) ? "bye week" : [player.opp, player.bye ? `bye ${player.bye}` : ""].filter(Boolean).join(" · "));
+
 function faMeta(player, {showBidOnly}) {
-    const where = /^bye$/i.test(player.opp) ? "bye week" : [player.opp, player.bye ? `bye ${player.bye}` : ""].filter(Boolean).join(" · ");
+    const where = faWhere(player);
     const injury = injuryText(player.inj);
     return `${esc([player.nfl, player.pos, where].filter(Boolean).join(" · "))}${injury ? ` · <span class="fuad-caution">${esc(injury)}</span>` : ""}${showBidOnly ? ' · <span class="fuad-bid-only">bid only</span>' : ""}`;
 }
@@ -351,15 +354,15 @@ function freeAgentLine(row, {window_, block, valued}) {
     const injury = injuryText(row.player.inj);
     const injuryTone = /^(Out|IR|Suspended)$/.test(injury) ? "bad" : "caution";
     return `<div class="fuad-add-fa-line" role="row">
-    <span role="cell" class="fuad-add-fa-name"><button type="button" class="fuad-name" data-act="popup" data-id="${esc(row.player.id)}">${esc(row.player.name)}</button>${injury ? `<span class="fuad-tag fuad-tag-${injuryTone}">${esc(injury)}</span>` : ""}${window_ && row.bid ? '<span class="fuad-bid-only">bid only</span>' : ""}${row.why ? `<span class="fuad-muted fuad-add-why">${esc(row.why)}</span>` : ""}</span>
-    <span role="cell" class="fuad-mid fuad-muted">${esc(row.player.pos)}</span>
+    <span role="cell" class="fuad-add-fa-name"><button type="button" class="fuad-name" data-act="popup" data-id="${esc(row.player.id)}">${esc(row.player.name)}</button>${injury ? `<span class="fuad-tag fuad-tag-${injuryTone}">${esc(injury)}</span>` : ""}${window_ && row.bid ? '<span class="fuad-bid-only">bid only</span>' : ""}${row.why ? `<span class="fuad-muted fuad-add-why">${esc(row.why)}</span>` : ""}<span class="fuad-meta fuad-add-fa-sub">${esc([row.player.nfl, row.player.pos, faWhere(row.player)].filter(Boolean).join(" · "))}</span></span>
+    <span role="cell" class="fuad-mid fuad-muted fuad-add-full">${esc(row.player.pos)}</span>
     ${addedCell(row, "fuad-num").replace("<span", '<span role="cell"')}
     <span role="cell" class="fuad-num${row.player.proj ? "" : " fuad-muted"}">${esc(fmtProj(row.player.proj || 0))}</span>
     <span role="cell" class="fuad-num">${esc(fmtProj(row.player.pts))}</span>
     ${valued ? `${valueCell(row, "redraft", "fuad-num").replace("<span", '<span role="cell"')}${valueCell(row, "dynasty", "fuad-num").replace("<span", '<span role="cell"')}` : ""}
-    <span role="cell" class="fuad-mid fuad-muted">${esc(row.player.nfl)}</span>
-    <span role="cell" class="fuad-mid fuad-muted">${esc(/^bye$/i.test(row.player.opp) ? "Bye" : row.player.opp)}</span>
-    <span role="cell" class="fuad-mid fuad-muted">${esc(row.player.bye || "—")}</span>
+    <span role="cell" class="fuad-mid fuad-muted fuad-add-full">${esc(row.player.nfl)}</span>
+    <span role="cell" class="fuad-mid fuad-muted fuad-add-full">${esc(/^bye$/i.test(row.player.opp) ? "Bye" : row.player.opp)}</span>
+    <span role="cell" class="fuad-mid fuad-muted fuad-add-full">${esc(row.player.bye || "—")}</span>
     <span role="cell"><button type="button" class="fuad-add-row-action" data-act="pick-fa" data-id="${esc(row.player.id)}" aria-label="${action} ${esc(row.player.name)}"${row.off || block ? " disabled" : ""}>${action}</button></span>
 </div>`;
 }
@@ -376,7 +379,7 @@ export function deskHome(v) {
     <section class="fuad-panel fuad-add-free" aria-labelledby="fuad-add-free">
         <div class="fuad-add-free-head"><h2 id="fuad-add-free">Free agents</h2>${searchMarkup(state)}${chipsMarkup(v)}</div>
         <div class="fuad-table-scroll"><div class="fuad-add-fa-table${v.values ? " fuad-add-valued" : ""}" role="table" aria-label="Free agents">
-            <div class="fuad-add-fa-line fuad-add-columns" role="row"><span role="columnheader">${head("name", "Player")}</span><span role="columnheader" class="fuad-mid">Pos</span><span role="columnheader" class="fuad-num">${head("added", "% Added", " fuad-num")}</span><span role="columnheader" class="fuad-num">${head("proj", "Proj", " fuad-num")}</span><span role="columnheader" class="fuad-num">${head("pts", "Pts", " fuad-num")}</span>${v.values ? `<span role="columnheader" class="fuad-num fuad-add-value-col"><span class="fuad-add-value-head" aria-hidden="true">Value</span>${head("redraft", 'Redraft<span class="fuad-hidden"> value</span>', " fuad-num")}</span><span role="columnheader" class="fuad-num">${head("dynasty", 'Dynasty<span class="fuad-hidden"> value</span>', " fuad-num")}</span>` : ""}<span role="columnheader" class="fuad-mid">NFL</span><span role="columnheader" class="fuad-mid">Opp</span><span role="columnheader" class="fuad-mid">Bye</span><span role="columnheader"></span></div>
+            <div class="fuad-add-fa-line fuad-add-columns" role="row"><span role="columnheader">${head("name", "Player")}</span><span role="columnheader" class="fuad-mid fuad-add-full">Pos</span><span role="columnheader" class="fuad-num">${head("added", "% Added", " fuad-num")}</span><span role="columnheader" class="fuad-num">${head("proj", "Proj", " fuad-num")}</span><span role="columnheader" class="fuad-num">${head("pts", "Pts", " fuad-num")}</span>${v.values ? `<span role="columnheader" class="fuad-num fuad-add-value-col"><span class="fuad-add-value-head" aria-hidden="true">Value</span>${head("redraft", 'Redraft<span class="fuad-hidden"> value</span>', " fuad-num")}</span><span role="columnheader" class="fuad-num">${head("dynasty", 'Dynasty<span class="fuad-hidden"> value</span>', " fuad-num")}</span>` : ""}<span role="columnheader" class="fuad-mid fuad-add-full">NFL</span><span role="columnheader" class="fuad-mid fuad-add-full">Opp</span><span role="columnheader" class="fuad-mid fuad-add-full">Bye</span><span role="columnheader"></span></div>
             <div role="rowgroup" data-fa-list>${freeAgentRowsMarkup(v, list)}</div>
         </div></div>
         ${noMatch(list)}${creditMarkup(v)}
