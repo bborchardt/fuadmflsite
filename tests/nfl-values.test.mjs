@@ -1,7 +1,8 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import * as source from "../jobs/nfl-values.mjs";
-import {ASK_EVERY, FILES, MIN_PLAYERS, MIN_REDRAFT, PROFILES, readRedraftTrends, readValues, valuesFile, valuesText, valuesUrl} from "../jobs/nfl-values.mjs";
+import {ASK_EVERY, FILES, MIN_PLAYERS, MIN_REDRAFT, PROFILES, readBirthdates, readRedraftTrends, readValues, valuesFile, valuesText, valuesUrl} from "../jobs/nfl-values.mjs";
+import {PLAYER_IDS, readCsv} from "../jobs/backup-starters.mjs";
 import {SOURCES, build, creditsPage} from "../jobs/nfl-data.mjs";
 
 // a row as FantasyCalc's values endpoint gives it (December 2026), with only the fields that matter here
@@ -15,6 +16,9 @@ const pick = (name, value) => row(`FP_${name}`, value, {player: {name, position:
 const many = () => Array.from({length: MIN_PLAYERS}, (_, i) => row(10000 + i, 5000 - i));
 // FantasyCalc's redraft answer: MIN_REDRAFT of those players, each with a trend of -5
 const redraftRows = () => many().slice(0, MIN_REDRAFT).map((each) => ({...each, trend30Day: -5}));
+// DynastyProcess's id list, with only the columns that matter here: each of many()'s players born
+// 2000-01-02, as `born` says (null: "NA", as the list gives one it doesn't know)
+const idList = (born = () => "2000-01-02") => `mfl_id,name,birthdate\n${many().map((each, i) => `${each.player.mflId},"Player, ${i}",${born(i) || "NA"}`).join("\n")}\n`;
 
 test("the job keeps each player's values, their 30-day trends and tier by MFL's id, and each pick's value by name", () => {
     const {players, picks} = readValues([...many(), pick("2027 1st (Early)", 5152), pick("2027 1st", 4800)], readRedraftTrends(redraftRows()));
@@ -88,6 +92,9 @@ function runWith(answer, hub = {}) {
             const body = hub[url.slice(HUB.length).replace(/\?t=\d+$/, "")];
             return body === undefined ? new Response("", {status: 404}) : new Response(body);
         }
+        if (url === PLAYER_IDS) {
+            return new Response(idList());
+        }
         assert.ok([valuesUrl("sf-half-tep"), valuesUrl("sf-half-tep", false)].includes(url), url);
         return answer(url === valuesUrl("sf-half-tep"));
     };
@@ -99,7 +106,7 @@ test("the hub's run publishes the values with when they were asked for, and cred
     const {files, changed, failed} = await run.done;
     assert.deepEqual(failed, []);
     assert.equal(changed, true);
-    assert.deepEqual(run.logged, ["Dynasty values: sf-half-tep 300 players (50 with a redraft trend), 1 picks, values/v1/sf-half-tep.json changed."]);
+    assert.deepEqual(run.logged, ["Dynasty values: sf-half-tep 300 players (50 with a redraft trend, 300 a birthdate), 1 picks, values/v1/sf-half-tep.json changed."]);
     assert.equal(JSON.parse(files.get("values/v1/sf-half-tep.json")).asked, "2026-12-05T08:10:00.000Z");
     assert.equal(files.get("index.html"), creditsPage([source]));
     assert.match(files.get("index.html"), /<li>Dynasty and redraft trade values: <a href="https:\/\/fantasycalc\.com">FantasyCalc<\/a><\/li>/);
@@ -158,6 +165,9 @@ test("a dry run doesn't ask FantasyCalc, and a format that fails fails alone", a
 test("the redraft values are asked for only after the dynasty values read, and failing keep the last run's trends", async () => {
     const asked = [];
     const answers = (dynasty, redraft) => async (url) => {
+        if (url === PLAYER_IDS) {
+            return new Response(idList());
+        }
         asked.push(url === valuesUrl("sf-half-tep") ? "dynasty" : "redraft");
         return url === valuesUrl("sf-half-tep") ? dynasty() : redraft();
     };
@@ -195,4 +205,36 @@ test("the hub's run hands the values their file, for the trends a failed redraft
     assert.equal(result.changed, true);
     assert.equal(JSON.parse(result.files.get("values/v1/sf-half-tep.json")).players["10000"].redraftTrend, 40);
     assert.deepEqual(result.failed, [`Dynasty values: Couldn't load ${valuesUrl("sf-half-tep", false)}: HTTP 429, so the last run's redraft trends were kept`]);
+});
+
+test("each player's birthdate is DynastyProcess's, by MFL's id; one it doesn't know is null", async () => {
+    const birthdates = readBirthdates(readCsv(idList((i) => (i === 1 ? null : "1996-05-17"))));
+    assert.equal(birthdates.get("10000"), "1996-05-17");
+    assert.ok(!birthdates.has("10001"));
+    assert.throws(() => readBirthdates(readCsv("mfl_id,name\n1,A\n")), /no mfl_id or birthdate/);
+    const fetchImpl = async (url) => (url === PLAYER_IDS ? new Response(idList((i) => (i === 1 ? null : "1996-05-17"))) : Response.json(url === valuesUrl("sf-half-tep") ? many() : redraftRows()));
+    const made = await source.make({now: NOW, fetchImpl});
+    assert.deepEqual(made.failed, []);
+    const {players} = JSON.parse(made.files["values/v1/sf-half-tep.json"]);
+    assert.equal(players["10000"].birthdate, "1996-05-17");
+    assert.equal(players["10001"].birthdate, null);
+});
+
+test("DynastyProcess's list down or changed keeps the last run's birthdates, publishes the values, and says so", async () => {
+    const last = JSON.parse(valuesText("sf-half-tep", "2026-12-04T08:10:00.000Z", readValues(many())));
+    last.players["10000"].birthdate = "1990-01-01";
+    const current = new Map([["values/v1/sf-half-tep.json", JSON.stringify(last)]]);
+    for (const [ids, message] of [
+        [() => new Response("", {status: 503}), `Couldn't load ${PLAYER_IDS}: HTTP 503`],
+        [() => new Response("mfl_id,name\n1,A\n"), "DynastyProcess's player ids have changed: no mfl_id or birthdate"],
+        [() => new Response(idList((i) => (i < 100 ? "2000-01-02" : null))), "only 100 of FantasyCalc's 300 players had a birthdate in DynastyProcess's ids: they may have changed"]
+    ]) {
+        const fetchImpl = async (url) => (url === PLAYER_IDS ? ids() : Response.json(url === valuesUrl("sf-half-tep") ? many() : redraftRows()));
+        const made = await source.make({now: NOW, fetchImpl, current});
+        assert.deepEqual(made.failed, [`${message}, so the last run's birthdates were kept`]);
+        const {players, asked} = JSON.parse(made.files["values/v1/sf-half-tep.json"]);
+        assert.equal(asked, NOW.toISOString());
+        assert.equal(players["10000"].birthdate, "1990-01-01");
+        assert.equal(players["10001"].birthdate, null);
+    }
 });

@@ -51,7 +51,7 @@ function outline(samples) {
 
 // the hub's file as saved for the harness (tools/verify), as the job wrote it
 const hubFile = () => [JSON.parse(readFileSync(new URL("../tools/verify/screens/nfl-data/values/v1/sf-half-tep.json", import.meta.url), "utf8"))];
-const HUB_OUTLINE = "{asked: string, picks: {*: number}, players: {*: {redraft: number, redraftTrend: null|number, tier: number, trend: number, value: number}}, "
+const HUB_OUTLINE = "{asked: string, picks: {*: number}, players: {*: {birthdate: string, redraft: number, redraftTrend: null|number, tier: number, trend: number, value: number}}, "
     + "profile: {numQbs: number, numTeams: number, ppr: number, tep: string}, redraftAsked: string, source: string}";
 
 // [the key as pinned, the key v2 uses, its values from the saved pages, the outline as pinned]
@@ -64,7 +64,9 @@ const stored = [
     ["fuad.history.career", KEYS.career, () => [readCareer(fixture("history-career.html"))], "{*: {l: number, seasons: [number], t: number, w: number}}"],
     ["fuad.history.series", KEYS.series, () => [readSeries(fixture("history-series-0005.html"))], "{*: {l: number, t: number, w: number}}"],
     // from the NFL data hub, as it publishes it, and a season's copy of it (the same file): a shape v2
-    // can't read is published as values/v2/, which names its key and its copies anew
+    // can't read is published as values/v2/, which names its key and its copies anew. A field added
+    // that v2 reads as unknown where it's missing (a player's birthdate) keeps the key, as a copy kept
+    // from before it still reads.
     ["fuad.values.values/v1/sf-half-tep.json", valuesKey(FORMATS["sf-half-tep"].file), hubFile, HUB_OUTLINE],
     ["fuad.values.values-2026-sf-half-tep-v1.json", valuesKey(copyFile("sf-half-tep", 2026)), hubFile, HUB_OUTLINE],
     ["fuad.playerList", PLAYERS_KEY, () => [playerRows(JSON.parse(fixture("players-league.json")).players)], "[[string]]"]
