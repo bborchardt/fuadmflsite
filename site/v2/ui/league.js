@@ -27,6 +27,7 @@ import {teamValueLoads} from "./team-values.js";
 import {dynastyRanking, seasonLeft} from "./dynasty-model.js";
 import {dynastyCredit} from "./nfl-values-view.js";
 import {valueText} from "./format.js";
+import {valuesShown} from "./nfl-values.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 const MINUTE = 60 * 1000;
@@ -292,10 +293,16 @@ export function drawLeague({context, franchiseId, teamHref, league: pageLeague})
                 }
             });
             // this season's rosters, whichever season the panels above show (dynasty-model.js); not
-            // drawn without values (a league without them, or a file that can't be had, logged)
+            // drawn without values (a league without them, or a file that can't be had, logged).
+            // Kept an hour: it asks for the whole league and the draft order, and between the values'
+            // daily run and the week's results only another team's move changes it (this device's
+            // own moves outdate it at once)
             drawPanel(dynastyMount, {
-                what: "dynasty values", key: `fuad.league.dynasty.${season}`, maxAge: 10 * MINUTE, rows: 10, basic: basic("Power"), refreshes,
+                what: "dynasty values", key: `fuad.league.dynasty.${season}`, maxAge: 60 * MINUTE, rows: 10, basic: basic("Power"), refreshes,
                 load: async () => {
+                    if (!valuesShown()) {
+                        return null;
+                    }
                     const [{built, settings, names}, before] = await Promise.all([leagueModel(), beforeSeason()]);
                     const franchises = [...built.franchises.values()];
                     const found = await valuesAndPicks({teamIds: franchises.map((team) => team.franchiseId), seasons: 1});
