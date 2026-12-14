@@ -391,6 +391,10 @@ export function drawLeague({context, franchiseId, teamHref, league: pageLeague})
                 section: "League",
                 // after what show() does on the view's drawing (Scores' resume), which may load it itself
                 refresh: () => {
+                    // the page's league load too, which the dynasty value is built from (Rosters' does the same)
+                    if (pageLeague && pageLeague.renew) {
+                        pageLeague.renew();
+                    }
                     renewed.forEach((renew) => renew());
                     Promise.resolve(drawn.get(view)).then(() => latest.get(view).forEach((run) => run()));
                 }

@@ -756,7 +756,7 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
     three or more requests a view, to move a team's total by at most a few percent.
   - The cap is priced once a team, not per player: the cap less its cap used (penalties included)
     for this season's share, and less the salaries still signed for each of the four seasons after
-    (Teams' five seasons shown), at what a dollar buys at the league's auction: the contracts over
+    (as far as a contract signed now can run), at what a dollar buys at the league's auction: the contracts over
     the most the rookie scale pays ($10 in FUAD; a scale by rank, from salaries as they stand, as
     Draft's before the trade deadline), each `dynasty value × (1 − d^years)` over its whole term,
     this season's included, over their salary times years. Overpaid players and dead money show as

@@ -174,7 +174,10 @@ from AGENTS.md.
   once for every league, as nothing in them is any league's. While either is down, or they match
   under 300 players, the run fails (emailing the hub's owner) and the hub keeps the last file, which
   the popup goes on showing; the next run tries again. A hub that can't be read publishes nothing.
-  (jobs/nfl-data.mjs, jobs/nfl-contracts.mjs)
+  The values' run reads DynastyProcess's IDs too, for players' birthdates (League › Power's dynasty
+  value): while they're down, or give under half of FantasyCalc's players one, the run publishes the
+  values with the last file's birthdates and fails, emailing the hub's owner.
+  (jobs/nfl-data.mjs, jobs/nfl-contracts.mjs, jobs/nfl-values.mjs)
 - nflverse's play-by-play, snap counts, depth charts, Next Gen Stats, PFR's advanced stats and FTN's
   charting, and ffverse's expected stats: the NFL data hub's run reads them each morning for the
   usage stats, once for every league. While any is down, or one isn't as the source reads it, or

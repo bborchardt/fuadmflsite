@@ -4,14 +4,13 @@
 // league's auction. No DOM or fetching.
 
 import {pickValue} from "./nfl-values-model.js";
-import {PICK_SEASONS} from "./team-values-model.js";
-import {SEASONS_SHOWN} from "./rosters-model.js";
 import {MAX_YEARS} from "../lib/contract-years.js";
 import {ROOKIE_RANKED, SALARY_CAP, franchiseTopSalaries, rookieBaselines} from "../lib/rules.js";
 
-// the seasons after this one whose uncommitted cap counts, as Teams shows each one's
-export const CAP_SEASONS = SEASONS_SHOWN - 1;
-const PICK_SHARE = 1 - 0.8 ** PICK_SEASONS;
+// the seasons after this one whose uncommitted cap counts: as far as a contract signed now can run
+export const CAP_SEASONS = MAX_YEARS - 1;
+// a pick, as a young player on the longest rookie deal
+const PICK_SHARE = 1 - 0.8 ** MAX_YEARS;
 
 // How much of a player's value is in his next season, the rest in those after: a QB's and a young
 // player's last longest, an older RB's and anyone past 30's least. An age not known is the middle.
