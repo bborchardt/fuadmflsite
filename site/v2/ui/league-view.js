@@ -293,35 +293,52 @@ export function powerMarkup(teams, {viewer, final, teamHref}) {
 }
 
 // A position's chart color: its own for this league's five, then two more in the league's order,
-// then grey (red is kept for limits)
+// then grey (red is kept for limits). The dynasty chart's picks are grey, its cap its own color.
 const NAMED = ["QB", "RB", "WR", "TE", "PK"];
+const OTHER_PARTS = {Picks: "fuad-pos-other", Cap: "fuad-pos-cap"};
 function positionClass(position, order) {
     if (NAMED.includes(position)) {
         return `fuad-pos-${position.toLowerCase()}`;
+    }
+    if (OTHER_PARTS[position]) {
+        return OTHER_PARTS[position];
     }
     const extra = order.filter((other) => !NAMED.includes(other)).indexOf(position);
     return extra >= 0 && extra < 2 ? `fuad-pos-extra-${extra + 1}` : "fuad-pos-other";
 }
 
-export function positionsMarkup(rows, {viewer, teamHref}) {
+// A chart of each team's parts, one bar of them a row, best first: the starter points by position,
+// or with `cap` on its rows (the dynasty value, dynasty-model.js) a second bar beneath, on the same
+// scale. `heading`, `body` (the collapsible part's id), `text` (a number as shown) and `credit`
+// (markup under the rows) are the points chart's unless given.
+export function positionsMarkup(rows, {viewer, teamHref, heading = "Starter points by position", body = "fuad-positions-body", text = figure, credit = ""}) {
     // a total not known (NaN) draws no bar
     const known = (value) => (Number.isFinite(value) ? value : 0);
-    const top = Math.max(...rows.map((row) => known(row.total)), 1);
-    const order = rows.length ? rows[0].parts.map((part) => part.position) : [];
+    const capped = rows.some((row) => row.cap !== undefined);
+    // the parts' bar: the dynasty chart's total counts its cap too
+    const barOf = (row) => (capped ? row.parts.reduce((sum, part) => sum + known(part.points), 0) : known(row.total));
+    const top = Math.max(...rows.map(barOf), ...(capped ? rows.map((row) => known(row.cap)) : []), 1);
+    const width = (value) => Math.round(value / top * 100);
+    const order = rows.length ? rows[0].parts.map((part) => part.position).concat(capped ? ["Cap"] : []) : [];
     const legend = `<span class="fuad-legend">${order.map((position) => `<span><span class="fuad-swatch ${positionClass(position, order)}" aria-hidden="true"></span>${esc(position)}</span>`).join("")}</span>`;
+    const capBar = (row) => (capped ? `<span class="fuad-stack fuad-cap-bar" style="width: ${width(Math.max(0, known(row.cap)))}%" aria-hidden="true"><span class="${positionClass("Cap", order)}" style="flex: 1 1 0">${esc(`Cap ${text(row.cap)}`)}</span></span>` : "");
+    // under the bars on a phone, where the segments are too narrow to label: each pair kept on a line
+    const values = (row) => (capped
+        ? row.parts.concat([{position: "Cap", points: row.cap}]).map((part) => `<span>${esc(`${part.position} ${text(part.points)}`)}</span>`).join(" · ")
+        : esc(row.parts.map((part) => `${part.position} ${text(part.points)}`).join(" · ")));
     return `<section class="fuad-panel fuad-positions">
         <div class="fuad-panel-head">
-            <h2 class="fuad-panel-heading">Starter points by position</h2>
-            <button type="button" class="fuad-collapse fuad-phone-only" aria-expanded="true" aria-controls="fuad-positions-body">Hide</button>
+            <h2 class="fuad-panel-heading">${esc(heading)}</h2>
+            <button type="button" class="fuad-collapse fuad-phone-only" aria-expanded="true" aria-controls="${esc(body)}">Hide</button>
         </div>
-        <div id="fuad-positions-body">
+        <div id="${esc(body)}">
             ${legend}
-            <ul class="fuad-position-rows">${rows.map((row) => `<li>
+            <ul class="fuad-position-rows${capped ? " fuad-capped" : ""}">${rows.map((row) => `<li>
                 <span class="fuad-position-name${row.id === viewer ? " fuad-strong" : ""}"><a href="${esc(teamHref(row.id))}">${esc(row.name)}</a></span>
-                <span class="fuad-position-total">${figure(row.total)}</span>
-                <span class="fuad-stack" style="width: ${Math.round(known(row.total) / top * 100)}%" aria-hidden="true">${row.parts.map((part) => `<span class="${positionClass(part.position, order)}" style="flex: ${known(part.points)} 1 0">${figure(part.points)}</span>`).join("")}</span>
-                <span class="fuad-position-values">${esc(row.parts.map((part) => `${part.position} ${figure(part.points)}`).join(" · "))}</span>
-            </li>`).join("")}</ul>
+                <span class="fuad-position-total">${text(row.total)}</span>
+                <span class="fuad-stack" style="width: ${width(barOf(row))}%" aria-hidden="true">${row.parts.map((part) => `<span class="${positionClass(part.position, order)}" style="flex: ${known(part.points)} 1 0">${text(part.points)}</span>`).join("")}</span>${capBar(row)}
+                <span class="fuad-position-values">${values(row)}</span>
+            </li>`).join("")}</ul>${credit}
         </div>
     </section>`;
 }

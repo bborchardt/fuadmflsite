@@ -245,7 +245,7 @@ export async function start({dataBase, beta = null, inBeta = null, onTrouble = (
         });
     whenShown("fuad-league-on")
         .then(() => import("./league.js"))
-        .then(({drawLeague}) => drawn(drawLeague({context, franchiseId: window.franchise_id || null, teamHref: teamLink(viewLinks(context, window.franchise_id || null))})))
+        .then(({drawLeague}) => drawn(drawLeague({context, franchiseId: window.franchise_id || null, teamHref: teamLink(viewLinks(context, window.franchise_id || null)), league})))
         .catch((error) => {
             console.error("[fuad] couldn't draw League:", error);
             onTrouble();

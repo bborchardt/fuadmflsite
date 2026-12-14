@@ -11,7 +11,7 @@ import {DEFAULT_END_WEEK, lineupPositions, seasonWeeks} from "../lib/rules.js";
 import settings from "../lib/settings.js";
 import {bracketRounds, roundsBracket} from "./bracket-model.js";
 import {mflFetch, pageFetch} from "./page-fetch.js";
-import {beforeWeek1, seasonFacts} from "./context.js";
+import {beforeWeek1, laterSeason, seasonFacts} from "./context.js";
 import {playerList} from "./player-list.js";
 import {readProjections, readRules} from "./live-scoring.js";
 import {careers, champions} from "./history.js";
@@ -23,6 +23,10 @@ import {bracketMarkup, championsMarkup, pictureMarkup, positionsMarkup, powerMar
 import {drawScores} from "./scores.js";
 import {onBack} from "./back.js";
 import {feedText, weekInjuries, withoutRuledOut} from "./projections.js";
+import {teamValueLoads} from "./team-values.js";
+import {dynastyRanking, seasonLeft} from "./dynasty-model.js";
+import {dynastyCredit} from "./nfl-values-view.js";
+import {valueText} from "./format.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 const MINUTE = 60 * 1000;
@@ -68,20 +72,22 @@ function wireToggles(root) {
     });
 }
 
-export function drawLeague({context, franchiseId, teamHref}) {
+// `league()` is the page's one league load (app.js), shared with Home
+export function drawLeague({context, franchiseId, teamHref, league: pageLeague}) {
     const viewer = franchiseId && franchiseId !== "0000" ? franchiseId : null;
     const host = window.location.origin;
     const season = context.season;
 
     // one request per export per page (page-fetch.js); `fresh` asks MFL again. Each is held to
-    // lib/shapes.js as a display panel's (checked.js lenient).
-    const exp = (type, params = {}, {base = host, optional = false, fresh = false, year = season, check = lenient} = {}) => {
+    // lib/shapes.js as a display panel's (checked.js lenient). `unknown`: done without however it
+    // fails, as Teams' values do without MFL's picks (team-values.js).
+    const exp = (type, params = {}, {base = host, optional = false, unknown = false, fresh = false, year = season, check = lenient} = {}) => {
         const leagueParams = base === host ? {L: context.leagueId, ...params} : params;
         const request = fetchExport(exportUrl(base, year, type, leagueParams), exportSection(type, params), {fetchImpl: fresh ? mflFetch : pageFetch, init: {cache: "no-store"}, check: check || undefined});
         // one MFL has changed isn't gone without, which would read as none (Winners' pot "not in
         // MFL's accounting yet"): its panel fails
-        return optional ? request.catch((error) => {
-            if (error && error.changed) {
+        return optional || unknown ? request.catch((error) => {
+            if (error && error.changed && !unknown) {
                 throw error;
             }
             console.warn(`[fuad] couldn't load ${type}:`, error);
@@ -161,6 +167,14 @@ export function drawLeague({context, franchiseId, teamHref}) {
         const year = await shownSeason();
         return {year, final: year !== season ? String(year) : "", over: year !== season || await seasonOver()};
     };
+    // the league model with every team's contracts and cap (lib/league.js), from the page's own load,
+    // and the values and picks Teams has (team-values.js), for Power's dynasty value
+    const leagueModel = once(async () => {
+        const built = await pageLeague();
+        const settings = built.raw.league;
+        return {built, settings, names: namesOf(settings)};
+    });
+    const {valuesAndPicks} = teamValueLoads({season, franchiseId, exp, once, league: leagueModel, beforeSeason});
     // MFL's page a view replaces, for its "Couldn't load" (nav.js basicHref)
     const basic = (view, year = season) => basicHref(`League/${view}`, {base: `${host}/${year}`, leagueId: context.leagueId});
 
@@ -244,7 +258,8 @@ export function drawLeague({context, franchiseId, teamHref}) {
         power: async (mount, refreshes) => {
             const year = await shownSeason();
             const final = year !== season ? String(year) : "";
-            mount.innerHTML = '<div class="fuad-power-panel"></div><div class="fuad-positions-panel"></div>';
+            mount.innerHTML = '<div class="fuad-power-panel"></div><div class="fuad-positions-panel"></div><div class="fuad-dynasty-panel"></div>';
+            const [, positionsMount, dynastyMount] = mount.children;
             drawPanel(mount.firstElementChild, {
                 what: "power rankings", key: `fuad.league.power.${year}`, maxAge: 10 * MINUTE, rows: 10, basic: basic("Power", year), refreshes,
                 load: async () => {
@@ -264,7 +279,7 @@ export function drawLeague({context, franchiseId, teamHref}) {
                     body.innerHTML = powerMarkup(teams, {viewer, final, teamHref});
                 }
             });
-            drawPanel(mount.lastElementChild, {
+            drawPanel(positionsMount, {
                 what: "starter points by position", key: `fuad.league.positions.${year}`, maxAge: 10 * MINUTE, rows: 10, basic: basic("Power", year), refreshes,
                 load: async () => {
                     const [ytd, settings, known] = await Promise.all([exp("weeklyResults", {W: "YTD"}, {year}), leagueOf(year), players()]);
@@ -272,8 +287,35 @@ export function drawLeague({context, franchiseId, teamHref}) {
                     return positionPoints(ytd, positions, namesOf(settings), lineupPositions(settings));
                 },
                 render: (rows, body) => {
-                    mount.lastElementChild.classList.remove("fuad-panel");
+                    positionsMount.classList.remove("fuad-panel");
                     body.innerHTML = positionsMarkup(rows, {viewer, teamHref});
+                }
+            });
+            // this season's rosters, whichever season the panels above show (dynasty-model.js); not
+            // drawn without values (a league without them, or a file that can't be had, logged)
+            drawPanel(dynastyMount, {
+                what: "dynasty values", key: `fuad.league.dynasty.${season}`, maxAge: 10 * MINUTE, rows: 10, basic: basic("Power"), refreshes,
+                load: async () => {
+                    const [{built, settings, names}, before] = await Promise.all([leagueModel(), beforeSeason()]);
+                    const franchises = [...built.franchises.values()];
+                    const found = await valuesAndPicks({teamIds: franchises.map((team) => team.franchiseId), seasons: 1});
+                    if (!found) {
+                        return null;
+                    }
+                    const share = laterSeason(settings, season) ? 0
+                        : seasonLeft({before, completedWeek: Number(window.completedWeek) || 0, lastRegular: Number(settings.lastRegularSeasonWeek) || 14});
+                    const players = built.rosteredPlayers.map((player) => ({
+                        id: player.playerId, team: player.franchise.franchiseId, position: player.nflPosition, years: player.years, salary: player.salary
+                    }));
+                    const teams = franchises.map((team) => ({id: team.franchiseId, name: names.get(team.franchiseId) || team.teamName, capUsed: team.capTotal}));
+                    return {asked: found.values.asked, rows: dynastyRanking(found.values, {players, teams, held: found.held, positions: lineupPositions(settings), share})};
+                },
+                render: (value, body) => {
+                    dynastyMount.classList.remove("fuad-panel");
+                    dynastyMount.hidden = !value;
+                    body.innerHTML = value ? positionsMarkup(value.rows, {
+                        viewer, teamHref, heading: "Dynasty value by position", body: "fuad-dynasty-body", text: valueText, credit: dynastyCredit(value)
+                    }) : "";
                 }
             });
         },
