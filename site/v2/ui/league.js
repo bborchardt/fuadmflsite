@@ -312,7 +312,7 @@ export function drawLeague({context, franchiseId, teamHref, league: pageLeague})
                     const share = laterSeason(settings, season) ? 0
                         : seasonLeft({before, completedWeek: Number(window.completedWeek) || 0, lastRegular: Number(settings.lastRegularSeasonWeek) || 14});
                     const players = built.rosteredPlayers.map((player) => ({
-                        id: player.playerId, team: player.franchise.franchiseId, position: player.nflPosition, years: player.years, salary: player.salary
+                        id: player.playerId, team: player.franchise.franchiseId, position: player.nflPosition, years: player.years, lengthDue: Boolean(player.lengthDue), salary: player.salary
                     }));
                     const teams = franchises.map((team) => ({id: team.franchiseId, name: names.get(team.franchiseId) || team.teamName, capUsed: team.capTotal}));
                     return {asked: found.values.asked, rows: dynastyRanking(found.values, {players, teams, held: found.held, positions: lineupPositions(settings), share})};

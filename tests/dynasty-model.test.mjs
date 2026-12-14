@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import {CAP_SEASONS, ageOn, discount, dynastyRanking, seasonLeft} from "../site/v2/ui/dynasty-model.js";
 import {readValues} from "../site/v2/ui/nfl-values-model.js";
 import {SALARY_CAP} from "../site/v2/lib/rules.js";
+import {MAX_YEARS} from "../site/v2/lib/contract-years.js";
 
 const ASKED = "2026-12-05T08:10:00.000Z";
 // born so as to be `age` when the values were asked for
@@ -112,4 +113,30 @@ test("teams are ranked by their score, best first", () => {
     const rows = ranked(values, {players: [{id: "1", team: "a", position: "QB", years: 2, salary: 5}, {id: "2", team: "b", position: "QB", years: 2, salary: 5}]});
     assert.deepEqual(rows.map((row) => [row.id, row.name]), [["b", "B"], ["a", "A"]]);
     assert.ok(rows[0].total > rows[1].total);
+});
+
+test("a player whose length is still due counts as the longest contract he can be given; an RFA as none", () => {
+    const values = valuesOf({"1": {value: 1000, birthdate: born(22)}, "2": {value: 1000, birthdate: born(22)}, "3": {value: 1000, birthdate: born(22)}});
+    const players = [
+        // a drafted rookie on draft day, and one already given the longest length
+        {id: "1", team: "a", position: "WR", years: 0, lengthDue: true, salary: 8},
+        {id: "2", team: "b", position: "WR", years: MAX_YEARS, salary: 8},
+        // after the rollover, his contract over: $0.01, read as $0
+        {id: "3", team: "b", position: "TE", years: 0, salary: 0}
+    ];
+    const teams = [{id: "a", name: "A", capUsed: 100}, {id: "b", name: "B", capUsed: 100}];
+    const rows = dynastyRanking(values, {players, teams, held: new Map(), positions: POSITIONS, share: 1});
+    assert.equal(MAX_YEARS, 5);
+    assert.equal(part(team(rows, "a"), "WR"), Math.round(1000 * (1 - 0.8 ** MAX_YEARS)));
+    assert.equal(part(team(rows, "a"), "WR"), part(team(rows, "b"), "WR"));
+    assert.equal(part(team(rows, "b"), "TE"), undefined);
+    // his salary is committed in every later season, as the signed one's is
+    assert.equal(team(rows, "a").cap, team(rows, "b").cap);
+});
+
+test("an auction win whose length is still due sets the auction's rate over the longest term", () => {
+    const values = valuesOf({"1": {value: 1000, birthdate: born(26)}, "2": {value: 1000, birthdate: born(26)}});
+    const due = [{id: "1", team: "a", position: "WR", years: 0, lengthDue: true, salary: 30}, {id: "2", team: "b", position: "WR", years: 2, salary: 20}];
+    const signed = [{...due[0], years: MAX_YEARS, lengthDue: false}, due[1]];
+    assert.deepEqual(ranked(values, {players: due, share: 0.5}), ranked(values, {players: signed, share: 0.5}));
 });

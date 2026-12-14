@@ -5,6 +5,7 @@
 
 import {pickValue} from "./nfl-values-model.js";
 import {PICK_SEASONS} from "./team-values-model.js";
+import {MAX_YEARS} from "../lib/contract-years.js";
 import {SALARY_CAP} from "../lib/rules.js";
 
 // the seasons after this one whose uncommitted cap counts
@@ -39,17 +40,21 @@ export function ageOn(birthdate, at) {
 // the share of this season still to play: all of it before week 1, then by regular season weeks left
 export const seasonLeft = ({before, completedWeek, lastRegular}) => (before ? 1 : Math.min(1, Math.max(0, (lastRegular - completedWeek) / lastRegular)));
 
+// A player's contract seasons, this one counted. One whose length is still due (a drafted rookie,
+// an add's hour) counts the longest he can be given; an RFA has none.
+const seasonsOf = (player) => (player.lengthDue ? MAX_YEARS : Number.isFinite(player.years) ? Math.max(0, player.years) : 0);
+
 // Each team's dynasty value, best first: [{id, name, parts: [{position, points}], cap, total}], parts
 // the league's lineup `positions` FantasyCalc values (any with none across the league left out),
 // then Picks. `players`: the rostered players, {id, team, position, years (this season counted),
-// salary}; `teams`: [{id, name, capUsed}], capUsed this season's, penalties included; `held`:
+// lengthDue, salary}; `teams`: [{id, name, capUsed}], capUsed this season's, penalties included; `held`:
 // heldPicks's, the picks MFL lists; `share`: seasonLeft's.
-export function dynastyRanking(values, {players, teams, held, positions, share}) {
+export function dynastyRanking(values, {players: rostered, teams, held, positions, share}) {
+    const players = rostered.map((player) => ({...player, years: seasonsOf(player)}));
     const counted = players.filter((player) => positions.includes(player.position) && values.players.has(player.id)).map((player) => {
         const {dynasty, birthdate} = values.players.get(player.id);
-        const years = Number.isFinite(player.years) ? Math.max(0, player.years) : 0;
         const d = discount(player.position, ageOn(birthdate, values.asked));
-        return {...player, years, worth: dynasty * (1 - d ** (Math.max(0, years - 1) + share)), whole: dynasty * (1 - d ** years)};
+        return {...player, worth: player.years ? dynasty * (1 - d ** (player.years - 1 + share)) : 0, whole: dynasty * (1 - d ** player.years)};
     });
     // what a dollar of salary buys for a season, as the league's auction prices players: their
     // contracts' worth over their whole terms, this season's included, over their salaries' total
