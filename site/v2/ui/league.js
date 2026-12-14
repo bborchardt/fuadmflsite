@@ -305,7 +305,7 @@ export function drawLeague({context, franchiseId, teamHref, league: pageLeague})
                     }
                     const [{built, settings, names}, before] = await Promise.all([leagueModel(), beforeSeason()]);
                     const franchises = [...built.franchises.values()];
-                    const found = await valuesAndPicks({teamIds: franchises.map((team) => team.franchiseId), seasons: 1});
+                    const found = await valuesAndPicks({teamIds: franchises.map((team) => team.franchiseId), seasons: 1, bySlot: false});
                     if (!found) {
                         return null;
                     }

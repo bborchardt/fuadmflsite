@@ -750,8 +750,10 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
     regular season is over. d is how much of his value is in his next season: 0.80 for a QB or a
     player 24 or younger, 0.50 for an RB 28 or older or anyone 31 or older, else 0.70 (an age not
     known too), his age on the day the values were asked for.
-  - A pick MFL lists counts its value as Teams counts it (the next draft's by third once the order is
-    known, else by round) × (1 − 0.8^5), as a young player on a five-season rookie deal.
+  - A pick MFL lists counts FantasyCalc's value for its round (the coming draft's by its slot once
+    the board has it) × (1 − 0.8^5), as a young player on a five-season rookie deal. Not by third
+    from the draft order, as Teams does: the order's reads (standings, brackets, tanking posts) are
+    three or more requests a view, to move a team's total by at most a few percent.
   - The cap is priced once a team, not per player: the cap less its cap used (penalties included)
     for this season's share, and less the salaries still signed for each of the four seasons after
     (Teams' five seasons shown), at what a dollar buys at the league's auction: the contracts over
@@ -925,8 +927,8 @@ settings file (docs/settings.md); the numbers below are this league's. A rule ch
   A loss stops counting toward next year's draft order when the commissioner posts it on the
   message board (how: docs/commissioner.md, Each season); the board is the record, so editing or
   deleting the post undoes it. Only posts made as Commissioner in the season count, read by
-  `lib/tanking.js`. The draft order (Rosters › Draft, and the pick numbers Teams, a team's page and
-  League › Power's dynasty value go by) reads the topics with "tanking" in their subject once a page, a request each, as MFL gives a
+  `lib/tanking.js`. The draft order (Rosters › Draft, and the pick numbers Teams and a team's page
+  go by) reads the topics with "tanking" in their subject once a page, a request each, as MFL gives a
   topic's posts only by itself. By the standings' order, a team out of the playoffs with a loss off
   moves later, past the teams after it that its winning percentage without it, then regular season
   points, put it above (never earlier: a loss off can't earn a better pick); the others keep the

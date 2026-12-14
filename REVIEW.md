@@ -166,7 +166,7 @@ from AGENTS.md.
   need the next draft's order: Draft's standings and brackets, and its tanking posts (the board, and a
   request per "tanking" topic, once a page), which Teams then asks MFL for, only with
   values to show, and again as Draft does when it's shown again (ui/back.js). (ui/rosters.js: `teamWorth`)
-  League › Power's dynasty value asks for the same values and draft order (ui/team-values.js), with the
+  League › Power's dynasty value asks for the same values and picks, not the draft order (ui/team-values.js), with the
   page's league load, only in a league whose `tradeValues` names a file, its copy kept an hour; while
   the hub is down it's drawn from the file kept, and with none it's hidden, the panels above it
   unaffected. (ui/league.js: `power`)
