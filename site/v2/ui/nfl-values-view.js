@@ -11,6 +11,9 @@ export const valuesCredit = (values, {format = ""} = {}) => `<p class="fuad-meta
 // under a team's values (team-values-model.js): what they're from, FantasyCalc credited as above
 export const teamValuesCredit = (values) => `<p class="fuad-meta fuad-values-credit">Values from <a href="https://fantasycalc.com" target="_blank" rel="noopener">FantasyCalc</a> (${esc(askedDay(values.asked))}). Current year = redraft, future years = dynasty.</p>`;
 
+// under League › Power's dynasty value (dynasty-model.js)
+export const dynastyCredit = (values) => `<p class="fuad-meta fuad-values-credit">Dynasty values from <a href="https://fantasycalc.com" target="_blank" rel="noopener">FantasyCalc</a> (${esc(askedDay(values.asked))})</p>`;
+
 const tile = (label, value, trend) => `<div class="fuad-tile"><span class="fuad-label">${esc(label)}</span><span class="fuad-tile-value">${esc(valueText(value))}</span>${trend ? `<span class="fuad-meta">${esc(trend)}</span>` : ""}</div>`;
 
 // the player popup's two values, each with its 30-day trend, and the credit

@@ -456,7 +456,7 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   | `lib/rounds.js` (`roundPlaces`), in a league with `playoffs.rounds` | each time League › Winners or Rosters › Draft loads in the playoffs | The commissioner's playoff-week matchups not fitting the rounds: a round's weeks not MFL's, a week with none, a team back after going out, a head-to-head round's winners not going on, or a ranked round's top scores, or its `advance`, not going on; all but the last two show a note in place of the places | Matchups that fit the rounds but aren't what the league decided; on League › Scores, a ranked round's card is left out when a round's team has no matchup that week, with nothing said |
   | The NFL data hub's contracts (`jobs/nfl-contracts.mjs`) | every morning | nflverse's contracts file without a column the job reads, DynastyProcess's ids without MFL's or the NFL's, or the two matching under 300 players: the run fails, emailing the hub's owner, and the hub keeps the last file | A contract OverTheCap has wrong or late; a player the id list gives the wrong MFL id |
   | The NFL data hub's usage stats (`jobs/nfl-usage.mjs`) | every morning | A file of nflverse's or ffverse's without a column the job reads, DynastyProcess's ids without MFL's, the NFL's, PFR's or the position, or under 300 players matched: the run fails, emailing the hub's owner, and the hub keeps the last file | A play nflverse has charted wrong; a column whose meaning changes with its name kept (PFR's drop rate is a fraction, its pressure rate a percentage); a player the id list gives the wrong MFL id |
-  | The NFL data hub's values (`jobs/nfl-values.mjs`) | every morning | FantasyCalc's answers without a field the job reads, or under 300 players with MFL's id (its redraft answer: 50): the run fails, emailing the hub's owner, and the hub keeps the last file, or for the redraft answer publishes the dynasty answer with the last file's redraft trends | A value FantasyCalc has wrong; a player it gives the wrong MFL id; a change to its terms |
+  | The NFL data hub's values (`jobs/nfl-values.mjs`) | every morning | FantasyCalc's answers without a field the job reads, or under 300 players with MFL's id (its redraft answer: 50): the run fails, emailing the hub's owner, and the hub keeps the last file, or for the redraft answer publishes the dynasty answer with the last file's redraft trends; DynastyProcess's ids without MFL's id or the birthdate, or giving under half of FantasyCalc's players one: the run fails and publishes the values with the last file's birthdates | A value FantasyCalc has wrong; a player it gives the wrong MFL id; a birthdate DynastyProcess has wrong; a change to its terms |
   | The devices form's rows (Devices) | each page with errors | A fallback, a "Couldn't load" or an "MFL's … has changed" a member met | What no member opened |
 
 - **Checked by hand,** each when it's due:
@@ -672,8 +672,10 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   league format (`values/v1/sf-half-tep.json`: superflex, half PPR, TE premium), as only the QBs and
   the TE premium move its values much (team count and PPR about 1%, December 2026), so leagues
   share one until one needs another. Each player's dynasty value, 30-day trend and tier, and redraft
-  value, from the dynasty answer, null where it gives none (a trend's 0 would read as no change); and each draft pick's value by FantasyCalc's name for it ("2027 1st
-  (Early)"). The redraft value's 30-day trend is the trend of FantasyCalc's redraft answer, a second
+  value, from the dynasty answer, null where it gives none (a trend's 0 would read as no change); each
+  player's birthdate, from DynastyProcess's id list (null where it has none), as FantasyCalc gives
+  no ages: a birthdate stays true, so a season's copy gives each player's age when it was kept; and
+  each draft pick's value by FantasyCalc's name for it ("2027 1st (Early)"). The redraft value's 30-day trend is the trend of FantasyCalc's redraft answer, a second
   call with the same settings: that answer's own values come within about 1% of the dynasty answer's
   redraft value for most players (over 11% for 1 in 10, December 2026), and it covers only about 200
   players, so it's read for the trend alone and the rest have none. It's asked for only once the
@@ -735,6 +737,42 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   doesn't list yet counts each team's own picks, and one FantasyCalc doesn't value yet its latest
   draft's values; without MFL's picks, no values show. Drawn without the values, then with them once
   they're in.
+- **League › Power ranks each team's dynasty value** (`ui/dynasty-model.js`), under Starter points by
+  position: what its roster is worth under its contracts, an estimate for fun, not explained on the
+  page, as MFL's Power score beside it isn't. "Dynasty value by position" draws each team's value by
+  the league's lineup positions (one FantasyCalc values no player at, as PK, left out) and its
+  picks, with its uncommitted cap as a second bar beneath on the same scale, best first; a phone
+  lists the numbers under the bars. A straight sum of FantasyCalc's values would count each player's
+  whole career, where a team owns only his contract:
+  - A player counts `dynasty value × (1 − d^N)`. N is the seasons his contract has left after this
+    one plus this season's share still to play: all of it before week 1, then the regular season's
+    weeks left over its weeks, none after it, so a contract ending this season counts nothing once the
+    regular season is over. d is how much of his value is in his next season: 0.80 for a QB or a
+    player 24 or younger, 0.50 for an RB 28 or older or anyone 31 or older, else 0.70 (an age not
+    known too), his age on the day the values were asked for.
+  - A pick MFL lists counts FantasyCalc's value for its round (the coming draft's by its slot once
+    the board has it) × (1 − 0.8^5), as a young player on a five-season rookie deal. Not by third
+    from the draft order, as Teams does: the order's reads (standings, brackets, tanking posts) are
+    three or more requests a view, to move a team's total by at most a few percent.
+  - The cap is priced once a team, not per player: the cap less its cap used (penalties included)
+    for this season's share, and less the salaries still signed for each of the four seasons after
+    (as far as a contract signed now can run), at what a dollar buys at the league's auction: the contracts over
+    the most the rookie scale pays ($10 in FUAD; a scale by rank, from salaries as they stand, as
+    Draft's before the trade deadline), each `dynasty value × (1 − d^years)` over its whole term,
+    this season's included, over their salary times years. Overpaid players and dead money show as
+    cap a team can't spend.
+  - A player whose length is still due (a drafted rookie, an add's hour) counts as the longest
+    contract he can be given (`contracts.maxYears`) for his value, the auction's rate and the cap
+    committed; an RFA, with no contract, counts nothing.
+  - Left out on purpose: matching rights, the franchise tag, replacement level and positional scarcity,
+    and per-player salary pricing; a full surplus model moved too much on single players.
+  It's this season's rosters whichever season the panels above show (last season's final before
+  week 1), with the values Teams uses (a season the league has renewed from, its copy and picks by
+  round), from the page's league load and Teams' loader (`ui/team-values.js`), so it asks MFL for the
+  same draft order Teams does. Without values (a league with none, which asks MFL nothing for it, or a
+  file that can't be had, logged) it isn't drawn. Its copy is kept an hour: the values change daily
+  and the order weekly, so between them only another team's move changes it, and a move on the
+  member's own device outdates the copy at once.
 - **Usage stats are counted from nflverse's files** (`jobs/nfl-usage.mjs`): its play-by-play (this
   season's and last), snap counts, depth charts, Next Gen Stats, PFR's advanced stats and FTN's
   charting, with ffverse's expected stats, matched to MFL's players by DynastyProcess's ids. The
@@ -890,7 +928,7 @@ settings file (docs/settings.md); the numbers below are this league's. A rule ch
   message board (how: docs/commissioner.md, Each season); the board is the record, so editing or
   deleting the post undoes it. Only posts made as Commissioner in the season count, read by
   `lib/tanking.js`. The draft order (Rosters › Draft, and the pick numbers Teams and a team's page
-  show) reads the topics with "tanking" in their subject once a page, a request each, as MFL gives a
+  go by) reads the topics with "tanking" in their subject once a page, a request each, as MFL gives a
   topic's posts only by itself. By the standings' order, a team out of the playoffs with a loss off
   moves later, past the teams after it that its winning percentage without it, then regular season
   points, put it above (never earlier: a loss off can't earn a better pick); the others keep the

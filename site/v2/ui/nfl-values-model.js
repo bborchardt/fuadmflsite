@@ -20,11 +20,12 @@ const TREND_KEPT = 2 * 24 * 60 * 60 * 1000;
 const count = (value) => Number.isInteger(value) && value >= 0;
 const change = (value) => Number.isInteger(value);
 
-// {asked (ms), players: Map(mflId → {dynasty, dynastyTrend, redraft, redraftTrend}), picks: Map(name →
-// value)}, or null for a file not as the job writes it: one with no player whole. A player whose
-// dynasty value isn't whole is left out; a redraft value or trend that isn't is null, as is a redraft
-// trend over two days older than the values. A pick ("2027 1st", "2027 1st (Early)") is left out
-// unless its value is whole.
+// {asked (ms), players: Map(mflId → {dynasty, dynastyTrend, redraft, redraftTrend, birthdate}), picks:
+// Map(name → value)}, or null for a file not as the job writes it: one with no player whole. A player
+// whose dynasty value isn't whole is left out; a redraft value or trend that isn't is null, as is a
+// redraft trend over two days older than the values, and a birthdate not "YYYY-MM-DD" (a file from
+// before the job wrote them has none). A pick ("2027 1st", "2027 1st (Early)") is left out unless its
+// value is whole.
 export function readValues(json) {
     const players = json && typeof json === "object" ? json.players : null;
     const asked = json && typeof json === "object" ? Date.parse(json.asked) : NaN;
@@ -39,7 +40,8 @@ export function readValues(json) {
             read.set(id, {
                 dynasty: player.value, dynastyTrend: change(player.trend) ? player.trend : null,
                 redraft: count(player.redraft) ? player.redraft : null,
-                redraftTrend: freshTrends && change(player.redraftTrend) ? player.redraftTrend : null
+                redraftTrend: freshTrends && change(player.redraftTrend) ? player.redraftTrend : null,
+                birthdate: typeof player.birthdate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(player.birthdate) ? player.birthdate : null
             });
         }
     }

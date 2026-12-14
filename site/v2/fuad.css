@@ -63,6 +63,8 @@
     --fuad-pos-extra-1: #2E9A00;
     --fuad-pos-extra-2: #9085E9;
     --fuad-pos-other: #7E8792;
+    /* the dynasty chart's cap: extra-2's purple, its own so a league's second extra position can differ */
+    --fuad-pos-cap: #9085E9;
     /* points on those colours, dark in every look */
     --fuad-on-pos: #0D1117;
     --fuad-scrim: rgba(0, 0, 0, 0.6);
@@ -3230,6 +3232,8 @@ body #fuad-home select {
 #fuad-league .fuad-pos-other,
 #fuad-rosters .fuad-pos-other { background: var(--fuad-pos-other); }
 
+#fuad-league .fuad-pos-cap { background: var(--fuad-pos-cap); }
+
 #fuad-league .fuad-position-rows,
 #fuad-rosters .fuad-position-rows { list-style: none; margin: 0; padding: 0 0 10px; display: grid; grid-template-columns: minmax(150px, 260px) minmax(0, 1fr) 56px; gap: 8px 12px; align-items: center; font-size: 14px; }
 
@@ -3239,8 +3243,10 @@ body #fuad-home select {
 #fuad-league .fuad-stack,
 #fuad-rosters .fuad-stack { display: flex; gap: 2px; height: 20px; }
 
+/* a segment too narrow for its number ends it in an ellipsis ("1…"), not a cut-off "1,4" that reads as
+   another number */
 #fuad-league .fuad-stack span,
-#fuad-rosters .fuad-stack span { display: flex; align-items: center; justify-content: center; overflow: hidden; color: var(--fuad-on-pos); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+#fuad-rosters .fuad-stack span { display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: center; line-height: 20px; color: var(--fuad-on-pos); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
 
 #fuad-league .fuad-stack span:last-child,
 #fuad-rosters .fuad-stack span:last-child { border-radius: 0 4px 4px 0; }
@@ -3250,6 +3256,8 @@ body #fuad-home select {
 
 #fuad-league .fuad-position-values,
 #fuad-rosters .fuad-position-values { display: none; }
+
+#fuad-league .fuad-position-values > span { white-space: nowrap; }
 
 /* up to 912px (phones, an iPhone's app turned sideways): the values listed under each bar, since the
    segments are too narrow to label; past a phone's width they cut numbers off ("3" of "32") */
@@ -3937,6 +3945,12 @@ body #fuad-home select {
     #fuad-league .fuad-position-name { grid-column: 1; }
     #fuad-league .fuad-stack { grid-column: 2; }
     #fuad-league .fuad-position-total { grid-column: 3; }
+    /* the dynasty chart's cap bar under each team's parts, the name and total beside both */
+    #fuad-league .fuad-capped { row-gap: 4px; }
+    #fuad-league .fuad-capped .fuad-position-name,
+    #fuad-league .fuad-capped .fuad-position-total { grid-row: span 2; }
+    #fuad-league .fuad-capped .fuad-stack { margin-top: 8px; }
+    #fuad-league .fuad-capped .fuad-cap-bar { margin-top: 0; margin-bottom: 8px; }
 }
 
 /* ---- Lineup (ui/lineup.js): drawn over MFL's Submit Lineup form, which stays underneath ---- */

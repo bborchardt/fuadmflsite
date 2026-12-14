@@ -1,13 +1,17 @@
 // Dynasty and redraft trade values, one of the NFL data hub's sources (jobs/nfl-data.mjs):
 // FantasyCalc's, from its values endpoint, within its terms (docs/design.md: NFL data). Each player is
-// keyed by the MFL id FantasyCalc gives him.
+// keyed by the MFL id FantasyCalc gives him, with his birthdate from DynastyProcess's ids.
 
+import {PLAYER_IDS, readCsv} from "./backup-starters.mjs";
 import {networkError} from "./network-error.mjs";
 
 export const NAME = "Dynasty values";
 // who the hub's page credits, a line each (what, from whom): FantasyCalc's terms ask for a link to it
 // anyone can follow without JavaScript or a login
-export const CREDITS = [{what: "Dynasty and redraft trade values", by: [["FantasyCalc", "https://fantasycalc.com"]]}];
+export const CREDITS = [
+    {what: "Dynasty and redraft trade values", by: [["FantasyCalc", "https://fantasycalc.com"]]},
+    {what: "Players' birthdates", by: [["DynastyProcess", "https://github.com/dynastyprocess/data"]]}
+];
 const VALUES = "https://api.fantasycalc.com/values/current";
 // a league's format, named in its file's path. Of FantasyCalc's settings only the QBs and the TE
 // premium move values much (team count and PPR about 1%, December 2026), so the leagues share this one
@@ -136,35 +140,58 @@ export function valuesText(profile, asked, {players, picks}, redraftAsked = aske
     return `${head},"players":{\n${lines.join(",\n")}\n},"picks":${JSON.stringify(Object.fromEntries(picks))}}\n`;
 }
 
-async function answer(url, fetchImpl) {
+const BIRTHDATE = /^\d{4}-\d{2}-\d{2}$/;
+
+// Map(mflId → "YYYY-MM-DD") from DynastyProcess's id list, read as CSV rows. Throws on a list without
+// the columns.
+export function readBirthdates(ids) {
+    if (!ids.length || !("mfl_id" in ids[0]) || !("birthdate" in ids[0])) {
+        throw new Error("DynastyProcess's player ids have changed: no mfl_id or birthdate");
+    }
+    return new Map(ids.filter((row) => /^\d+$/.test(row.mfl_id) && BIRTHDATE.test(row.birthdate)).map((row) => [row.mfl_id, row.birthdate]));
+}
+
+async function fetched(url, fetchImpl, read, what) {
     const response = await fetchImpl(url, {signal: AbortSignal.timeout(60000)}).catch((error) => {
         throw new Error(`Couldn't load ${url}: ${networkError(error)}`);
     });
     if (!response.ok) {
         throw new Error(`Couldn't load ${url}: HTTP ${response.status}`);
     }
-    const rows = await response.json().catch((error) => {
-        throw new Error(`Couldn't read ${url}: ${error instanceof SyntaxError ? "not JSON" : networkError(error)}`);
+    return read(response).catch((error) => {
+        throw new Error(`Couldn't read ${url}: ${error instanceof SyntaxError ? `not ${what}` : networkError(error)}`);
     });
-    return rows;
+}
+
+const answer = (url, fetchImpl) => fetched(url, fetchImpl, (response) => response.json(), "JSON");
+
+// {players, redraftAsked} of the hub's file, `text`; none for no file, or one this job didn't write
+function lastFile(text) {
+    try {
+        const file = JSON.parse(text);
+        return {players: object(file.players) ? file.players : {}, redraftAsked: file.redraftAsked};
+    } catch {
+        return {players: {}, redraftAsked: null};
+    }
 }
 
 // {trends, asked}: the redraft trends in the hub's file, `text`, and when they were asked for; or none
 function lastTrends(text) {
-    const trends = new Map();
-    try {
-        const file = JSON.parse(text);
-        for (const [id, player] of Object.entries(file.players)) {
-            if (whole(player.redraftTrend)) {
-                trends.set(id, player.redraftTrend);
-            }
-        }
-        return {trends, asked: trends.size && typeof file.redraftAsked === "string" ? file.redraftAsked : null};
-    } catch {
-        // no file, or not one this job wrote: no trends to keep
-        return {trends: new Map(), asked: null};
-    }
+    const file = lastFile(text);
+    const trends = new Map(Object.entries(file.players).filter(([, player]) => object(player) && whole(player.redraftTrend)).map(([id, player]) => [id, player.redraftTrend]));
+    return {trends, asked: trends.size && typeof file.redraftAsked === "string" ? file.redraftAsked : null};
 }
+
+function withBirthdates(read, birthdates) {
+    for (const [id, player] of read.players) {
+        player.birthdate = birthdates.get(id) || null;
+    }
+    return read;
+}
+
+// the birthdates of the hub's file, `text`, as DynastyProcess's list gave them on its last run
+const lastBirthdates = (text) => new Map(Object.entries(lastFile(text).players)
+    .filter(([, player]) => object(player) && BIRTHDATE.test(player.birthdate)).map(([id, player]) => [id, player.birthdate]));
 
 // {values, redraftAsked, redraftFailed}. The redraft answer is asked for only once the dynasty one reads, so a
 // dynasty answer that fails costs no redraft one; a redraft answer that fails keeps the trends of the
@@ -176,6 +203,21 @@ async function profileValues(profile, fetchImpl, published, now) {
     } catch (error) {
         const last = lastTrends(published);
         return {values: withTrends(read, last.trends), redraftAsked: last.asked, redraftFailed: `${error.message}, so the last run's redraft trends were kept`};
+    }
+}
+
+// FantasyCalc gives no ages; DynastyProcess's list has a birthdate for nearly every player it values
+// (393 of 393, December 2026), so under half is a list whose ids have changed
+async function birthdatesFor(read, birthdates, published) {
+    try {
+        const known = await birthdates();
+        const matched = [...read.players.keys()].filter((id) => known.has(id)).length;
+        if (matched < read.players.size / 2) {
+            throw new Error(`only ${matched} of FantasyCalc's ${read.players.size} players had a birthdate in DynastyProcess's ids: they may have changed`);
+        }
+        return {values: withBirthdates(read, known), failed: null};
+    } catch (error) {
+        return {values: withBirthdates(read, lastBirthdates(published)), failed: `${error.message}, so the last run's birthdates were kept`};
     }
 }
 
@@ -192,6 +234,12 @@ export async function make({now = new Date(), fetchImpl = fetch, published = {},
     const files = {};
     const counts = [];
     const failed = [];
+    // asked for once a run, and only once a format is
+    let ids = null;
+    const birthdates = () => {
+        ids = ids || fetched(PLAYER_IDS, fetchImpl, (response) => response.text().then(readCsv), "CSV").then(readBirthdates);
+        return ids;
+    };
     for (const profile of Object.keys(PROFILES)) {
         const updated = Date.parse((published[valuesFile(profile)] || {}).updated);
         if (now - updated < ASK_EVERY) {
@@ -199,13 +247,16 @@ export async function make({now = new Date(), fetchImpl = fetch, published = {},
             continue;
         }
         try {
-            const {values, redraftAsked, redraftFailed} = await profileValues(profile, fetchImpl, current.get(valuesFile(profile)), now);
-            files[valuesFile(profile)] = valuesText(profile, now.toISOString(), values, redraftAsked);
-            if (redraftFailed) {
-                failed.push(Object.keys(PROFILES).length > 1 ? `${profile}: ${redraftFailed}` : redraftFailed);
+            const published = current.get(valuesFile(profile));
+            const trended = await profileValues(profile, fetchImpl, published, now);
+            const {values, failed: birthdatesFailed} = await birthdatesFor(trended.values, birthdates, published);
+            files[valuesFile(profile)] = valuesText(profile, now.toISOString(), values, trended.redraftAsked);
+            for (const message of [trended.redraftFailed, birthdatesFailed].filter(Boolean)) {
+                failed.push(Object.keys(PROFILES).length > 1 ? `${profile}: ${message}` : message);
             }
-            const trended = [...values.players.values()].filter((each) => each.redraftTrend !== null).length;
-            counts.push(`${profile} ${values.players.size} players (${trended} with a redraft trend), ${values.picks.size} picks`);
+            const withTrend = [...values.players.values()].filter((each) => each.redraftTrend !== null).length;
+            const born = [...values.players.values()].filter((each) => each.birthdate !== null).length;
+            counts.push(`${profile} ${values.players.size} players (${withTrend} with a redraft trend, ${born} a birthdate), ${values.picks.size} picks`);
         } catch (error) {
             failed.push(Object.keys(PROFILES).length > 1 ? `${profile}: ${error.message}` : error.message);
             counts.push(`${profile} failed`);

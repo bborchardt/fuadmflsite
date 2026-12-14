@@ -1,6 +1,8 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {cardsMarkup, championsMarkup, positionsMarkup, scoresFrame, seasonMarkup, winnersMarkup} from "../site/v2/ui/league-view.js";
+import {dynastyCredit} from "../site/v2/ui/nfl-values-view.js";
+import {valueText} from "../site/v2/ui/format.js";
 
 const names = new Map([["0001", "Mine"], ["0002", "Kings"], ["0003", "Pat's Team"], ["0004", "Rivals"]]);
 const line = (id, name, points, game, extra = {}) => ({id, name, position: "WR", points, projected: 12.34, game, line: "", ...extra});
@@ -137,4 +139,24 @@ test("starter points by position: this league's colors, two more for other posit
     const html = positionsMarkup([{id: "0001", name: "Mine", parts, total: 50}], {viewer: "0001", teamHref: (id) => `#rosters-teams/${id}`});
     const swatches = [...html.matchAll(/fuad-swatch (fuad-pos-[a-z0-9-]+)/g)].map((match) => match[1]);
     assert.deepEqual(swatches, ["fuad-pos-qb", "fuad-pos-extra-1", "fuad-pos-rb", "fuad-pos-extra-2", "fuad-pos-other"]);
+});
+
+test("dynasty value by position: picks grey, the cap its own bar beneath on the same scale, each pair kept whole on a phone", () => {
+    const rows = [
+        {id: "0001", name: "Mine", parts: [{position: "QB", points: 4775}, {position: "Picks", points: 12713}], cap: 20509, total: 37997},
+        {id: "0002", name: "Theirs", parts: [{position: "QB", points: 1000}, {position: "Picks", points: 500}], cap: 10000, total: 11500}
+    ];
+    const asked = Date.parse("2026-12-12T11:10:00Z");
+    const html = positionsMarkup(rows, {viewer: "0001", teamHref: (id) => `#rosters-teams/${id}`, heading: "Dynasty value by position", body: "fuad-dynasty-body", text: valueText, credit: dynastyCredit({asked})});
+    assert.match(html, /<h2 class="fuad-panel-heading">Dynasty value by position<\/h2>/);
+    assert.match(html, /aria-controls="fuad-dynasty-body"[\s\S]*id="fuad-dynasty-body"/);
+    const swatches = [...html.matchAll(/fuad-swatch (fuad-pos-[a-z0-9-]+)"[^>]*><\/span>(\w+)/g)].map((match) => `${match[2]} ${match[1]}`);
+    assert.deepEqual(swatches, ["QB fuad-pos-qb", "Picks fuad-pos-other", "Cap fuad-pos-cap"]);
+    assert.match(html, /<span class="fuad-position-total">37,997<\/span>/);
+    // one scale for both bars: the longest, Mine's cap, is the full width, its parts (17,488) 85%
+    assert.deepEqual([...html.matchAll(/class="fuad-stack( fuad-cap-bar)?" style="width: (\d+)%"/g)].map((match) => `${match[1] ? "cap" : "parts"} ${match[2]}`),
+        ["parts 85", "cap 100", "parts 7", "cap 49"]);
+    assert.match(html, /<span class="fuad-pos-cap" style="flex: 1 1 0">Cap 20,509<\/span>/);
+    assert.match(html, /<span class="fuad-position-values"><span>QB 4,775<\/span> · <span>Picks 12,713<\/span> · <span>Cap 20,509<\/span><\/span>/);
+    assert.match(html, /<p class="fuad-meta fuad-values-credit">Dynasty values from <a href="https:\/\/fantasycalc.com" target="_blank" rel="noopener">FantasyCalc<\/a> \(Dec 12\)<\/p>/);
 });

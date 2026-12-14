@@ -61,7 +61,7 @@ from AGENTS.md.
   devices form (Google Forms), which only receives error reports after the page has run, and
   GitHub's API, which only the commissioner's Home asks, after My alerts first draws. The NFL data
   hub is GitHub Pages too, but another site's, which only the player popup, as it opens, Rosters ›
-  Players, Teams and a team's page, and Moves › Add and Trades ask. The daily job depends on MFL, GitHub, the NFL data hub's values file, and, for backup starters and the anti-tanking check, nflverse's weekly rosters
+  Players, Teams and a team's page, League › Power, and Moves › Add and Trades ask. The daily job depends on MFL, GitHub, the NFL data hub's values file, and, for backup starters and the anti-tanking check, nflverse's weekly rosters
   and DynastyProcess's player IDs; the NFL data hub's run on nflverse's contracts, DynastyProcess's
   player IDs, FantasyCalc's values, nflverse's and ffverse's stats files (the usage stats) and the hub's own Pages. Any new outside service is a decision recorded under Accepted decisions, saying what
   happens while it's down.
@@ -166,11 +166,18 @@ from AGENTS.md.
   need the next draft's order: Draft's standings and brackets, and its tanking posts (the board, and a
   request per "tanking" topic, once a page), which Teams then asks MFL for, only with
   values to show, and again as Draft does when it's shown again (ui/back.js). (ui/rosters.js: `teamWorth`)
+  League › Power's dynasty value asks for the same values and picks, not the draft order (ui/team-values.js), with the
+  page's league load, only in a league whose `tradeValues` names a file, its copy kept an hour; while
+  the hub is down it's drawn from the file kept, and with none it's hidden, the panels above it
+  unaffected. (ui/league.js: `power`)
 - nflverse contracts and DynastyProcess player IDs: the NFL data hub's run reads both each morning,
   once for every league, as nothing in them is any league's. While either is down, or they match
   under 300 players, the run fails (emailing the hub's owner) and the hub keeps the last file, which
   the popup goes on showing; the next run tries again. A hub that can't be read publishes nothing.
-  (jobs/nfl-data.mjs, jobs/nfl-contracts.mjs)
+  The values' run reads DynastyProcess's IDs too, for players' birthdates (League › Power's dynasty
+  value): while they're down, or give under half of FantasyCalc's players one, the run publishes the
+  values with the last file's birthdates and fails, emailing the hub's owner.
+  (jobs/nfl-data.mjs, jobs/nfl-contracts.mjs, jobs/nfl-values.mjs)
 - nflverse's play-by-play, snap counts, depth charts, Next Gen Stats, PFR's advanced stats and FTN's
   charting, and ffverse's expected stats: the NFL data hub's run reads them each morning for the
   usage stats, once for every league. While any is down, or one isn't as the source reads it, or

@@ -88,6 +88,7 @@ const NOT_PAGES = {
     readUsage: "the NFL data hub's usage/v1.json (tests/nfl-usage-model.test.mjs)",
     readValues: "FantasyCalc's values, for the NFL data hub (tests/nfl-values.test.mjs)",
     readRedraftTrends: "FantasyCalc's redraft values' trends, for the NFL data hub (tests/nfl-values.test.mjs)",
+    readBirthdates: "DynastyProcess's id list's birthdates, for the NFL data hub (tests/nfl-values.test.mjs)",
     readCsv: "nflverse's weekly rosters",
     readRules: "the rules export, checked by fetchExport",
     readBack: "a move's result, read back through a reader above",

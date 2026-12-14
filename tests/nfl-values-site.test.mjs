@@ -17,7 +17,7 @@ import {FIRST_DIRECTION, sortPlayers, withValues} from "../site/v2/ui/rosters-mo
 const file = (more = {}) => ({
     source: "FantasyCalc", profile: {numQbs: 2}, asked: "2026-12-05T08:10:00.000Z", redraftAsked: "2026-12-05T08:10:00.000Z",
     players: {
-        "13589": {value: 4927, trend: -154, tier: 9, redraft: 2214, redraftTrend: -1603},
+        "13589": {value: 4927, trend: -154, tier: 9, redraft: 2214, redraftTrend: -1603, birthdate: "1997-04-13"},
         "16162": {value: 10980, trend: 780, tier: 1, redraft: 10599, redraftTrend: null},
         "1": {value: 7, trend: null, tier: null, redraft: null, redraftTrend: null}
     },
@@ -28,9 +28,10 @@ const file = (more = {}) => ({
 test("the hub's file reads as each player's two values and their trends, by MFL's id", () => {
     const read = readValues(file());
     assert.equal(read.asked, Date.parse("2026-12-05T08:10:00.000Z"));
-    assert.deepEqual(read.players.get("13589"), {dynasty: 4927, dynastyTrend: -154, redraft: 2214, redraftTrend: -1603});
-    // a trend FantasyCalc doesn't give: none, not "No change"
-    assert.deepEqual(read.players.get("1"), {dynasty: 7, dynastyTrend: null, redraft: null, redraftTrend: null});
+    assert.deepEqual(read.players.get("13589"), {dynasty: 4927, dynastyTrend: -154, redraft: 2214, redraftTrend: -1603, birthdate: "1997-04-13"});
+    // a trend FantasyCalc doesn't give: none, not "No change"; a file from before the job wrote
+    // birthdates: none
+    assert.deepEqual(read.players.get("1"), {dynasty: 7, dynastyTrend: null, redraft: null, redraftTrend: null, birthdate: null});
     assert.equal(FORMATS["sf-half-tep"].file, "values/v1/sf-half-tep.json");
 });
 
@@ -275,7 +276,7 @@ test("a season the league has renewed from shows its copy, without trends, kept 
     assert.deepEqual(urls, ["https://bborchardt.github.io/fuad-league/data/values-2026-sf-half-tep-v1.json"]);
     assert.equal(read.format, "superflex, TE premium");
     assert.equal(askedDay(read.asked), "Mar 11");
-    assert.deepEqual(read.players.get("13589"), {dynasty: 4927, dynastyTrend: null, redraft: 2214, redraftTrend: null});
+    assert.deepEqual(read.players.get("13589"), {dynasty: 4927, dynastyTrend: null, redraft: 2214, redraftTrend: null, birthdate: "1997-04-13"});
     // once a page, then from what's kept on the next
     await seasonValues(2026, true, answer, "sf-half-tep");
     const {seasonValues: nextPage, useValueCopies: nextBase} = await import("../site/v2/ui/nfl-values.js?copies-next");
