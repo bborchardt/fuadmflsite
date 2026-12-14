@@ -8,21 +8,20 @@ import {leagueRules, listProjection, weekFeed} from "./projections.js";
 import {API_BASE, asArray, exportSection, exportUrl, fetchExport, numberOf} from "../lib/mfl.js";
 import {drawPanel} from "./panel.js";
 import {cached} from "./store.js";
-import {lenient, strict} from "./checked.js";
+import {lenient} from "./checked.js";
 import {pageFetch} from "./page-fetch.js";
 import {lineupPositions} from "../lib/rules.js";
-import {boardComplete, lostIn, notCountedLosses, tankingApplies, tankingTopics} from "../lib/tanking.js";
 import {beforeWeek1, laterSeason} from "./context.js";
 import {basicHref, playerHref, proposalHref, rebuiltFor, sections} from "./nav.js";
 import {franchiseView} from "./franchise-view.js";
 import {careers, champions, series} from "./history.js";
 import {watchList, whenPopupClosed} from "./watch.js";
-import {allPlayRecords, bracketCount, byRounds, placeBrackets, placesByRounds, playoffPicture, standings} from "./league-model.js";
 import {
-    FIRST_DIRECTION, SEASONS_SHOWN, boardPicksOf, byeWeeks, draftBoard, draftOrder, drafted, filterPlayers, pickNumbers, picksOf, playerPool, withStats, withValues, playoffFinish, pointsById,
+    FIRST_DIRECTION, SEASONS_SHOWN, boardPicksOf, byeWeeks, draftBoard, filterPlayers, pickNumbers, picksOf, playerPool, withStats, withValues, pointsById,
     sortPlayers, teamSheets
 } from "./rosters-model.js";
-import {heldPicks, teamValues} from "./team-values-model.js";
+import {teamValues} from "./team-values-model.js";
+import {teamValueLoads} from "./team-values.js";
 import {seasonValues} from "./nfl-values.js";
 import {loadUsage, seasonFigures, statsPosition} from "./nfl-usage.js";
 import {draftMarkup, fillOwners, historyMarkup, ownersOf, picksPanels, playerChips, playerLayout, playerRows, playersFrame, teamMarkup, teamsMarkup} from "./rosters-view.js";
@@ -130,74 +129,15 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
         const owners = franchiseId ? ownersOf(settings) : new Map();
         return {built, settings, salaryAdjustments, freeAgents, names, owners};
     });
+    const {futureDraftPicks: futurePicks, order, coming, valuesAndPicks} = teamValueLoads({season, franchiseId, exp, once, league, beforeSeason});
     const extras = once(async () => {
         const [futureDraftPicks, byes, points] = await Promise.all([
-            exp("futureDraftPicks", {}, {unknown: true}),
+            futurePicks(),
             cached(`fuad.byes.${season}`, DAY, () => exp("nflByeWeeks", {}, {base: API_BASE})).catch(() => null),
             // before week 1 the new site has no points: last season's, from its own site
             beforeSeason().then((before) => exp("playerScores", {W: "YTD"}, {unknown: true, year: before ? season - 1 : season}))
         ]);
         return {futureDraftPicks, byes: byeWeeks(byes), points: pointsById(points)};
-    });
-    // the topics the board lists, its most recent
-    const BOARD_COUNT = 100;
-    // the commissioner's posts in the board's "tanking" topics (lib/tanking.js), for the losses that don't
-    // count toward next year's draft order: read once a page (a reload has a new post), as Teams' values
-    // and a team's picks need the order too, each topic a request of its own. A board that can't be read
-    // (an export MFL has changed) costs the adjustment, not the order, and is logged.
-    const tankingPosts = once(async () => {
-        // a guest, logged in as no team, can't have the board's export: the order as the standings have it
-        if (!tankingApplies() || !franchiseId) {
-            return [];
-        }
-        // strict: a post's franchise is what says Commissioner
-        const board = await exp("messageBoard", {COUNT: BOARD_COUNT}, {optional: true, check: strict});
-        // a full list that may have left out a tanking topic of the season: not read, rather than none
-        // a board with no topics is {} (the test league's), so none listed is none posted
-        const topics = board && boardComplete(board, BOARD_COUNT, season)
-            && await Promise.all(tankingTopics(board, season).map((thread) => exp("messageBoardThread", {THREAD: thread.id}, {optional: true, check: strict})));
-        if (!topics || !topics.every(Boolean)) {
-            // thrown, so the next view asks again
-            throw new Error("the board's tanking topics couldn't be read");
-        }
-        return topics.flatMap((topic) => asArray(topic.post));
-    }, {lasting: true});
-    // next year's draft order from the standings (and the bracket once the playoffs are played)
-    const order = once(async () => {
-        const [{settings, names}, standing, ytd, brackets, {futureDraftPicks}, posts] = await Promise.all([
-            league(), exp("leagueStandings"), exp("weeklyResults", {W: "YTD"}, {optional: true}), exp("playoffBrackets", {}, {optional: true}), extras(),
-            // logged, not shown, as a check My alerts can't make is (docs/design.md: Outside change)
-            tankingPosts().catch((error) => {
-                console.error("[fuad] the draft order couldn't read the tanking posts:", error);
-                return null;
-            })
-        ]);
-        const lastRegular = Number(settings.lastRegularSeasonWeek) || 14;
-        // a posted week counts only as a regular season loss in MFL's results; without them, none can be told
-        const notCounted = posts && ytd ? notCountedLosses(posts, {names, season, lost: (id, week) => lostIn(ytd, id, week, lastRegular)}) : new Map();
-        const divisions = standings(standing, settings, names, ytd ? allPlayRecords(ytd, lastRegular) : null);
-        let finish = null;
-        const list = asArray(brackets && brackets.playoffBracket);
-        if (byRounds() && ytd && Number(window.liveScoringWeek) > lastRegular) {
-            const {places} = placesByRounds(ytd, settings, divisions, Number(window.completedWeek) || 0);
-            finish = places && places.slice().reverse();
-        } else if (Number(window.liveScoringWeek) > lastRegular && list.length >= bracketCount()) {
-            const results = await Promise.all(placeBrackets(list).map((bracket) => exp("playoffBracket", {BRACKET_ID: bracket.id}, {optional: true})));
-            finish = results.every(Boolean) ? playoffFinish(results, {completedWeek: Number(window.completedWeek) || 0}) : null;
-        }
-        // rows null: not known, while a team's record isn't
-        const picture = playoffPicture(divisions);
-        const rows = picture && draftOrder(picture, {finish, futureDraftPicks, names, nextYear: season + 1, notCounted});
-        return {rows, final: Boolean(finish)};
-    });
-    // this site's draft before it's held (its picks matter most then), else null
-    const coming = once(async () => {
-        if (!(await beforeSeason())) {
-            return null;
-        }
-        const [{built, names}, results] = await Promise.all([league(), exp("draftResults", {}, {optional: true})]);
-        const board = draftBoard(results, {names, players: built.players, salaries: new Map()});
-        return board.length && !drafted(board) ? board : null;
     });
     const sheets = once(async () => {
         const [{built, salaryAdjustments, names}, {futureDraftPicks, byes, points}, board] = await Promise.all([league(), extras(), coming()]);
@@ -205,34 +145,21 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
     });
 
     // Each team's value by season (team-values-model.js) and the values it's from, or null while there
-    // are none to show, asked again by the next drawing then; not part of what the panels save. In
-    // season the next draft's picks by their slots, once the order is known (its standings and
-    // brackets, Draft's own load).
+    // are none to show, asked again by the next drawing then; not part of what the panels save
     let worthLoading = null;
     renewed.push(() => {
         worthLoading = null;
     });
     const teamWorth = () => {
-        worthLoading = worthLoading || (async () => {
-            // the file waits only on the league, which says which season's to ask for
-            const [{built, settings}, values, {futureDraftPicks}, board, before] = await Promise.all([league(),
-                league().then((read) => seasonValues(season, laterSeason(read.settings, season))), extras(), coming(), beforeSeason()]);
-            const pastSeason = laterSeason(settings, season);
-            // without MFL's picks, every team's later seasons would be missing theirs: none shown
-            if (!values || !futureDraftPicks) {
+        worthLoading = worthLoading || league().then(async ({built}) => {
+            const teamIds = [...built.franchises.values()].map((team) => team.franchiseId);
+            const found = await valuesAndPicks({teamIds, seasons: SEASONS_SHOWN});
+            if (!found) {
                 return null;
             }
-            // a season renewed from has held its next draft, or left it to the new site: picks by round,
-            // and its standings aren't asked for
-            const ordered = before || board || pastSeason ? null : await order().catch((error) => {
-                console.warn("[fuad] couldn't order the next draft for its picks' values:", error);
-                return null;
-            });
-            const teamIds = [...built.franchises.values()].map((team) => team.franchiseId);
-            const held = heldPicks({board, futureDraftPicks, numbers: ordered && ordered.rows ? pickNumbers(ordered.rows) : new Map(), season, seasons: SEASONS_SHOWN, teamIds});
             const players = built.rosteredPlayers.map((player) => ({id: player.playerId, team: player.franchise.franchiseId, years: player.years}));
-            return {values, teams: teamIds.length, byTeam: teamValues(values, {players, held, season, seasons: SEASONS_SHOWN})};
-        })().then((worth) => {
+            return {values: found.values, teams: teamIds.length, byTeam: teamValues(found.values, {players, held: found.held, season, seasons: SEASONS_SHOWN})};
+        }).then((worth) => {
             if (!worth) {
                 worthLoading = null;
             }
