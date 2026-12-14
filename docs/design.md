@@ -753,16 +753,24 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   - A pick MFL lists counts its value as Teams counts it (the next draft's by third once the order is
     known, else by round) × (1 − 0.8^5), as a young player on a five-season rookie deal.
   - The cap is priced once a team, not per player: the cap less its cap used (penalties included)
-    for this season's share, and less the salaries still signed for each of the four seasons after,
-    at what a dollar buys at the league's auction: the contracts over $10 (rookie deals left out),
-    each `dynasty value × (1 − d^years)` over its whole term, this season's included, over their
-    salary times years. Overpaid players and dead money show as cap a team can't spend.
+    for this season's share, and less the salaries still signed for each of the four seasons after
+    (Teams' five seasons shown), at what a dollar buys at the league's auction: the contracts over
+    the most the rookie scale pays ($10 in FUAD; a scale by rank, from salaries as they stand, as
+    Draft's before the trade deadline), each `dynasty value × (1 − d^years)` over its whole term,
+    this season's included, over their salary times years. Overpaid players and dead money show as
+    cap a team can't spend.
+  - A player whose length is still due (a drafted rookie, an add's hour) counts as the longest
+    contract he can be given (`contracts.maxYears`) for his value, the auction's rate and the cap
+    committed; an RFA, with no contract, counts nothing.
   - Left out on purpose: matching rights, the franchise tag, replacement level and positional scarcity,
     and per-player salary pricing; a full surplus model moved too much on single players.
   It's this season's rosters whichever season the panels above show (last season's final before
   week 1), with the values Teams uses (a season the league has renewed from, its copy and picks by
-  round), from the page's league load and Teams' loader (`ui/team-values.js`). Without values (a league
-  with none, a file that can't be had, logged) it isn't drawn.
+  round), from the page's league load and Teams' loader (`ui/team-values.js`), so it asks MFL for the
+  same draft order Teams does. Without values (a league with none, which asks MFL nothing for it, or a
+  file that can't be had, logged) it isn't drawn. Its copy is kept an hour: the values change daily
+  and the order weekly, so between them only another team's move changes it, and a move on the
+  member's own device outdates the copy at once.
 - **Usage stats are counted from nflverse's files** (`jobs/nfl-usage.mjs`): its play-by-play (this
   season's and last), snap counts, depth charts, Next Gen Stats, PFR's advanced stats and FTN's
   charting, with ffverse's expected stats, matched to MFL's players by DynastyProcess's ids. The
@@ -917,8 +925,8 @@ settings file (docs/settings.md); the numbers below are this league's. A rule ch
   A loss stops counting toward next year's draft order when the commissioner posts it on the
   message board (how: docs/commissioner.md, Each season); the board is the record, so editing or
   deleting the post undoes it. Only posts made as Commissioner in the season count, read by
-  `lib/tanking.js`. The draft order (Rosters › Draft, and the pick numbers Teams and a team's page
-  show) reads the topics with "tanking" in their subject once a page, a request each, as MFL gives a
+  `lib/tanking.js`. The draft order (Rosters › Draft, and the pick numbers Teams, a team's page and
+  League › Power's dynasty value go by) reads the topics with "tanking" in their subject once a page, a request each, as MFL gives a
   topic's posts only by itself. By the standings' order, a team out of the playoffs with a loss off
   moves later, past the teams after it that its winning percentage without it, then regular season
   points, put it above (never earlier: a loss off can't earn a better pick); the others keep the
