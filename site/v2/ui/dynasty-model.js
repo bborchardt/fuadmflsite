@@ -1,0 +1,72 @@
+// League › Power's dynasty value (docs/design.md: NFL data): what each roster is worth under its
+// contracts. A player counts for the share of his career's value his contract covers, a pick as a
+// young player on a rookie deal, and the cap a team hasn't committed at what a dollar buys at the
+// league's auction. No DOM or fetching.
+
+import {pickValue} from "./nfl-values-model.js";
+import {PICK_SEASONS} from "./team-values-model.js";
+import {SALARY_CAP} from "../lib/rules.js";
+
+// the seasons after this one whose uncommitted cap counts
+export const CAP_SEASONS = 4;
+// salaries over this are auction prices; rookie deals and minimums are at or under it
+const AUCTION_OVER = 10;
+const PICK_SHARE = 1 - 0.8 ** PICK_SEASONS;
+
+// How much of a player's value is in his next season, the rest in those after: a QB's and a young
+// player's last longest, an older RB's and anyone past 30's least. An age not known is the middle.
+export function discount(position, age) {
+    if (position === "QB" || (age !== null && age <= 24)) {
+        return 0.8;
+    }
+    if (age !== null && ((position === "RB" && age >= 28) || age >= 31)) {
+        return 0.5;
+    }
+    return 0.7;
+}
+
+// whole years old on `at` (ms), from a "YYYY-MM-DD" birthdate; null without one
+export function ageOn(birthdate, at) {
+    if (!birthdate) {
+        return null;
+    }
+    const [year, month, day] = birthdate.split("-").map(Number);
+    const on = new Date(at);
+    const before = on.getUTCMonth() + 1 < month || (on.getUTCMonth() + 1 === month && on.getUTCDate() < day);
+    return on.getUTCFullYear() - year - (before ? 1 : 0);
+}
+
+// the share of this season still to play: all of it before week 1, then by regular season weeks left
+export const seasonLeft = ({before, completedWeek, lastRegular}) => (before ? 1 : Math.min(1, Math.max(0, (lastRegular - completedWeek) / lastRegular)));
+
+// Each team's dynasty value, best first: [{id, name, parts: [{position, points}], cap, total}], parts
+// the league's lineup `positions` FantasyCalc values (any with none across the league left out),
+// then Picks. `players`: the rostered players, {id, team, position, years (this season counted),
+// salary}; `teams`: [{id, name, capUsed}], capUsed this season's, penalties included; `held`:
+// heldPicks's, the picks MFL lists; `share`: seasonLeft's.
+export function dynastyRanking(values, {players, teams, held, positions, share}) {
+    const counted = players.filter((player) => positions.includes(player.position) && values.players.has(player.id)).map((player) => {
+        const {dynasty, birthdate} = values.players.get(player.id);
+        const years = Number.isFinite(player.years) ? Math.max(0, player.years) : 0;
+        const d = discount(player.position, ageOn(birthdate, values.asked));
+        return {...player, years, worth: dynasty * (1 - d ** (Math.max(0, years - 1) + share)), whole: dynasty * (1 - d ** years)};
+    });
+    // what a dollar of salary buys for a season, as the league's auction prices players: their
+    // contracts' worth over their whole terms, this season's included, over their salaries' total
+    const bought = counted.filter((player) => player.salary > AUCTION_OVER && player.years > 0);
+    const dollars = bought.reduce((sum, player) => sum + player.salary * player.years, 0);
+    const rate = dollars ? bought.reduce((sum, player) => sum + player.whole, 0) / dollars : 0;
+    const sum = (list, value) => list.reduce((total, each) => total + value(each), 0);
+    const shown = positions.filter((position) => sum(counted.filter((player) => player.position === position), (player) => player.worth) > 0);
+    const rows = teams.map((team) => {
+        const own = counted.filter((player) => player.team === team.id);
+        const signed = players.filter((player) => player.team === team.id);
+        const parts = shown.map((position) => ({position, points: sum(own.filter((player) => player.position === position), (player) => player.worth)}));
+        parts.push({position: "Picks", points: PICK_SHARE * sum(held.get(team.id) || [], (pick) => pickValue(values.picks, {...pick, teams: teams.length}) || 0)});
+        const space = (k) => SALARY_CAP - (k === 0 ? team.capUsed : sum(signed.filter((player) => player.years > k), (player) => player.salary));
+        const cap = rate * Array.from({length: CAP_SEASONS + 1}, (_, k) => (k === 0 ? share : 1) * space(k)).reduce((a, b) => a + b, 0);
+        const total = sum(parts, (part) => part.points) + cap;
+        return {id: team.id, name: team.name, parts: parts.map((part) => ({position: part.position, points: Math.round(part.points)})), cap: Math.round(cap), total: Math.round(total)};
+    });
+    return rows.sort((a, b) => b.total - a.total);
+}
