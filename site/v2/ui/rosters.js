@@ -349,7 +349,7 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
         players: (mount, route, refreshes) => {
             // the sort the list starts on, once it's known whether the season has begun
             let firstSort = null;
-            const fresh = () => ({positions: [], years: [], owners: [], watching: false, text: "", sort: firstSort, direction: firstSort && FIRST_DIRECTION[firstSort], show: "points"});
+            const fresh = () => ({positions: [], years: [], owners: [], watching: false, rookies: false, text: "", sort: firstSort, direction: firstSort && FIRST_DIRECTION[firstSort], show: "points"});
             const state = fresh();
             // a phone's last pick of its columns, which a desktop's Contract goes back to
             let phonePick = "points";
@@ -365,6 +365,7 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                         }
                     });
                     next.watching = kept.watching === true;
+                    next.rookies = kept.rookies === true;
                     next.text = typeof kept.text === "string" ? kept.text : "";
                     next.show = ["value", "contract", "stats"].includes(kept.show) ? kept.show : "points";
                     if (Object.prototype.hasOwnProperty.call(FIRST_DIRECTION, kept.sort)) {
@@ -545,18 +546,19 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                     };
                     let layout = null;
                     let listed = pool;
+                    const hasRookies = pool.some((player) => player.rookie);
                     let tbody = null;
                     let chips = null;
                     let none = null;
                     const redraw = () => {
                         const key = sortKey();
                         const direction = key === state.sort ? state.direction : FIRST_DIRECTION[key];
-                        chips.innerHTML = playerChips(state, {positions, yearChips: layout.yearChips, viewer, watched, values: Boolean(values), stats: Boolean(stats),
+                        chips.innerHTML = playerChips(state, {positions, yearChips: layout.yearChips, viewer, watched, rookies: hasRookies, values: Boolean(values), stats: Boolean(stats),
                             wide: wide.matches, shown: shownAs(), note: Boolean(layout.stats) && layout.stats.set === "All" && state.positions.length !== 1});
                         const shown = sortPlayers(filterPlayers(listed, {...state, viewer, watched: state.watching ? watched : null}), key, direction);
                         tbody.innerHTML = playerRows(shown, layout, {before, viewer});
                         none.hidden = shown.length > 0;
-                        none.querySelector("button").hidden = !(state.positions.length || state.years.length || state.owners.length || state.watching);
+                        none.querySelector("button").hidden = !(state.positions.length || state.years.length || state.owners.length || state.watching || state.rookies);
                         body.querySelectorAll(".fuad-sort").forEach((button) => {
                             const on = button.dataset.sort === key;
                             button.closest("th").setAttribute("aria-sort", on ? (direction > 0 ? "ascending" : "descending") : "none");
@@ -775,11 +777,13 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                             return;
                         }
                         const chip = event.target.closest("[data-chip]");
-                        if (chip && chip.dataset.chip === "watching") {
-                            state.watching = !state.watching;
+                        if (chip && (chip.dataset.chip === "watching" || chip.dataset.chip === "rookies")) {
+                            const key = chip.dataset.chip;
+                            state[key] = !state[key];
                             redraw();
                             keep();
-                            body.querySelector('[data-chip="watching"]').focus();
+                            // turned off with none of the class listed, the chip is gone
+                            (body.querySelector(`[data-chip="${key}"]`) || body.querySelector('[data-chip="owners"]')).focus();
                             return;
                         }
                         if (chip) {
@@ -823,6 +827,7 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                             state.years.length = 0;
                             state.owners.length = 0;
                             state.watching = false;
+                            state.rookies = false;
                             // Stats' columns are the position's
                             if (layout.stats) {
                                 drawFrame();

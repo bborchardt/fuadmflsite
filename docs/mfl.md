@@ -22,6 +22,10 @@ MFL documents little of this.
   phone. Reads sent together share the connections that are open.
 - **Hosts:** league exports go to the league's host (`www44.myfantasyleague.com`); league-independent
   ones (`players`, `injuries`, `nflSchedule`, `myleagues`, `login`) to `api.myfantasyleague.com`.
+- **Rookies:** the `players` export marks a rookie `status: "R"`, the field left out for anyone else,
+  and its season's NFL draft class is the one marked: every one of 2025's 376 and 2026's 334 was
+  drafted that year, by DynastyProcess's `draft_year` (14 Dec 2026). When MFL marks a new season's
+  class, and whether the last one's mark stays until then, isn't known.
 - **Most added** (`topAdds`): across MFL's leagues, only from `api.myfantasyleague.com` and without
   `L` (with it, the API host sends it to the league's host, which refuses it: "This API request must
   go to api.myfantasyleague.com"), answered to a league host's page (CORS) with no login. Each player

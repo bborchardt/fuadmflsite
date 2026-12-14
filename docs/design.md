@@ -493,6 +493,10 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   - once a season, in February: the NFL data run's log still gives about 200 players a redraft trend,
     as FantasyCalc's redraft answer under 50 fails the run each morning (the dynasty values still
     publishing); its size out of season isn't known
+  - once a season, after the NFL draft and before the league's own: Rosters › Players shows the
+    Rookies chip, and with it the new class, as it relies on MFL's `players` export marking its
+    season's rookies `status: "R"`. With no mark the chip isn't drawn, with nothing said; marking last
+    year's class, it lists them instead
   - once a season, after the championship week's scores are final: League shows the season as over
     (no "If the season ended today" on Winners), as it goes by MFL's `completedWeek` reaching the
     championship week (`ui/league.js` seasonOver)
@@ -1019,6 +1023,12 @@ settings file (docs/settings.md); the numbers below are this league's. A rule ch
   Watch List, so it follows a member across devices and MFL's app, read with its export and changed with
   its import from the member's own page. A star in the popup changes it; a Watching chip filters Add's
   free agents and Rosters › Players to it.
+- **Rosters › Players' Rookies chip**, after the Watching star on the Owner row, keeps the players MFL
+  marks as its season's rookies (docs/mfl.md), with the other chips still applied: with Free agents
+  before the draft, the class still to be picked, sortable by its values. It shows only while the
+  season's export marks any (or it's left on), so it's not there before MFL lists the class. It costs
+  a phone under about 428px wide a second line of the Owner row, where Players' other rows fit on one
+  from 402px. The player list keeps the mark in each row, under the key `fuad.playerList2`.
 - **League history** (v2's League and Rosters, `ui/history-model.js`, display only): a title belongs
   to today's team holding the champion's franchise number, if MFL links that team to that year;
   franchise numbers MFL moved are the `renumberedFranchises` setting.

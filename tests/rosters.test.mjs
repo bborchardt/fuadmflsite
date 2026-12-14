@@ -242,6 +242,24 @@ test("Players' Watching chip keeps only the watched players, with the other chip
     assert.deepEqual(ids(filterPlayers(pool, {})), ["1", "2", "3"]);
 });
 
+test("Players' Rookies chip keeps only MFL's rookies, with the other chips still applied", () => {
+    const pool = [{id: "1", name: "Ann", position: "RB", owner: "0001", rookie: true}, {id: "2", name: "Bo", position: "WR", fa: true, rookie: true},
+        {id: "3", name: "Cy", position: "RB", fa: true, rookie: false}];
+    const ids = (list) => list.map((player) => player.id);
+    assert.deepEqual(ids(filterPlayers(pool, {rookies: true})), ["1", "2"]);
+    assert.deepEqual(ids(filterPlayers(pool, {rookies: true, owners: ["Free agents"]})), ["2"]);
+    assert.deepEqual(ids(filterPlayers(pool, {rookies: true, watched: new Set(["1", "3"])})), ["1"]);
+    assert.deepEqual(ids(filterPlayers(pool, {rookies: false})), ["1", "2", "3"]);
+});
+
+test("the player pool marks MFL's rookies, rostered or free", () => {
+    const players = playersFromExport({player: [{id: "1", name: "Rook, Ann", position: "RB", team: "MIN", status: "R"}, {id: "2", name: "Vet, Bo", position: "RB", team: "MIN"},
+        {id: "3", name: "Rook, Cy", position: "WR", team: "DET", status: "R"}]});
+    const built = buildLeague({players, league: {franchises: {franchise: [{id: "0001", name: "Team"}]}}, rosters: {franchise: [{id: "0001", player: [{id: "1", status: "ROSTER", salary: "10", contractYear: "0"}, {id: "2", status: "ROSTER", salary: "5", contractYear: "2"}]}]}});
+    const pool = playerPool(built, {freeAgents: {leagueUnit: {player: [{id: "3"}]}}, points: new Map(), projections: new Map(), byes: new Map(), names: new Map(), offseason: false, positions: ["RB", "WR"]});
+    assert.deepEqual(pool.map((player) => [player.id, player.rookie]), [["1", true], ["2", false], ["3", true]]);
+});
+
 test("other leagues: a finish without a 3rd place game", () => {
     // the semifinal losers by seed, after the first round's
     const finish = playoffFinish([fixture("playoff-bracket-2025-1.json").playoffBracket], {thirdPlaceGame: false});

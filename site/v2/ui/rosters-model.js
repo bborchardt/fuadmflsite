@@ -177,7 +177,7 @@ export function playerPool(league, {freeAgents, points, projections, byes, names
             id: player.playerId, name: player.fullName, position: player.nflPosition, nfl: player.team,
             bye: byes.get(player.team) || "", points: pointsOf(points, player.playerId),
             projected: projections.has(player.playerId) ? projections.get(player.playerId) : null,
-            salary: rfa ? null : player.salary, years: rfa ? null : player.years, rfa, lengthDue: Boolean(player.lengthDue), fa: false,
+            salary: rfa ? null : player.salary, years: rfa ? null : player.years, rfa, lengthDue: Boolean(player.lengthDue), fa: false, rookie: Boolean(player.rookie),
             owner: player.franchise.franchiseId, ownerName: names.get(player.franchise.franchiseId) || player.franchise.teamName
         };
     });
@@ -189,17 +189,21 @@ export function playerPool(league, {freeAgents, points, projections, byes, names
             id: player.playerId, name: player.fullName, position: player.nflPosition, nfl: player.team,
             bye: byes.get(player.team) || "", points: pointsOf(points, player.playerId),
             projected: projections.has(player.playerId) ? projections.get(player.playerId) : null,
-            salary: null, years: null, rfa: false, fa: true, owner: null, ownerName: "Free agent"
+            salary: null, years: null, rfa: false, fa: true, rookie: Boolean(player.rookie), owner: null, ownerName: "Free agent"
         }));
     return rostered.concat(free);
 }
 
 // The chips: position, years left and owner rows, each a set (empty = All). In the offseason the
-// years row has FA (no contract: RFAs and UFAs), and the owner row says which.
-export function filterPlayers(pool, {positions = [], years = [], owners = [], text = "", viewer = null, watched = null}) {
+// years row has FA (no contract: RFAs and UFAs), and the owner row says which. `watched` and
+// `rookies` narrow whatever else is chosen.
+export function filterPlayers(pool, {positions = [], years = [], owners = [], text = "", viewer = null, watched = null, rookies = false}) {
     const term = text.trim().toLowerCase();
     return pool.filter((player) => {
         if (watched && !watched.has(player.id)) {
+            return false;
+        }
+        if (rookies && !player.rookie) {
             return false;
         }
         if (positions.length && !positions.includes(player.position)) {
