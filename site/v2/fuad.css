@@ -3243,8 +3243,10 @@ body #fuad-home select {
 #fuad-league .fuad-stack,
 #fuad-rosters .fuad-stack { display: flex; gap: 2px; height: 20px; }
 
+/* a segment too narrow for its number ends it in an ellipsis ("1…"), not a cut-off "1,4" that reads as
+   another number */
 #fuad-league .fuad-stack span,
-#fuad-rosters .fuad-stack span { display: flex; align-items: center; justify-content: center; overflow: hidden; color: var(--fuad-on-pos); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+#fuad-rosters .fuad-stack span { display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: center; line-height: 20px; color: var(--fuad-on-pos); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
 
 #fuad-league .fuad-stack span:last-child,
 #fuad-rosters .fuad-stack span:last-child { border-radius: 0 4px 4px 0; }
