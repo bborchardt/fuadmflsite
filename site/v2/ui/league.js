@@ -293,8 +293,9 @@ export function drawLeague({context, franchiseId, teamHref, league: pageLeague})
                 }
             });
             // this season's rosters, whichever season the panels above show (dynasty-model.js); not
-            // drawn without values (a league without them, or a file that can't be had, logged).
-            // Kept an hour: it asks for the whole league and the draft order, and between the values'
+            // drawn without values (a league without them, or a file that can't be had, logged); MFL's
+            // picks not read fail it, so the last copy stays rather than none.
+            // Kept an hour: it asks for the whole league and MFL's picks, and between the values'
             // daily run and the week's results only another team's move changes it (this device's
             // own moves outdate it at once)
             drawPanel(dynastyMount, {

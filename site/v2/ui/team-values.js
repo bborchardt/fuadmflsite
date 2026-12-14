@@ -79,7 +79,7 @@ export function teamValueLoads({season, franchiseId, exp, once, league, beforeSe
     });
 
     // The values and each team's picks (heldPicks, for `seasons` seasons), or null while there are
-    // none to show. The next draft's picks by their slots once the order is known (in season, its
+    // no values to show; throws without MFL's picks. The next draft's picks by their slots once the order is known (in season, its
     // standings and brackets); a season renewed from has held its next draft, or left it to the new
     // site: picks by round, and its standings aren't asked for. `bySlot` false: by round until the
     // board has them, without the order's requests (League › Power).
@@ -87,9 +87,14 @@ export function teamValueLoads({season, franchiseId, exp, once, league, beforeSe
         // the file waits only on the league, which says which season's to ask for
         const [{settings}, values, picks, board, before] = await Promise.all([league(),
             league().then((read) => seasonValues(season, laterSeason(read.settings, season))), futureDraftPicks(), coming(), beforeSeason()]);
-        // without MFL's picks, every team would be missing theirs: none shown
-        if (!values || !picks) {
+        // no values: none to show (the file's own load keeps the last for days while the hub is down)
+        if (!values) {
             return null;
+        }
+        // without MFL's picks every team would be missing theirs: thrown, so a panel keeps its last
+        // copy rather than saving none (the read's miss is kept for the view, as every caller's is)
+        if (!picks) {
+            throw new Error("MFL's future draft picks couldn't be read");
         }
         const ordered = !bySlot || before || board || laterSeason(settings, season) ? null : await order().catch((error) => {
             console.warn("[fuad] couldn't order the next draft for its picks' values:", error);
