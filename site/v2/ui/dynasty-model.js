@@ -5,13 +5,12 @@
 
 import {pickValue} from "./nfl-values-model.js";
 import {PICK_SEASONS} from "./team-values-model.js";
+import {SEASONS_SHOWN} from "./rosters-model.js";
 import {MAX_YEARS} from "../lib/contract-years.js";
-import {SALARY_CAP} from "../lib/rules.js";
+import {ROOKIE_RANKED, SALARY_CAP, franchiseTopSalaries, rookieBaselines} from "../lib/rules.js";
 
-// the seasons after this one whose uncommitted cap counts
-export const CAP_SEASONS = 4;
-// salaries over this are auction prices; rookie deals and minimums are at or under it
-const AUCTION_OVER = 10;
+// the seasons after this one whose uncommitted cap counts, as Teams shows each one's
+export const CAP_SEASONS = SEASONS_SHOWN - 1;
 const PICK_SHARE = 1 - 0.8 ** PICK_SEASONS;
 
 // How much of a player's value is in his next season, the rest in those after: a QB's and a young
@@ -40,6 +39,14 @@ export function ageOn(birthdate, at) {
 // the share of this season still to play: all of it before week 1, then by regular season weeks left
 export const seasonLeft = ({before, completedWeek, lastRegular}) => (before ? 1 : Math.min(1, Math.max(0, (lastRegular - completedWeek) / lastRegular)));
 
+// The most a rookie deal pays, the first pick at the scale's dearest position: salaries over it are
+// auction prices. A scale by rank goes by salaries as they stand, as Rosters › Draft's does before
+// the trade deadline's snapshot.
+function rookieTop(players) {
+    const top = ROOKIE_RANKED ? franchiseTopSalaries(players.map((player) => ({nflPosition: player.position, salary: player.salary}))) : null;
+    return Math.max(...Object.values(rookieBaselines(top)));
+}
+
 // A player's contract seasons, this one counted. One whose length is still due (a drafted rookie,
 // an add's hour) counts the longest he can be given; an RFA has none.
 const seasonsOf = (player) => (player.lengthDue ? MAX_YEARS : Number.isFinite(player.years) ? Math.max(0, player.years) : 0);
@@ -58,7 +65,8 @@ export function dynastyRanking(values, {players: rostered, teams, held, position
     });
     // what a dollar of salary buys for a season, as the league's auction prices players: their
     // contracts' worth over their whole terms, this season's included, over their salaries' total
-    const bought = counted.filter((player) => player.salary > AUCTION_OVER && player.years > 0);
+    const auctionOver = rookieTop(players);
+    const bought = counted.filter((player) => player.salary > auctionOver && player.years > 0);
     const dollars = bought.reduce((sum, player) => sum + player.salary * player.years, 0);
     const rate = dollars ? bought.reduce((sum, player) => sum + player.whole, 0) / dollars : 0;
     const sum = (list, value) => list.reduce((total, each) => total + value(each), 0);

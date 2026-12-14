@@ -7,6 +7,7 @@ import {CAP_SEASONS, ageOn, discount, dynastyRanking, seasonLeft} from "../site/
 import {readValues} from "../site/v2/ui/nfl-values-model.js";
 import {SALARY_CAP} from "../site/v2/lib/rules.js";
 import {MAX_YEARS} from "../site/v2/lib/contract-years.js";
+import {underSettings} from "./fixtures/settings.mjs";
 
 const ASKED = "2026-12-05T08:10:00.000Z";
 // born so as to be `age` when the values were asked for
@@ -139,4 +140,37 @@ test("an auction win whose length is still due sets the auction's rate over the 
     const due = [{id: "1", team: "a", position: "WR", years: 0, lengthDue: true, salary: 30}, {id: "2", team: "b", position: "WR", years: 2, salary: 20}];
     const signed = [{...due[0], years: MAX_YEARS, lengthDue: false}, due[1]];
     assert.deepEqual(ranked(values, {players: due, share: 0.5}), ranked(values, {players: signed, share: 0.5}));
+});
+
+test("FUAD's numbers: cap counts in the 4 seasons after this one, and salaries over the rookie scale's dearest $10 set the auction's rate", () => {
+    assert.equal(CAP_SEASONS, 4);
+    const values = valuesOf({"1": {value: 1000, birthdate: born(26)}, "2": {value: 2000, birthdate: born(26)}});
+    const teams = [{id: "a", name: "A", capUsed: 100}, {id: "b", name: "B", capUsed: 100}];
+    const capOf = (salary) => team(dynastyRanking(values, {
+        players: [{id: "1", team: "a", position: "WR", years: 2, salary: 20}, {id: "2", team: "b", position: "WR", years: 2, salary}],
+        teams, held: new Map(), positions: POSITIONS, share: 0
+    }), "a").cap;
+    const rate = (dollars, worth) => worth / dollars;
+    const later = (committed) => [committed, 0, 0, 0].reduce((sum, each) => sum + SALARY_CAP - each, 0);
+    // $10 is a rookie deal's, left out; $11 an auction price
+    assert.equal(capOf(10), Math.round(rate(40, 1000 * (1 - 0.7 ** 2)) * later(20)));
+    assert.equal(capOf(11), Math.round(rate(40 + 22, 3000 * (1 - 0.7 ** 2)) * later(20)));
+});
+
+test("a league whose rookie scale goes by rank leaves out salaries up to its dearest first pick, from salaries as they stand", () => {
+    // RB's first pick is the 2nd-highest RB salary, $25
+    const out = underSettings({rookieScale: {firstPickFromRank: {QB: 3, RB: 2, WR: 3, TE: 3, PK: 3}}}, `
+        const {dynastyRanking} = await import("./site/v2/ui/dynasty-model.js");
+        const {readValues} = await import("./site/v2/ui/nfl-values-model.js");
+        const values = readValues({asked: "${ASKED}", redraftAsked: "${ASKED}", players: {"1": {value: 1000}, "2": {value: 1000}, "3": {value: 1000}}, picks: {}});
+        const teams = [{id: "a", name: "A", capUsed: 100}];
+        const rate = (third) => dynastyRanking(values, {
+            players: [{id: "1", team: "a", position: "RB", years: 1, salary: 40}, {id: "2", team: "a", position: "RB", years: 1, salary: 25}, {id: "3", team: "a", position: "WR", years: 1, salary: third}],
+            teams, held: new Map(), positions: ["RB", "WR"], share: 0
+        })[0].cap;
+        out = {at: rate(25), over: rate(26)};
+    `);
+    // each a season of 1000 × 0.3; the $40 RB alone sets the rate, then with the $26 WR; cap counts in 4 later seasons
+    const later = 4 * SALARY_CAP;
+    assert.deepEqual(out, {at: Math.round(300 / 40 * later), over: Math.round(600 / 66 * later)});
 });
