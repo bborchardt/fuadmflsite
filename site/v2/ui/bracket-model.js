@@ -19,6 +19,15 @@ function roundTitle(rounds, index) {
     return byes ? "Wild card" : fromEnd === 2 ? "Quarterfinals" : `Round ${index + 1}`;
 }
 
+// whether Standings shows the playoffs rather than the seeds: once the regular season's last week is
+// final, though MFL's current week stays on it until the next week's first kickoff, or a later week
+export const playoffsShown = ({over = false, completedWeek, currentWeek, lastRegular}) => over
+    || Number(completedWeek) >= lastRegular || Number(currentWeek) > lastRegular;
+
+// a rounds league's rounds to show in place of the seeds: not while MFL's week is still the regular
+// season's last and no round has its matchups set yet
+export const roundsShown = (rounds, {currentWeek, lastRegular}) => (rounds && !(currentWeek <= lastRegular && rounds.every((round) => round.notSet)) ? rounds : null);
+
 const played = (side) => side && side.points !== undefined && side.points !== null && side.points !== "";
 
 // The championship bracket's rounds and the 3rd place game, each {week, title, games}; a game is
