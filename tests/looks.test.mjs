@@ -289,7 +289,9 @@ test("every look has its colors, and they stand out from its backgrounds", () =>
             ["faint", "page", 3], ["faint", "panel", 3], ["faint", "raised", 3],
             ["on-accent", "accent", 4.5], ["on-accent", "accent-hover", 4.5],
             // a chip's fill, with no outline, is its shape: it has to show on the page and a panel
-            ["pill", "page", 1.2], ["pill", "panel", 1.2]
+            ["pill", "page", 1.2], ["pill", "panel", 1.2],
+            // and its text, as Add's Contract length tiles' cut cost in muted
+            ["text", "pill", 4.5], ["soft", "pill", 4.5], ["muted", "pill", 4.5]
         ];
         for (const [fg, bg, least] of pairs) {
             const ratio = contrast(hex(fg), hex(bg));
