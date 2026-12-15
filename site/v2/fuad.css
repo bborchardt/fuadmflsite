@@ -3596,7 +3596,8 @@ body #fuad-home select {
 #fuad-all-moves .fuad-chip-row-group,
 #fuad-all-bids .fuad-chip-row-group { display: flex; flex-wrap: wrap; gap: 6px; }
 
-/* a chip: off, a quiet fill; on, white with dark text. Chips that choose any stand apart; a row that
+/* a chip: off, a pill fill (on the light looks darker than quiet, which nearly matches their page);
+   on, white with dark text. Chips that choose any stand apart; a row that
    chooses one (fuad-chip-one) is joined, 2px apart with only its ends round */
 #fuad-rosters .fuad-filter,
 #fuad-all-moves .fuad-filter,
@@ -3607,7 +3608,7 @@ body #fuad-home select {
     padding: 0 12px;
     border: 1px solid transparent;
     border-radius: 16px;
-    background: var(--fuad-quiet);
+    background: var(--fuad-pill);
     color: var(--fuad-text);
     font: 700 13px var(--fuad-body);
     cursor: pointer;

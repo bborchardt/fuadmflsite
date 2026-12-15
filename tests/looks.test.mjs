@@ -270,8 +270,10 @@ test("every look has its colors, and they stand out from its backgrounds", () =>
         const set = colors(look.id);
         assert.ok(set, `${look.id}: no [data-fuad-look] block in fuad.css`);
         const hex = (name) => {
-            assert.match(set[name] || "", /^#[0-9A-Fa-f]{6}$/, `${look.id}: --fuad-${name}`);
-            return set[name];
+            // a color may be another's, as Night Game's pill is its quiet
+            const value = (set[name] || "").replace(/^var\(--fuad-([a-z0-9-]+)\)$/, (whole, other) => set[other] || whole);
+            assert.match(value, /^#[0-9A-Fa-f]{6}$/, `${look.id}: --fuad-${name}`);
+            return value;
         };
         // a tint, drawn over the panel
         const over = (name, under) => {
@@ -285,7 +287,9 @@ test("every look has its colors, and they stand out from its backgrounds", () =>
             ...["text", "soft", "muted", "accent", "good", "bad", "caution"].flatMap((fg) =>
                 ["page", "panel", "raised", "quiet", "band"].map((bg) => [fg, bg, 4.5])),
             ["faint", "page", 3], ["faint", "panel", 3], ["faint", "raised", 3],
-            ["on-accent", "accent", 4.5], ["on-accent", "accent-hover", 4.5]
+            ["on-accent", "accent", 4.5], ["on-accent", "accent-hover", 4.5],
+            // a chip's fill, with no outline, is its shape: it has to show on the page and a panel
+            ["pill", "page", 1.2], ["pill", "panel", 1.2]
         ];
         for (const [fg, bg, least] of pairs) {
             const ratio = contrast(hex(fg), hex(bg));
