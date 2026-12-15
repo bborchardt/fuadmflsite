@@ -493,10 +493,13 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   - once a season, in February: the NFL data run's log still gives about 200 players a redraft trend,
     as FantasyCalc's redraft answer under 50 fails the run each morning (the dynasty values still
     publishing); its size out of season isn't known
+  - once a season, after the league renews and before the NFL draft: whether the new season's
+    `players` export still marks last year's class as rookies (docs/mfl.md: Rookies), which
+    Rosters › Players' Rookies chip would then list as the class; say so in docs/mfl.md
   - once a season, after the NFL draft and before the league's own: Rosters › Players shows the
-    Rookies chip, and with it the new class, as it relies on MFL's `players` export marking its
-    season's rookies `status: "R"`. With no mark the chip isn't drawn, with nothing said; marking last
-    year's class, it lists them instead
+    Rookies chip, and with it the new class, as it relies on MFL's rookie mark (docs/mfl.md: Rookies).
+    With no mark the chip isn't drawn, with nothing said; marking last year's class, it lists them
+    instead
   - once a season, after the championship week's scores are final: League shows the season as over
     (no "If the season ended today" on Winners), as it goes by MFL's `completedWeek` reaching the
     championship week (`ui/league.js` seasonOver)
@@ -1026,7 +1029,8 @@ settings file (docs/settings.md); the numbers below are this league's. A rule ch
 - **Rosters › Players' Rookies chip**, after the Watching star on the Owner row, keeps the players MFL
   marks as its season's rookies (docs/mfl.md), with the other chips still applied: with Free agents
   before the draft, the class still to be picked, sortable by its values. It shows only while the
-  season's export marks any (or it's left on), so it's not there before MFL lists the class. The
+  season's export marks any (or it's left on); between the league's renewal and the NFL draft, if MFL
+  still marks last year's class, it lists them, as it isn't known whether MFL does. The
   player list keeps the mark in each row, under the key `fuad.playerList2`. A phone's chips are a
   little tighter (Players' and All moves'), so each of Players' rows fits one line from 375px wide,
   Rookies included; a digit chip stays 32px wide, and each chip's tap area 44px tall.
