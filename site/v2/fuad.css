@@ -3652,9 +3652,11 @@ body #fuad-home select {
     #fuad-rosters .fuad-chip-one .fuad-filter:last-of-type,
     #fuad-all-moves .fuad-chip-one .fuad-filter:last-of-type { border-radius: 4px 16px 16px 4px; }
 
-    #fuad-all-moves .fuad-chip-one { flex-wrap: nowrap; width: 100%; }
+    #fuad-all-moves .fuad-chip-one { width: 100%; }
 
-    #fuad-all-moves .fuad-chip-one .fuad-filter { flex: 1 1 auto; }
+    /* growing to fill the line from a 4px side, never shrinking under its label: a wider font (Barlow
+       still loading, a larger text size) wraps the row rather than squeezing it */
+    #fuad-all-moves .fuad-chip-one .fuad-filter { flex: 1 0 auto; padding: 0 4px; }
 }
 
 /* under 360px Players' Show doesn't fit beside its name: the name takes a line, so the joined
