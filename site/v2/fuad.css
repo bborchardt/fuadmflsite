@@ -1732,19 +1732,24 @@ body .fuad-lengths select {
 
 /* the commissioner's Load results (ui/load-form.js), on the lengths form's fields */
 .fuad-load .fuad-load-body > * + * { margin-top: 16px; }
-.fuad-load-kinds { display: flex; flex-wrap: wrap; }
-.fuad-load-kinds > * { margin: 0 8px 8px 0; }
+/* its kinds choose one: joined, as Add's Group (.fuad-add-layer .fuad-chip-one) */
+.fuad-load-kinds { display: flex; flex-wrap: wrap; gap: 2px; margin-bottom: 8px; }
 .fuad-load .fuad-add-chip {
-    min-height: 44px;
+    position: relative;
+    min-height: 0;
+    height: 36px;
     padding: 0 12px;
-    border: 1px solid var(--fuad-raised-edge);
-    border-radius: 10px;
-    background: none;
+    border: 0;
+    border-radius: 4px;
+    background: var(--fuad-pill);
     color: var(--fuad-text);
-    font: 14px var(--fuad-body);
+    font: 700 13px var(--fuad-body);
     cursor: pointer;
 }
-.fuad-load .fuad-add-chip[aria-pressed="true"] { border-color: var(--fuad-text); background: var(--fuad-text); color: var(--fuad-page); }
+.fuad-load .fuad-add-chip:first-child { border-radius: 18px 4px 4px 18px; }
+.fuad-load .fuad-add-chip:last-child { border-radius: 4px 18px 18px 4px; }
+.fuad-load .fuad-add-chip::after { content: ""; position: absolute; left: 0; right: 0; top: -4px; bottom: -4px; }
+.fuad-load .fuad-add-chip[aria-pressed="true"] { background: var(--fuad-text); color: var(--fuad-page); }
 .fuad-load-paste { display: block; }
 .fuad-load-paste .fuad-meta { display: block; margin-bottom: 6px; }
 body .fuad-load textarea {
@@ -2677,6 +2682,28 @@ body #fuad-home select {
 
 #fuad-league .fuad-toggle[aria-pressed="true"],
 #fuad-rosters .fuad-toggle[aria-pressed="true"] { background: var(--fuad-text); color: var(--fuad-page); }
+
+/* Scores' Season and Best as Players' chips (#fuad-rosters .fuad-filter): round, the pill colour off;
+   on a phone they and the week's arrows are 32px tall, each tap area still 44px */
+#fuad-league .fuad-bar-toggles .fuad-toggle { position: relative; border-radius: 22px; background: var(--fuad-pill); font: 700 14px var(--fuad-body); }
+
+#fuad-league .fuad-bar-toggles .fuad-toggle[aria-pressed="true"] { background: var(--fuad-text); }
+
+@media (max-width: 48em) {
+    #fuad-league .fuad-bar-toggles { align-items: center; }
+
+    #fuad-league .fuad-bar-toggles .fuad-toggle { min-height: 0; height: 32px; padding: 0 8px; border-radius: 16px; font-size: 13px; }
+
+    #fuad-league .fuad-bar-toggles .fuad-toggle::after { content: ""; position: absolute; left: 0; right: 0; top: -6px; bottom: -6px; }
+
+    #fuad-league .fuad-weekpicker .fuad-step { position: relative; min-width: 32px; width: 32px; min-height: 0; height: 32px; padding: 0; border-radius: 8px; }
+
+    #fuad-league .fuad-weekpicker .fuad-step::after { content: ""; position: absolute; left: -6px; right: -6px; top: -6px; bottom: -6px; }
+}
+
+@media (hover: hover) {
+    #fuad-league .fuad-bar-toggles .fuad-toggle:not([aria-pressed="true"]):not(:disabled):hover { box-shadow: inset 0 0 0 1px var(--fuad-field); }
+}
 
 #fuad-league .fuad-week-label,
 #fuad-rosters .fuad-week-label,

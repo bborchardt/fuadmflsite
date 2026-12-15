@@ -1035,15 +1035,16 @@ settings file (docs/settings.md); the numbers below are this league's. A rule ch
   season's export marks any (or it's left on); between the league's renewal and the NFL draft, if MFL
   still marks last year's class, it lists them, as it isn't known whether MFL does. The
   player list keeps the mark in each row, under the key `fuad.playerList2`.
-- **Chips** (Rosters, All moves, Moves › Add and Trades' expiry; issue #446 for the rest of v2): filled,
-  `--fuad-pill` off (it shows on every look's page and panel, which `tests/looks.test.mjs` checks) and
-  white on, lime kept for a screen's main action. Chips that choose any stand apart; a row that chooses
-  one (`fuad-chip-one`) is joined, 2px apart with only its ends round; Add's Contract length is five
-  tiles, as each shows its cut cost. On a phone they're 32px tall (each tap area 44px tall). Players'
-  have 8px sides (a digit chip 32px wide), so its rows fit one line from 375px, Rookies included. All
-  moves' Kind, Add's Position and Trades' expiry fill their line from a 4px side, so each fits one line
-  from 320px, and wrap rather than squeeze a label when the text is wider; Add's star stands 8px beside
-  Position, as it narrows whichever position is chosen. On desktop a row keeps its own width. Under
+- **Chips** (Rosters, All moves, Moves › Add, Trades' expiry, Scores' Season and Best, and the
+  commissioner's Load form): filled, `--fuad-pill` off (it shows on every look's page and panel, which
+  `tests/looks.test.mjs` checks) and white on, lime kept for a screen's main action. Chips that choose
+  any stand apart; a row that chooses one (`fuad-chip-one`) is joined, 2px apart with only its ends
+  round; Add's Contract length is five tiles, as each shows its cut cost. On a phone they're 32px tall
+  (each tap area 44px tall). Players' have 8px sides (a digit chip 32px wide), so its rows fit one line
+  from 375px, Rookies included. All moves' Kind, Add's Position and Trades' expiry fill their line from
+  a 4px side, so each fits one line from 320px, and wrap rather than squeeze a label when the text is
+  wider; Add's star stands 8px beside Position, as it narrows whichever position is chosen. Scores' week
+  arrows are 32px on a phone too, beside Season and Best. On desktop a row keeps its own width. Under
   360px Players' Show puts its name on a line of its own rather than break the joined row, and Trades'
   Date takes 12px from Time so its year shows.
 - **League history** (v2's League and Rosters, `ui/history-model.js`, display only): a title belongs
