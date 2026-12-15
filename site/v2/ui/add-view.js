@@ -183,7 +183,8 @@ export function phoneHome(v) {
 }
 
 function chipsMarkup(v) {
-    return `<div class="fuad-add-chips" role="group" aria-label="Position">${["ALL"].concat(v.positions).map((pos) => `<button type="button" class="fuad-add-pos" data-act="pos" data-pos="${pos}" aria-pressed="${v.state.pos === pos}">${pos === "ALL" ? "All" : pos}</button>`).join("")}${
+    // the star beside the positions, not one of them: it narrows whichever is chosen
+    return `<div class="fuad-add-pos-row"><div class="fuad-add-chips fuad-chip-one" role="group" aria-label="Position">${["ALL"].concat(v.positions).map((pos) => `<button type="button" class="fuad-add-pos" data-act="pos" data-pos="${pos}" aria-pressed="${v.state.pos === pos}">${pos === "ALL" ? "All" : pos}</button>`).join("")}</div>${
         v.watched ? `<button type="button" class="fuad-add-pos fuad-star-chip" data-act="watching" aria-pressed="${v.state.watching}" aria-label="Watching" title="Watching">${STAR}</button>` : ""}</div>`;
 }
 
@@ -216,7 +217,7 @@ export function phonePlayers(v) {
     const choice = (value, label) => `<button type="button" class="fuad-add-pos" data-act="show" data-show="${value}" aria-pressed="${v.state.show === value}">${label}</button>`;
     const sortBy = (key, label) => `<button type="button" class="fuad-add-sort fuad-num" data-act="sort" data-sort="${key}" aria-pressed="${v.state.sort === key}">${label}${v.state.sort === key ? " ↓" : ""}</button>`;
     return `<section class="fuad-panel fuad-add-players" aria-label="Free agents">${searchMarkup(v.state)}${chipsMarkup(v)}
-    ${v.values ? `<div class="fuad-add-show" role="group" aria-label="Show"><span class="fuad-meta">Show</span>${choice("proj", "Proj")}${choice("value", "Value")}</div>` : ""}
+    ${v.values ? `<div class="fuad-add-show fuad-chip-one" role="group" aria-label="Show"><span class="fuad-meta">Show</span>${choice("proj", "Proj")}${choice("value", "Value")}</div>` : ""}
     <div class="fuad-add-sorted fuad-meta">${byValue ? `<span class="fuad-add-values">${sortBy("redraft", 'Redraft<span class="fuad-hidden"> value</span>')}${sortBy("dynasty", 'Dynasty<span class="fuad-hidden"> value</span>')}</span>`
         : `<span class="fuad-add-values">${sortBy("proj", "Proj")}${sortBy("added", "% Added")}</span>`}</div>
     <ul class="fuad-add-fas" data-fa-list>${freeAgentRowsMarkup(v, list)}</ul>
@@ -268,7 +269,7 @@ export function reviewForm(v, {withPicks}) {
     const salary = bids ? check.bid : fa.salary || 1;
     // with one group allowed there's nothing to choose
     const groupChips = bids && !c.editing && v.maxGroups > 1 && (v.wide || v.banner.kind === "window")
-        ? `<div class="fuad-add-field"><span class="fuad-add-label">Group</span><div class="fuad-add-chips" role="group" aria-label="Group">${v.rounds.concat(v.rounds.length < v.maxGroups ? [v.nextRound] : []).map((round) => `<button type="button" class="fuad-add-chip" data-act="group" data-round="${round}" aria-pressed="${c.round === round}">${round === v.nextRound ? "New group" : "Group"} ${round}</button>`).join("")}</div></div>`
+        ? `<div class="fuad-add-field"><span class="fuad-add-label">Group</span><div class="fuad-add-chips fuad-chip-one" role="group" aria-label="Group">${v.rounds.concat(v.rounds.length < v.maxGroups ? [v.nextRound] : []).map((round) => `<button type="button" class="fuad-add-chip" data-act="group" data-round="${round}" aria-pressed="${c.round === round}">${round === v.nextRound ? "New group" : "Group"} ${round}</button>`).join("")}</div></div>`
         : "";
     const groupSummary = bids && !v.wide ? `<section class="fuad-panel fuad-add-group-summary"><span class="fuad-add-group-title">Group ${c.round}</span>
         ${groupChips}

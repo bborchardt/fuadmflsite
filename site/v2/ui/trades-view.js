@@ -273,7 +273,7 @@ function expiryMarkup(v) {
     const late = v.phase === "season" && state.expires && throughGames({expires: state.expires, kickoffs: state.games.all, now: v.now});
     return `<div class="fuad-trades-expiry">
     <span class="fuad-meta">Offer open until</span>
-    ${choices.length > 1 ? `<div class="fuad-trades-chips" role="group" aria-label="Quick choices">${choices.map((choice) =>
+    ${choices.length > 1 ? `<div class="fuad-trades-chips fuad-chip-one" role="group" aria-label="Quick choices">${choices.map((choice) =>
         `<button type="button" class="fuad-chip" data-act="expiry" data-key="${choice.key}" aria-pressed="${state.expKey === choice.key}"${state.busy ? " disabled" : ""}>${esc(choice.name)}</button>`).join("")}</div>` : ""}
     <div class="fuad-trades-when">
         <label class="fuad-meta">Date<input type="date" data-act="date" value="${esc(date)}" min="${esc(min)}"${max ? ` max="${esc(max)}"` : ""}${state.busy ? " disabled" : ""}></label>

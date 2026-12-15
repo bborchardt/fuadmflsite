@@ -374,10 +374,10 @@ export function expiryChoices({phase, kickoffs, mflDefault, now}) {
         const thursday = next(4);
         // only while that hour is still ahead: within it, nothing MFL's form takes comes before kickoff
         if (sunday && hourOf(sunday) > now) {
-            choices.push({key: "sunday", name: "Before Sunday’s games", at: hourOf(sunday)});
+            choices.push({key: "sunday", name: "Sun kickoff", at: hourOf(sunday)});
         }
         if (thursday && hourOf(thursday) > now) {
-            choices.push({key: "thursday", name: "Before Thursday’s game", at: hourOf(thursday)});
+            choices.push({key: "thursday", name: "Thu kickoff", at: hourOf(thursday)});
         }
     }
     if (mflDefault) {

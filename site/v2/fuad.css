@@ -5445,20 +5445,50 @@ html:not(.fuad-add-on) .fuad-add-layer { display: none; }
 #fuad-add .fuad-add-chips,
 .fuad-add-layer .fuad-add-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 
+/* Add's choices, as Players' chips (#fuad-rosters .fuad-filter): the pill colour off, white on; a row
+   that chooses one (fuad-chip-one) joined, 2px apart with only its ends round. A phone's Position row
+   fills its line from a 4px side, never squeezing a label (a wider font wraps it), the star beside it */
 #fuad-add .fuad-add-pos {
     position: relative;
-    flex: 1;
-    height: 38px;
-    padding: 0 10px;
-    border-radius: 10px;
-    background: var(--fuad-panel);
+    flex: 1 0 auto;
+    min-height: 0;
+    height: 32px;
+    padding: 0 4px;
+    border-radius: 16px;
+    background: var(--fuad-pill);
     font-size: 13px;
     font-weight: 700;
 }
 
-#fuad-add .fuad-add-pos::after { content: ""; position: absolute; left: 0; right: 0; top: -3px; bottom: -3px; }
+#fuad-add .fuad-add-pos::after { content: ""; position: absolute; left: 0; right: 0; top: -6px; bottom: -6px; }
 
 #fuad-add .fuad-add-pos[aria-pressed="true"] { background: var(--fuad-text); color: var(--fuad-page); }
+
+#fuad-add .fuad-add-pos-row { display: flex; align-items: center; gap: 8px; }
+
+#fuad-add .fuad-add-pos-row > .fuad-add-chips { flex: 1; min-width: 0; }
+
+#fuad-add .fuad-add-pos-row > .fuad-star-chip { flex: none; width: 40px; padding: 0; }
+
+#fuad-add .fuad-chip-one,
+.fuad-add-layer .fuad-chip-one { gap: 2px; }
+
+#fuad-add .fuad-chip-one > button,
+.fuad-add-layer .fuad-chip-one > button { border-radius: 4px; }
+
+#fuad-add .fuad-chip-one > button:first-of-type,
+.fuad-add-layer .fuad-chip-one > button:first-of-type { border-radius: 18px 4px 4px 18px; }
+
+#fuad-add .fuad-chip-one > button:last-of-type,
+.fuad-add-layer .fuad-chip-one > button:last-of-type { border-radius: 4px 18px 18px 4px; }
+
+@media (hover: hover) {
+    /* stylelint-disable-next-line plugin/no-unsupported-browser-features -- a simple :not(), which every browser at the minimum has */
+    #fuad-add .fuad-add-pos:not([aria-pressed="true"]):hover,
+    .fuad-add-layer .fuad-chip-one > button:not([aria-pressed="true"]):hover,
+    #fuad-add .fuad-add-year:not([aria-pressed="true"]):hover,
+    .fuad-add-layer .fuad-add-year:not([aria-pressed="true"]):hover { box-shadow: inset 0 0 0 1px var(--fuad-field); }
+}
 
 /* at the window's top as the list scrolls under it, so its two figures stay labelled; down to the list
    over the gap between them (14px), its rule on the first row's own */
@@ -5468,8 +5498,6 @@ html:not(.fuad-add-on) .fuad-add-layer { display: none; }
 #fuad-add .fuad-add-drops { display: flex; flex-direction: column; gap: 14px; }
 /* on the card, the chips and rules that were the card's colour against the page take the ones
    the desk's card uses */
-#fuad-add .fuad-add-players .fuad-add-pos { background: var(--fuad-quiet); }
-#fuad-add .fuad-add-players .fuad-add-pos[aria-pressed="true"] { background: var(--fuad-text); }
 #fuad-add .fuad-add-drops .fuad-add-drop { border-bottom-color: var(--fuad-rule); }
 #fuad-add .fuad-add-sorted { position: sticky; top: 0; z-index: 2; display: flex; justify-content: flex-end; margin: -6px 0 -14px; padding: 6px 2px 14px; background: var(--fuad-panel); box-shadow: 0 1px 0 var(--fuad-rule); }
 /* in an iPhone's app, below the status bar, as Players' headings are (#fuad-rosters) */
@@ -5506,11 +5534,11 @@ html:not(.fuad-add-on) .fuad-add-layer { display: none; }
 
 /* the players' trade values (ui/nfl-values.js): a phone shows them in the projection's place with
    Show, two columns each under its sort heading */
-#fuad-add .fuad-add-show { display: flex; align-items: center; gap: 6px; margin-top: 10px; }
+#fuad-add .fuad-add-show { display: flex; align-items: center; margin-top: 10px; }
 
-#fuad-add .fuad-add-show .fuad-meta { margin-right: 4px; }
+#fuad-add .fuad-add-show .fuad-meta { margin-right: 8px; }
 
-#fuad-add .fuad-add-show .fuad-add-pos { flex: none; min-width: 64px; }
+#fuad-add .fuad-add-show .fuad-add-pos { flex: none; min-width: 64px; padding: 0 8px; }
 
 #fuad-add .fuad-add-values { grid-row: span 2; display: grid; grid-template-columns: 64px 64px; gap: 0 6px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 
@@ -5688,13 +5716,11 @@ html:not(.fuad-add-on) .fuad-add-layer { display: none; }
     gap: 2px;
     height: 64px;
     padding: 0;
-    background: var(--fuad-panel);
-    border: 1px solid var(--fuad-hairline);
+    background: var(--fuad-pill);
+    border: 0;
     font-size: 12px;
     line-height: 1;
 }
-
-.fuad-add-layer .fuad-add-year { background: var(--fuad-raised); border-color: transparent; }
 
 #fuad-add .fuad-add-year-n,
 .fuad-add-layer .fuad-add-year-n { font: 700 22px var(--fuad-display); }
@@ -5703,10 +5729,10 @@ html:not(.fuad-add-on) .fuad-add-layer { display: none; }
 .fuad-add-layer .fuad-add-year-cut { color: var(--fuad-muted); }
 
 #fuad-add .fuad-add-year[aria-pressed="true"],
-.fuad-add-layer .fuad-add-year[aria-pressed="true"] { background: var(--fuad-accent); border-color: var(--fuad-accent); color: var(--fuad-on-accent); }
+.fuad-add-layer .fuad-add-year[aria-pressed="true"] { background: var(--fuad-text); color: var(--fuad-page); }
 
 #fuad-add .fuad-add-year[aria-pressed="true"] .fuad-add-year-cut,
-.fuad-add-layer .fuad-add-year[aria-pressed="true"] .fuad-add-year-cut { color: var(--fuad-on-accent); }
+.fuad-add-layer .fuad-add-year[aria-pressed="true"] .fuad-add-year-cut { color: var(--fuad-page); }
 
 /* ---- Add on desktop: pending bids and free agents as tables, a move in a dialog ---- */
 
@@ -5788,9 +5814,11 @@ html:not(.fuad-add-on) .fuad-add-layer { display: none; }
     #fuad-add .fuad-add-free-head h2 { flex: 1; }
     #fuad-add .fuad-add-free-head .fuad-add-search { width: 300px; height: 44px; background: var(--fuad-raised); }
     #fuad-add .fuad-add-free-head .fuad-add-search input { font-size: 15px; }
-    #fuad-add .fuad-add-free-head .fuad-add-pos { flex: none; min-width: 48px; height: 36px; background: var(--fuad-quiet); }
-    /* a pressed chip keeps its light background over the quiet one */
-    #fuad-add .fuad-add-free-head .fuad-add-pos[aria-pressed="true"] { background: var(--fuad-text); }
+    #fuad-add .fuad-add-free-head .fuad-add-pos-row > .fuad-add-chips { flex: none; }
+    #fuad-add .fuad-add-free-head .fuad-add-pos { flex: none; min-width: 48px; height: 36px; padding: 0 10px; }
+    #fuad-add .fuad-add-free-head .fuad-add-pos-row > .fuad-star-chip { width: 44px; border-radius: 18px; }
+    #fuad-add .fuad-add-free-head .fuad-chip-one > button:first-of-type { border-radius: 18px 4px 4px 18px; }
+    #fuad-add .fuad-add-free-head .fuad-chip-one > button:last-of-type { border-radius: 4px 18px 18px 4px; }
     /* its columns' least, so a window just wide enough doesn't scroll it a few px */
     #fuad-add .fuad-add-fa-table { min-width: 828px; }
     #fuad-add .fuad-add-fa-line {
@@ -5909,7 +5937,7 @@ html:not(.fuad-add-on) .fuad-add-layer { display: none; }
 
 .fuad-add-layer .fuad-add-amount input { width: 64px; font-size: 26px; }
 
-.fuad-add-layer .fuad-add-chip { position: relative; min-height: 36px; border: 0; background: var(--fuad-quiet); font-weight: 700; }
+.fuad-add-layer .fuad-add-chip { position: relative; min-height: 36px; border: 0; background: var(--fuad-pill); font-size: 13px; font-weight: 700; }
 
 .fuad-add-layer .fuad-add-chip::after { content: ""; position: absolute; left: 0; right: 0; top: -4px; bottom: -4px; }
 
@@ -6794,24 +6822,50 @@ html:not(.fuad-trades-on) #fuad-trades { display: none; }
 
 #fuad-trades .fuad-trades-expiry p { margin: 0; line-height: 1.4; }
 
-#fuad-trades .fuad-trades-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+/* the expiry's quick choices: one row joined, as Add's Position (#fuad-add .fuad-chip-one); on a phone
+   filling its line from a 4px side, a wider font wrapping it */
+#fuad-trades .fuad-trades-chips { display: flex; flex-wrap: wrap; gap: 2px; }
 
 #fuad-trades .fuad-chip {
     position: relative;
-    min-height: 36px;
-    padding: 0 12px;
-    border: 1px solid var(--fuad-raised-edge);
-    border-radius: 18px;
-    background: var(--fuad-page);
+    flex: 1 0 auto;
+    min-height: 0;
+    height: 32px;
+    padding: 0 4px;
+    border: 0;
+    border-radius: 4px;
+    background: var(--fuad-pill);
     font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
 }
 
-#fuad-trades .fuad-chip::after { content: ""; position: absolute; left: 0; right: 0; top: -4px; bottom: -4px; }
-#fuad-trades .fuad-chip[aria-pressed="true"] { border-color: var(--fuad-text); background: var(--fuad-text); color: var(--fuad-page); }
+#fuad-trades .fuad-chip:first-child { border-radius: 16px 4px 4px 16px; }
+#fuad-trades .fuad-chip:last-child { border-radius: 4px 16px 16px 4px; }
+#fuad-trades .fuad-chip::after { content: ""; position: absolute; left: 0; right: 0; top: -6px; bottom: -6px; }
+#fuad-trades .fuad-chip[aria-pressed="true"] { background: var(--fuad-text); color: var(--fuad-page); }
+
+/* desktop: its own width, 36px tall as before */
+@media (min-width: 48.01em) {
+    #fuad-trades .fuad-chip { flex: none; height: 36px; padding: 0 12px; }
+    #fuad-trades .fuad-chip:first-child { border-radius: 18px 4px 4px 18px; }
+    #fuad-trades .fuad-chip:last-child { border-radius: 4px 18px 18px 4px; }
+}
+
+@media (hover: hover) {
+    #fuad-trades .fuad-chip:not([aria-pressed="true"]):not(:disabled):hover { box-shadow: inset 0 0 0 1px var(--fuad-field); }
+}
 
 #fuad-trades .fuad-trades-when { display: grid; grid-template-columns: minmax(0, 1fr) 128px; gap: 8px; }
 
 #fuad-trades .fuad-trades-when label { display: flex; flex-direction: column; gap: 4px; }
+
+/* under 360px the date's year was cut off: its column takes 12px from the time's, and 8px of its own
+   padding, its 16px text kept (smaller, an iPhone zooms in on the field) */
+@media (max-width: 22.4375em) {
+    #fuad-trades .fuad-trades-when { grid-template-columns: minmax(0, 1fr) 116px; }
+    #fuad-trades input[type="date"] { padding: 0 6px !important; }
+}
 
 #fuad-trades .fuad-trades-send { min-height: 48px; font-size: 16px; }
 

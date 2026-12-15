@@ -146,8 +146,8 @@ test("expiry choices in season: before Sunday's games and Thursday's, on the hou
     const now = at(2026, 9, 27, 12);
     const mflDefault = now + 7 * 24 * HOUR;
     assert.deepEqual(expiryChoices({phase: "season", kickoffs: WEEK, mflDefault, now}), [
-        {key: "sunday", name: "Before Sunday’s games", at: SUNDAY},
-        {key: "thursday", name: "Before Thursday’s game", at: at(2026, 9, 30)},
+        {key: "sunday", name: "Sun kickoff", at: SUNDAY},
+        {key: "thursday", name: "Thu kickoff", at: at(2026, 9, 30)},
         {key: "week", name: "In 7 days", at: mflDefault}
     ]);
     // after Thursday's kickoff, only Sunday's
