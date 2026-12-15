@@ -5473,6 +5473,13 @@ html:not(.fuad-add-on) .fuad-add-layer { display: none; }
 #fuad-add .fuad-chip-one,
 .fuad-add-layer .fuad-chip-one { gap: 2px; }
 
+/* a phone's Group, in a free agent window with more than one group, filled as the desktop dialog's */
+#fuad-add .fuad-chip-one > .fuad-add-chip { position: relative; min-height: 0; height: 32px; border: 0; background: var(--fuad-pill); font-size: 13px; font-weight: 700; }
+
+#fuad-add .fuad-chip-one > .fuad-add-chip::after { content: ""; position: absolute; left: 0; right: 0; top: -6px; bottom: -6px; }
+
+#fuad-add .fuad-chip-one > .fuad-add-chip[aria-pressed="true"] { background: var(--fuad-text); color: var(--fuad-page); }
+
 #fuad-add .fuad-chip-one > button,
 .fuad-add-layer .fuad-chip-one > button { border-radius: 4px; }
 
@@ -5485,6 +5492,7 @@ html:not(.fuad-add-on) .fuad-add-layer { display: none; }
 @media (hover: hover) {
     /* stylelint-disable-next-line plugin/no-unsupported-browser-features -- a simple :not(), which every browser at the minimum has */
     #fuad-add .fuad-add-pos:not([aria-pressed="true"]):hover,
+    #fuad-add .fuad-chip-one > button:not([aria-pressed="true"]):hover,
     .fuad-add-layer .fuad-chip-one > button:not([aria-pressed="true"]):hover,
     #fuad-add .fuad-add-year:not([aria-pressed="true"]):hover,
     .fuad-add-layer .fuad-add-year:not([aria-pressed="true"]):hover { box-shadow: inset 0 0 0 1px var(--fuad-field); }
@@ -6845,7 +6853,7 @@ html:not(.fuad-trades-on) #fuad-trades { display: none; }
 #fuad-trades .fuad-chip::after { content: ""; position: absolute; left: 0; right: 0; top: -6px; bottom: -6px; }
 #fuad-trades .fuad-chip[aria-pressed="true"] { background: var(--fuad-text); color: var(--fuad-page); }
 
-/* desktop: its own width, 36px tall as before */
+/* desktop: its own width, 36px tall */
 @media (min-width: 48.01em) {
     #fuad-trades .fuad-chip { flex: none; height: 36px; padding: 0 12px; }
     #fuad-trades .fuad-chip:first-child { border-radius: 18px 4px 4px 18px; }
@@ -6860,8 +6868,8 @@ html:not(.fuad-trades-on) #fuad-trades { display: none; }
 
 #fuad-trades .fuad-trades-when label { display: flex; flex-direction: column; gap: 4px; }
 
-/* under 360px the date's year was cut off: its column takes 12px from the time's, and 8px of its own
-   padding, its 16px text kept (smaller, an iPhone zooms in on the field) */
+/* under 360px the date's column takes 12px from the time's, and 8px of its own padding, so its year
+   shows; its text stays 16px, as smaller an iPhone zooms in on the field */
 @media (max-width: 22.4375em) {
     #fuad-trades .fuad-trades-when { grid-template-columns: minmax(0, 1fr) 116px; }
     #fuad-trades input[type="date"] { padding: 0 6px !important; }
