@@ -1035,6 +1035,10 @@ settings file (docs/settings.md); the numbers below are this league's. A rule ch
   season's export marks any (or it's left on); between the league's renewal and the NFL draft, if MFL
   still marks last year's class, it lists them, as it isn't known whether MFL does. The
   player list keeps the mark in each row, under the key `fuad.playerList2`.
+- **The member's own team** (`fuad-row-mine`: Standings, Power, Winners, Rosters' Teams, Players and
+  the draft board): its rows in `--fuad-quiet`, bold, and a leading rank, year or pick number in the
+  accent where it's otherwise muted (the seeds' already are). Quiet rather than the pill, as caution and
+  bad text on it stay at 4.5:1 on the light looks; a Teams row keeps it on hover.
 - **Chips** (Rosters, All moves, Moves › Add, Trades' expiry, Scores' Season and Best, and the
   commissioner's Load form): filled, `--fuad-pill` off (it shows on every look's page and panel, which
   `tests/looks.test.mjs` checks) and white on, lime kept for a screen's main action. Chips that choose
