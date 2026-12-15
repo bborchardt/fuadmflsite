@@ -9,7 +9,7 @@ import {lenient} from "./checked.js";
 import {cached} from "./store.js";
 import {DEFAULT_END_WEEK, lineupPositions, seasonWeeks} from "../lib/rules.js";
 import settings from "../lib/settings.js";
-import {bracketRounds, roundsBracket} from "./bracket-model.js";
+import {bracketRounds, playoffsShown, roundsBracket, roundsShown} from "./bracket-model.js";
 import {mflFetch, pageFetch} from "./page-fetch.js";
 import {beforeWeek1, laterSeason, seasonFacts} from "./context.js";
 import {playerList} from "./player-list.js";
@@ -201,11 +201,12 @@ export function drawLeague({context, franchiseId, teamHref, league: pageLeague})
         standings: async (mount, refreshes) => {
             const {year, final, over} = await shown();
             mount.innerHTML = '<div class="fuad-division-panels"></div><div class="fuad-picture-panel"></div>';
+            const lastRegularOf = (league) => Number(league.lastRegularSeasonWeek) || 14;
             const load = async () => {
                 const [settings, standing, ytd] = await Promise.all([leagueOf(year), exp("leagueStandings", {}, {year}), exp("weeklyResults", {W: "YTD"}, {year, optional: true})]);
-                const lastRegular = Number(settings.lastRegularSeasonWeek) || 14;
+                const lastRegular = lastRegularOf(settings);
                 const divisions = standings(standing, settings, namesOf(settings), ytd ? allPlayRecords(ytd, lastRegular) : null);
-                const inPlayoffs = over || Number(window.liveScoringWeek) > lastRegular;
+                const inPlayoffs = playoffsShown({over, completedWeek: window.completedWeek, currentWeek: window.liveScoringWeek, lastRegular});
                 return {divisions, picture: playoffPicture(divisions), inPlayoffs, league: settings, ytd};
             };
             // the playoffs as they stand (bracket-model.js): a rounds league's from the weekly results,
@@ -215,7 +216,9 @@ export function drawLeague({context, franchiseId, teamHref, league: pageLeague})
                 const currentWeek = over ? Infinity : Number(window.liveScoringWeek) || Infinity;
                 const completedWeek = over ? Infinity : Number(window.completedWeek) || 0;
                 if (settings.playoffs.rounds.length) {
-                    const rounds = ytd && roundsBracket(ytd, {rounds: settings.playoffs.rounds, weeks: seasonWeeks(league), seeds, completedWeek, currentWeek});
+                    const weeks = seasonWeeks(league);
+                    const rounds = roundsShown(ytd && roundsBracket(ytd, {rounds: settings.playoffs.rounds, weeks, seeds, completedWeek, currentWeek}),
+                        {currentWeek, playoffsStart: weeks ? weeks.playoffsStart : Infinity});
                     return rounds ? {rounds, ranked: true} : null;
                 }
                 const list = asArray((await exp("playoffBrackets", {}, {year, optional: true}) || {}).playoffBracket);

@@ -536,11 +536,25 @@ export function pairLines(a, b) {
 }
 
 // the weeks Scores picks from: it opens on the current week, and goes as far as the schedule's last
-// with games, or the current one if later (a playoff week the schedule doesn't list yet). Both stop
-// at `endWeek`, as MFL's current week runs on past it after the season (docs/mfl.md: Weeks)
-export function scoresWeeks({currentWeek, lastScheduled, endWeek}) {
+// with games, or the current one if later (a playoff week the schedule doesn't list), or once the
+// current one is final (`completedWeek`) the one after it, as MFL's week stays on a final week until
+// about the next one's first kickoff (docs/mfl.md: Weeks). Both stop at `endWeek`, as MFL's current
+// week runs on past it after the season
+export function scoresWeeks({currentWeek, completedWeek = 0, lastScheduled, endWeek}) {
     const first = Math.min(currentWeek, endWeek);
-    return {first, last: Math.min(Math.max(currentWeek, lastScheduled || 0), endWeek)};
+    const reached = completedWeek >= currentWeek ? currentWeek + 1 : currentWeek;
+    return {first, last: Math.min(Math.max(reached, lastScheduled || 0), endWeek)};
+}
+
+// a week's matchups ahead of its games: the schedule's, or for a playoff week, which it doesn't list,
+// those MFL's live scoring has (`live`, read for the next week only; a team not playing is listed
+// alone). Null for a live scoring export listing neither, not recognised
+export function previewPairs(schedule, live, week) {
+    const scheduled = asArray((asArray(schedule && schedule.weeklySchedule).find((entry) => Number(entry.week) === week) || {}).matchup);
+    if (scheduled.length || !live) {
+        return scheduled;
+    }
+    return live.matchup || live.franchise ? asArray(live.matchup) : null;
 }
 
 // what Scores reads for a week: one played or under way its lineups and stats, the current one its

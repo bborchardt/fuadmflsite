@@ -469,9 +469,12 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   - once a season, in week 2, for a league with MFL's own weekly high score credit on: the daily
     job's log records no "Most Points Week 1", as it counts MFL's "Credit for week 1 high score of …"
     as paid; MFL renaming that entry would have the job pay the week again
-  - once a season, in the playoffs' first week: Standings' Playoffs panel against MFL's Playoff
-    Brackets page (`options?O=79`), as MFL fills in a bracket's teams only as the playoffs go, which
-    the saved brackets (2025's finished, 2026's before week 15) don't show
+  - once a season, once the regular season's last week is final and again in the playoffs' first
+    week: Standings' Playoffs panel against MFL's Playoff Brackets page (`options?O=79`), as MFL fills
+    in a bracket's teams only as the playoffs go, which the saved brackets (2025's finished, 2026's
+    before week 15) don't show, and the panel shows from `completedWeek` reaching the last regular
+    week while `liveScoringWeek` stays on it; League › Scores then reaches the first round's week,
+    its games from MFL's liveScoring for it
   - once a season, after the league renews and before MFL publishes the NFL schedule: the
     `liveScoringWeek` and `completedWeek` MFL's page gives, on a page saved then (that stage's
     saved pages). Without week 1's kickoff, `seasonStarted` (`ui/context.js`) goes by them, and it
@@ -1055,7 +1058,7 @@ settings file (docs/settings.md); the numbers below are this league's. A rule ch
   `divisionWinner`). The
   pot is the accounting's league-wide entries; before they're recorded the prizes show their shares
   without amounts. A team's own entries (a credit carried over, the commissioner's bookkeeping) aren't
-  shown: the panel's heading links MFL's accounting report for the season shown, which has them all. In the playoffs and for a past season, Standings shows the playoffs as they stand
+  shown: the panel's heading links MFL's accounting report for the season shown, which has them all. Once the regular season's last week is final (before MFL's current week moves on: docs/mfl.md, Weeks) and for a past season, Standings shows the playoffs as they stand
   (`ui/bracket-model.js`) in place of the seeds: MFL's championship and 3rd place brackets round by
   round, or a `playoffs.rounds` league's rounds ranked on their totals; the seeds show when neither
   can be read.
@@ -1148,7 +1151,13 @@ settings file (docs/settings.md); the numbers below are this league's. A rule ch
   don't overlap: the hub's workflow queues each behind the last (its `concurrency`).
 - League › Scores previews lineups one week ahead only: the week after MFL's current one draws as
   the current week does before kickoff, from the lineups MFL lists for it (docs/mfl.md: This week's
-  lineups); a later week, or the next one without starters, shows only its pairings.
+  lineups); a later week, or the next one without starters, shows only its pairings, which for a
+  playoff week are the games MFL's live scoring has (the schedule lists the regular season only; a
+  `playoffs.rounds` league's are left out, not being games). Its
+  picker goes as far as the schedule's last week, or once MFL's current week is final the one after
+  it, as MFL stays on a final week until about the next one's first kickoff (docs/mfl.md: Weeks), so
+  a playoff round shows from the day after the last one is final; a round whose teams MFL hasn't
+  named yet shows no games.
 - League › Scores runs MFL's own win probability on the same feeds, but its numbers can differ from
   MFL's page by a point or so: MFL's simulation carries a random value across every lineup it has
   shown since the page loaded.

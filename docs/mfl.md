@@ -43,6 +43,9 @@ MFL documents little of this.
   all offseason. `injuries` with `W` is that week's report; without it, today's.
   A finished season's pages set `liveScoringWeek` (and `completedWeek`) past the league's `endWeek`:
   2025's are 22 of 17 (5 Dec 2026), a week nobody played.
+  In season `liveScoringWeek` stays on a week after it's final (`completedWeek` the same) until
+  about the next week's first kickoff: both 14 on 15 Dec 2026, MFL's week 15 brackets and
+  `liveScoring` already holding the wild card games.
 - **This week's lineups:** `liveScoring` with `W` lists each matchup's `franchise` entries, their
   `players.player` marked `starter` or `nonstarter`, before kickoff too. The week after
   `liveScoringWeek` has its lineups already (each team's submitted one, or last week's carried

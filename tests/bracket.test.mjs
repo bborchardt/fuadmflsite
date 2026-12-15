@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {bracketRounds, roundsBracket} from "../site/v2/ui/bracket-model.js";
+import {bracketRounds, playoffsShown, roundsBracket, roundsShown} from "../site/v2/ui/bracket-model.js";
 import {bracketMarkup} from "../site/v2/ui/league-view.js";
 
 const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8"));
@@ -98,4 +98,22 @@ test("the Playoffs panel: a column a week, the 3rd place game named under the ch
     assert.deepEqual([...html.matchAll(/fuad-bracket-caption">([^<]*)</g)].map((found) => found[1]), ["3rd place"]);
     // the week being played links to Scores
     assert.equal(html.match(/href="#league-scores"/g).length, 1);
+});
+
+test("Standings shows the playoffs once the regular season's last week is final, before MFL's week moves on", () => {
+    // FUAD's page on 15 Dec 2026: week 14 final, MFL's current week still 14
+    assert.equal(playoffsShown({completedWeek: "14", currentWeek: "14", lastRegular: 14}), true);
+    assert.equal(playoffsShown({completedWeek: "13", currentWeek: "14", lastRegular: 14}), false);
+    assert.equal(playoffsShown({completedWeek: "14", currentWeek: "15", lastRegular: 14}), true);
+    assert.equal(playoffsShown({completedWeek: undefined, currentWeek: undefined, lastRegular: 14}), false);
+    assert.equal(playoffsShown({over: true, completedWeek: "0", currentWeek: "1", lastRegular: 14}), true);
+});
+
+test("a rounds league keeps its seeds while MFL's week is the last regular one and no round is set", () => {
+    const notSet = [{notSet: true}, {notSet: true}];
+    const set = [{notSet: false}, {notSet: true}];
+    assert.equal(roundsShown(notSet, {currentWeek: 14, playoffsStart: 15}), null);
+    assert.equal(roundsShown(set, {currentWeek: 14, playoffsStart: 15}), set);
+    assert.equal(roundsShown(notSet, {currentWeek: 15, playoffsStart: 15}), notSet);
+    assert.equal(roundsShown(null, {currentWeek: 14, playoffsStart: 15}), null);
 });
