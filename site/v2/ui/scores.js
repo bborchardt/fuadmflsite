@@ -5,7 +5,7 @@
 import {API_BASE, asArray} from "../lib/mfl.js";
 import {armRetry, drawPanel, failedMarkup, pageChanged, placeholders, retryCutOff} from "./panel.js";
 import {NO_STATS, gameStates, readStats} from "./live-scoring.js";
-import {allPlayRecords, anyStarter, bestCard, playoffPicture, roundCard, scoreCards, scoresWeeks, standings, starterLimits, teamSeason, weekReads, weekState} from "./league-model.js";
+import {allPlayRecords, anyStarter, bestCard, playoffPicture, previewPairs, roundCard, scoreCards, scoresWeeks, standings, starterLimits, teamSeason, weekReads, weekState} from "./league-model.js";
 import {cardsMarkup, scoresFrame, seasonMarkup} from "./league-view.js";
 import {figure, ordinal, dayText} from "./format.js";
 import {DEFAULT_END_WEEK, seasonWeeks} from "../lib/rules.js";
@@ -38,7 +38,7 @@ const firstKickoff = (nflSchedule) => {
 export function drawScores(mount, data) {
     const {context, viewer, exp, feed, before, names: namesFor, basic = null} = data;
     const currentWeek = before ? 1 : Number(window.liveScoringWeek) || 1;
-    const weeks = scoresWeeks({currentWeek, lastScheduled: data.lastScheduled, endWeek: Number(window.endWeek) || DEFAULT_END_WEEK});
+    const weeks = scoresWeeks({currentWeek, completedWeek: before ? 0 : Number(window.completedWeek) || 0, lastScheduled: data.lastScheduled, endWeek: Number(window.endWeek) || DEFAULT_END_WEEK});
     // `best`: each side's best lineup in place of its own (kept across weeks; off in Season)
     const state = {week: weeks.first, season: false, best: false, open: null, bench: new Set()};
     let timer = null;
@@ -108,7 +108,12 @@ export function drawScores(mount, data) {
         }
         if (!reads.played && !(starting && firstKickoff(nflSchedule))) {
             const games = gameStates(nflSchedule, NO_STATS);
-            const matchups = asArray((asArray(schedule && schedule.weeklySchedule).find((entry) => Number(entry.week) === week) || {}).matchup);
+            // a rounds league's playoff pairings aren't games (rankedRound), so only its schedule's
+            const pairs = previewPairs(schedule, settings.playoffs.rounds.length ? null : lineup && lineup.scoring, week);
+            if (pairs === null) {
+                pageChanged("liveScoring export");
+            }
+            const matchups = pairs || [];
             const cards = matchups.map((matchup) => ({
                 mine: asArray(matchup.franchise).some((team) => team.id === viewer),
                 teams: asArray(matchup.franchise).slice().sort((x, y) => Number(x.isHome) - Number(y.isHome)).map((team) => ({

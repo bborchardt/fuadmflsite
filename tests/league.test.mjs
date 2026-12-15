@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {NO_STATS, gameStates, readProjections, readRules, readStats, scoreStats, statLine} from "../site/v2/ui/live-scoring.js";
 import {
-    anyStarter, bestCard, bestLineup, gameText, scoresWeeks, starterLimits, weekReads,
+    anyStarter, bestCard, bestLineup, gameText, previewPairs, scoresWeeks, starterLimits, weekReads,
     allPlayRecords, pairLines, recordText, playoffPicture, playoffPlaces, positionPoints, powerFacts, readPowerPage, scoreCards, standings, teamSeason,
     weekState, weeklyWinners, winnings, winningsLine
 } from "../site/v2/ui/league-model.js";
@@ -385,4 +385,21 @@ test("Scores opens on the current week and stops at the league's last, MFL's run
     // 2025 once over: MFL's current week 22
     assert.deepEqual(scoresWeeks({currentWeek: 22, lastScheduled: 17, endWeek: 17}), {first: 17, last: 17});
     assert.deepEqual(scoresWeeks({currentWeek: 1, lastScheduled: 0, endWeek: 17}), {first: 1, last: 1});
+    // FUAD's page on 15 Dec 2026: week 14 final, MFL's week still 14, the schedule ending there
+    assert.deepEqual(scoresWeeks({currentWeek: 14, completedWeek: 14, lastScheduled: 14, endWeek: 17}), {first: 14, last: 15});
+    assert.deepEqual(scoresWeeks({currentWeek: 15, completedWeek: 14, lastScheduled: 14, endWeek: 17}), {first: 15, last: 15});
+    assert.deepEqual(scoresWeeks({currentWeek: 17, completedWeek: 17, lastScheduled: 14, endWeek: 17}), {first: 17, last: 17});
+});
+
+test("a week's preview pairs from the schedule, or for a playoff week it doesn't list from MFL's live scoring", () => {
+    const pair = (a, b) => ({franchise: [{id: a, isHome: "0"}, {id: b, isHome: "1"}]});
+    const schedule = {weeklySchedule: [{week: "14", matchup: [pair("0001", "0002")]}, {week: "15"}]};
+    // FUAD's week 15 on 15 Dec 2026: the wild card games, the other teams listed alone
+    const live = {matchup: [pair("0006", "0008"), pair("0009", "0007")], franchise: [{id: "0001"}]};
+    assert.deepEqual(previewPairs(schedule, live, 14), [pair("0001", "0002")]);
+    assert.deepEqual(previewPairs(schedule, live, 15), [pair("0006", "0008"), pair("0009", "0007")]);
+    assert.deepEqual(previewPairs(schedule, null, 15), []);
+    // week 16 before MFL names its teams: every team alone, so no games
+    assert.deepEqual(previewPairs(schedule, {franchise: [{id: "0001"}, {id: "0004"}]}, 16), []);
+    assert.equal(previewPairs(schedule, {week: "16"}, 16), null);
 });

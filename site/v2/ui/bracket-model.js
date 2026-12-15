@@ -24,9 +24,9 @@ function roundTitle(rounds, index) {
 export const playoffsShown = ({over = false, completedWeek, currentWeek, lastRegular}) => over
     || Number(completedWeek) >= lastRegular || Number(currentWeek) > lastRegular;
 
-// a rounds league's rounds to show in place of the seeds: not while MFL's week is still the regular
-// season's last and no round has its matchups set yet
-export const roundsShown = (rounds, {currentWeek, lastRegular}) => (rounds && !(currentWeek <= lastRegular && rounds.every((round) => round.notSet)) ? rounds : null);
+// a rounds league's rounds to show in place of the seeds: not while MFL's week is still before the
+// playoffs' first and no round has its matchups set yet
+export const roundsShown = (rounds, {currentWeek, playoffsStart}) => (rounds && !(currentWeek < playoffsStart && rounds.every((round) => round.notSet)) ? rounds : null);
 
 const played = (side) => side && side.points !== undefined && side.points !== null && side.points !== "";
 

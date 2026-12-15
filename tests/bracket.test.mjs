@@ -112,8 +112,8 @@ test("Standings shows the playoffs once the regular season's last week is final,
 test("a rounds league keeps its seeds while MFL's week is the last regular one and no round is set", () => {
     const notSet = [{notSet: true}, {notSet: true}];
     const set = [{notSet: false}, {notSet: true}];
-    assert.equal(roundsShown(notSet, {currentWeek: 14, lastRegular: 14}), null);
-    assert.equal(roundsShown(set, {currentWeek: 14, lastRegular: 14}), set);
-    assert.equal(roundsShown(notSet, {currentWeek: 15, lastRegular: 14}), notSet);
-    assert.equal(roundsShown(null, {currentWeek: 14, lastRegular: 14}), null);
+    assert.equal(roundsShown(notSet, {currentWeek: 14, playoffsStart: 15}), null);
+    assert.equal(roundsShown(set, {currentWeek: 14, playoffsStart: 15}), set);
+    assert.equal(roundsShown(notSet, {currentWeek: 15, playoffsStart: 15}), notSet);
+    assert.equal(roundsShown(null, {currentWeek: 14, playoffsStart: 15}), null);
 });

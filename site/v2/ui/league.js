@@ -216,8 +216,9 @@ export function drawLeague({context, franchiseId, teamHref, league: pageLeague})
                 const currentWeek = over ? Infinity : Number(window.liveScoringWeek) || Infinity;
                 const completedWeek = over ? Infinity : Number(window.completedWeek) || 0;
                 if (settings.playoffs.rounds.length) {
-                    const rounds = roundsShown(ytd && roundsBracket(ytd, {rounds: settings.playoffs.rounds, weeks: seasonWeeks(league), seeds, completedWeek, currentWeek}),
-                        {currentWeek, lastRegular: lastRegularOf(league)});
+                    const weeks = seasonWeeks(league);
+                    const rounds = roundsShown(ytd && roundsBracket(ytd, {rounds: settings.playoffs.rounds, weeks, seeds, completedWeek, currentWeek}),
+                        {currentWeek, playoffsStart: weeks ? weeks.playoffsStart : Infinity});
                     return rounds ? {rounds, ranked: true} : null;
                 }
                 const list = asArray((await exp("playoffBrackets", {}, {year, optional: true}) || {}).playoffBracket);
