@@ -3779,6 +3779,10 @@ body #fuad-home select {
 
 #fuad-rosters .fuad-board-picks > li { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 44px; padding: 4px 0; }
 
+/* a member's picks are scattered over five rounds, too many to find by raised alone; quiet, not the pill, keeps a traded pick's caution line readable on the light looks */
+#fuad-rosters .fuad-board-picks > li.fuad-row-mine { background: var(--fuad-quiet); }
+#fuad-rosters .fuad-board-picks > li.fuad-row-mine > .fuad-meta:first-child { color: var(--fuad-accent); font-weight: 700; }
+
 /* a pick's or the order's team links to its page, in the row's own colour */
 #fuad-rosters .fuad-order a,
 #fuad-rosters .fuad-board-picks a { color: inherit; }
