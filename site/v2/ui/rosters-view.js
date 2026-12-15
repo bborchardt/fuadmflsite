@@ -493,18 +493,21 @@ export function playerRows(shown, {columns, phoneKeys, stats}, {before, viewer})
 // the filter chips, `positions` the league's (lib/rules.js lineupPositions); the Owner row has Mine and the Watching star only for a member logged in.
 // The Show row: a phone's picks its two number columns (points, values with `values`, or contract) or
 // the Stats table (with `stats`); a desktop's (`wide`) the whole table or Stats. `shown`: what's shown
-// (rosters.js); `note`: Stats are shown for all positions, which a position picked adds to
-export function playerChips(state, {positions, yearChips, viewer, watched, values = false, stats = false, wide = false, shown = state.show || "points", note = false}) {
+// (rosters.js); `note`: Stats are shown for all positions, which a position picked adds to;
+// `rookies`: the season's class is listed (MFL's rookie mark), for the Rookies chip
+export function playerChips(state, {positions, yearChips, viewer, watched, rookies = false, values = false, stats = false, wide = false, shown = state.show || "points", note = false}) {
     const choices = wide ? [["contract", "Contract"], ...(stats ? [["stats", "Stats"]] : [])]
         : [["points", "Points"], ...(values ? [["value", "Value"]] : []), ["contract", "Contract"], ...(stats ? [["stats", "Stats"]] : [])];
     const pressed = (key) => (wide ? (key === "stats") === (shown === "stats") : key === shown);
     const show = choices.length > 1
         ? `<div class="fuad-chip-row-group fuad-show-row" role="group" aria-label="Show"><span class="fuad-label fuad-chip-row-label" aria-hidden="true">Show</span>${choices.map(([key, label]) => `<button type="button" class="fuad-filter" aria-pressed="${pressed(key)}" data-show="${key}">${label}</button>`).join("")}${note ? '<span class="fuad-meta fuad-show-note">Pick a position for more detailed stats.</span>' : ""}</div>`
         : "";
+    const star = viewer && watched ? `<button type="button" class="fuad-filter fuad-star-chip" aria-pressed="${state.watching}" data-chip="watching" data-value="Watching" aria-label="Watching" title="Watching">${STAR}</button>` : "";
+    // left on, it stays to be turned off
+    const rookie = rookies || state.rookies ? `<button type="button" class="fuad-filter" aria-pressed="${Boolean(state.rookies)}" data-chip="rookies" data-value="Rookies">Rookies</button>` : "";
     return chipRow("Position", ["All", ...positions], state.positions, "positions")
         + chipRow("Years left", yearChips, state.years, "years")
-        + (viewer ? chipRow("Owner", OWNER_CHIPS, state.owners, "owners", watched ? `<button type="button" class="fuad-filter fuad-star-chip" aria-pressed="${state.watching}" data-chip="watching" data-value="Watching" aria-label="Watching" title="Watching">${STAR}</button>` : "")
-            : chipRow("Owner", OWNER_CHIPS.filter((name) => name !== "Mine"), state.owners, "owners"))
+        + chipRow("Owner", viewer ? OWNER_CHIPS : OWNER_CHIPS.filter((name) => name !== "Mine"), state.owners, "owners", star + rookie)
         + show;
 }
 

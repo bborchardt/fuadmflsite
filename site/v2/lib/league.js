@@ -7,9 +7,11 @@ import settings from "./settings.js";
 /** Fewer entries than this on today's NFL injury report means it didn't load properly. */
 export const MIN_INJURY_REPORT = 50;
 
-function newPlayer(id, fullName, nflPosition, team) {
+function newPlayer(id, fullName, nflPosition, team, rookie = false) {
     return {
         playerId: id, fullName, nflPosition, team,
+        // MFL's rookie mark: a rookie of the export's season
+        rookie,
         franchise: null, status: null, salary: 0, years: 0, capPenalty: 0, netCapSpace: 0,
         contractStatus: null,
         // the NFL injury report's status, e.g. "IR", "IR-R", "Out"
@@ -50,7 +52,7 @@ export const overOnlyByRookies = (franchise) => franchise.capTotal > SALARY_CAP 
 export function playersFromExport(players) {
     const byId = new Map();
     for (const player of asArray(players.player)) {
-        byId.set(player.id, newPlayer(player.id, displayName(player.name), player.position, player.team));
+        byId.set(player.id, newPlayer(player.id, displayName(player.name), player.position, player.team, player.status === "R"));
     }
     return byId;
 }

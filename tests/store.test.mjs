@@ -105,15 +105,18 @@ test("the player list: asked for once a page, kept as rows, read back as the exp
     let asked = 0;
     globalThis.fetch = async () => {
         asked++;
-        return new Response(JSON.stringify({players: {player: [{id: "5848", name: "Brady, Tom", position: "QB", team: "FA"}]}}), {status: 200});
+        return new Response(JSON.stringify({players: {player: [{id: "5848", name: "Brady, Tom", position: "QB", team: "FA"},
+            {id: "17462", name: "Mendoza, Fernando", position: "QB", team: "LVR", status: "R"}]}}), {status: 200});
     };
     try {
         const {playerList} = await import("../site/v2/ui/player-list.js?once");
         const [shown, checked] = await Promise.all([playerList(2026), playerList(2026, {fresh: true})]);
         assert.equal(asked, 1);
-        assert.deepEqual(shown, {player: [{id: "5848", name: "Brady, Tom", position: "QB", team: "FA"}]});
+        // a rookie keeps MFL's mark
+        assert.deepEqual(shown, {player: [{id: "5848", name: "Brady, Tom", position: "QB", team: "FA"},
+            {id: "17462", name: "Mendoza, Fernando", position: "QB", team: "LVR", status: "R"}]});
         assert.deepEqual(checked, shown);
-        assert.deepEqual(JSON.parse(items.get("fuad.playerList.2026")).value, [["5848", "Brady, Tom", "QB", "FA"]]);
+        assert.deepEqual(JSON.parse(items.get("fuad.playerList2.2026")).value, [["5848", "Brady, Tom", "QB", "FA", ""], ["17462", "Mendoza, Fernando", "QB", "LVR", "R"]]);
     } finally {
         globalThis.fetch = realFetch;
     }
@@ -221,7 +224,7 @@ test("a copy cachedOrStale may still show is kept as long, whichever read saved 
     try {
         const {playerList} = await import("../site/v2/ui/player-list.js");
         await playerList(2026, {fresh: true});
-        assert.equal(expiry("fuad.playerList.2026"), 2 * DAY);
+        assert.equal(expiry("fuad.playerList2.2026"), 2 * DAY);
     } finally {
         globalThis.fetch = realFetch;
     }

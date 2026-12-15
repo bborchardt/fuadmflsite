@@ -90,6 +90,17 @@ test("Players' chips: Mine and the Watching star only for a member logged in", (
     assert.match(visitor, /<span class="fuad-desktop-only">Free agents<\/span><span class="fuad-phone-only">FAs<\/span>/);
 });
 
+test("Players' Rookies chip: after the Watching star once the class is listed, and while it's on", () => {
+    const state = {positions: [], years: [], owners: [], watching: false, rookies: false};
+    const options = {positions: ["QB", "RB"], yearChips: ["All"], viewer: "0001", watched: new Set()};
+    assert.doesNotMatch(playerChips(state, options), /data-chip="rookies"/);
+    assert.match(playerChips(state, {...options, rookies: true}), /data-chip="watching"[^]*?<\/button><button type="button" class="fuad-filter" aria-pressed="false" data-chip="rookies" data-value="Rookies">Rookies<\/button><\/div>/);
+    // left on with none listed, it stays to be turned off
+    assert.match(playerChips({...state, rookies: true}, options), /aria-pressed="true" data-chip="rookies"/);
+    // a visitor, with no star, has it too
+    assert.match(playerChips(state, {...options, viewer: null, watched: null, rookies: true}), /data-value="Free agents">[^]*?data-chip="rookies"/);
+});
+
 test("Players' Show row: a phone picks its two columns or Stats, a desktop the whole table or Stats", () => {
     const state = {positions: [], years: [], owners: [], show: "stats"};
     const options = {positions: ["QB", "WR"], yearChips: ["All"], viewer: null, watched: null, values: true, stats: true};

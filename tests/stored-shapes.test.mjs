@@ -69,7 +69,8 @@ const stored = [
     // from before it still reads.
     ["fuad.values.values/v1/sf-half-tep.json", valuesKey(FORMATS["sf-half-tep"].file), hubFile, HUB_OUTLINE],
     ["fuad.values.values-2026-sf-half-tep-v1.json", valuesKey(copyFile("sf-half-tep", 2026)), hubFile, HUB_OUTLINE],
-    ["fuad.playerList", PLAYERS_KEY, () => [playerRows(JSON.parse(fixture("players-league.json")).players)], "[[string]]"]
+    // a row's fifth string, MFL's rookie mark, came with the key's 2
+    ["fuad.playerList2", PLAYERS_KEY, () => [playerRows(JSON.parse(fixture("players-league.json")).players)], "[[string]]"]
 ];
 
 for (const [pinnedKey, key, read, pinned] of stored) {
