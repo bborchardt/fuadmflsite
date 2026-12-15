@@ -3620,6 +3620,17 @@ body #fuad-home select {
 #fuad-all-moves .fuad-filter[aria-pressed="true"],
 #fuad-all-bids .fuad-filter[aria-pressed="true"] { background: var(--fuad-text); border-color: var(--fuad-text); color: var(--fuad-page); }
 
+/* tighter on a phone, so each of Players' rows fits one line from 375px; a digit chip kept 32px wide to tap */
+@media (max-width: 48em) {
+    #fuad-rosters .fuad-chip-row-group,
+    #fuad-all-moves .fuad-chip-row-group { gap: 4px; }
+
+    #fuad-rosters .fuad-filter,
+    #fuad-all-moves .fuad-filter { min-width: 32px; padding: 0 8px; }
+
+    #fuad-rosters .fuad-filter.fuad-star-chip { padding: 0 8px; }
+}
+
 @media (hover: hover) {
     /* stylelint-disable-next-line plugin/no-unsupported-browser-features -- a simple :not(), which every browser at the minimum has */
     #fuad-rosters .fuad-filter:not([aria-pressed="true"]):hover,

@@ -1026,9 +1026,10 @@ settings file (docs/settings.md); the numbers below are this league's. A rule ch
 - **Rosters › Players' Rookies chip**, after the Watching star on the Owner row, keeps the players MFL
   marks as its season's rookies (docs/mfl.md), with the other chips still applied: with Free agents
   before the draft, the class still to be picked, sortable by its values. It shows only while the
-  season's export marks any (or it's left on), so it's not there before MFL lists the class. It costs
-  a phone under about 428px wide a second line of the Owner row, where Players' other rows fit on one
-  from 402px. The player list keeps the mark in each row, under the key `fuad.playerList2`.
+  season's export marks any (or it's left on), so it's not there before MFL lists the class. The
+  player list keeps the mark in each row, under the key `fuad.playerList2`. A phone's chips are a
+  little tighter (Players' and All moves'), so each of Players' rows fits one line from 375px wide,
+  Rookies included; a digit chip stays 32px wide, and each chip's tap area 44px tall.
 - **League history** (v2's League and Rosters, `ui/history-model.js`, display only): a title belongs
   to today's team holding the champion's franchise number, if MFL links that team to that year;
   franchise numbers MFL moved are the `renumberedFranchises` setting.
