@@ -112,7 +112,7 @@ test("Players with values: Redraft and Dynasty after Years under one Value headi
     assert.match(rows, /<td class="fuad-num fuad-muted">—<\/td><td class="fuad-num fuad-muted">—<\/td>/);
     // the Show row, a phone's only, with its choice pressed
     const chips = playerChips({positions: [], years: [], owners: [], show: "value"}, {positions: ["QB"], yearChips: ["All"], viewer: "0001", watched: null, values: true});
-    assert.match(chips, /<div class="fuad-chip-row-group fuad-show-row" role="group" aria-label="Show">/);
+    assert.match(chips, /<div class="fuad-chip-row-group fuad-chip-one fuad-show-row" role="group" aria-label="Show">/);
     assert.match(chips, /aria-pressed="false" data-show="points">Points<\/button><button type="button" class="fuad-filter" aria-pressed="true" data-show="value">Value<\/button>/);
 });
 
