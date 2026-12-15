@@ -83,7 +83,7 @@ export function rosterTable(sheet, {cut, pointsLabel = "Pts", values = null, sho
     </tbody>` : "";
     const choice = (value, label) => `<button type="button" class="fuad-filter" aria-pressed="${show === value}" data-show="${value}">${label}</button>`;
     return `<section class="fuad-panel" aria-label="Roster">
-        ${valued ? `<div class="fuad-chip-row-group fuad-roster-show" role="group" aria-label="Show"><span class="fuad-chip-row-label">Show</span>${choice("contract", "Contract")}${choice("value", "Value")}</div>` : ""}
+        ${valued ? `<div class="fuad-chip-row-group fuad-chip-one fuad-roster-show" role="group" aria-label="Show"><span class="fuad-chip-row-label">Show</span>${choice("contract", "Contract")}${choice("value", "Value")}</div>` : ""}
         <div class="fuad-table-scroll"><table class="fuad-table fuad-roster${valued ? " fuad-roster-valued" : ""}">
             <thead>${head}</thead>
             ${sheet.groups.map((group) => `<tbody>
@@ -500,7 +500,7 @@ export function playerChips(state, {positions, yearChips, viewer, watched, rooki
         : [["points", "Points"], ...(values ? [["value", "Value"]] : []), ["contract", "Contract"], ...(stats ? [["stats", "Stats"]] : [])];
     const pressed = (key) => (wide ? (key === "stats") === (shown === "stats") : key === shown);
     const show = choices.length > 1
-        ? `<div class="fuad-chip-row-group fuad-show-row" role="group" aria-label="Show"><span class="fuad-label fuad-chip-row-label" aria-hidden="true">Show</span>${choices.map(([key, label]) => `<button type="button" class="fuad-filter" aria-pressed="${pressed(key)}" data-show="${key}">${label}</button>`).join("")}${note ? '<span class="fuad-meta fuad-show-note">Pick a position for more detailed stats.</span>' : ""}</div>`
+        ? `<div class="fuad-chip-row-group fuad-chip-one fuad-show-row" role="group" aria-label="Show"><span class="fuad-label fuad-chip-row-label" aria-hidden="true">Show</span>${choices.map(([key, label]) => `<button type="button" class="fuad-filter" aria-pressed="${pressed(key)}" data-show="${key}">${label}</button>`).join("")}${note ? '<span class="fuad-meta fuad-show-note">Pick a position for more detailed stats.</span>' : ""}</div>`
         : "";
     const star = viewer && watched ? `<button type="button" class="fuad-filter fuad-star-chip" aria-pressed="${state.watching}" data-chip="watching" data-value="Watching" aria-label="Watching" title="Watching">${STAR}</button>` : "";
     // left on, it stays to be turned off

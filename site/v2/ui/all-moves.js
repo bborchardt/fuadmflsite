@@ -74,7 +74,7 @@ export function drawAllMoves({context, franchiseId, teamHref}) {
             <label class="fuad-select"><span class="fuad-hidden">Team</span><select data-team>
                 <option value="">All teams</option>${[...teams].sort((a, b) => a[1].localeCompare(b[1])).map(([id, name]) => `<option value="${esc(id)}">${esc(name)}</option>`).join("")}
             </select>${CHEVRON_DOWN}</label>
-            <div class="fuad-chip-row-group" role="group" aria-label="Kind">${KINDS.map(([label, kind]) => `<button type="button" class="fuad-filter" aria-pressed="${kind === null}" data-kind="${kind || ""}">${esc(label)}</button>`).join("")}</div>
+            <div class="fuad-chip-row-group fuad-chip-one" role="group" aria-label="Kind">${KINDS.map(([label, kind]) => `<button type="button" class="fuad-filter" aria-pressed="${kind === null}" data-kind="${kind || ""}">${esc(label)}</button>`).join("")}</div>
         </div>
         <section class="fuad-panel fuad-moves-days" aria-label="Moves"></section>`;
     // the team and kind, as Back left them (ui/kept.js); the page's own link starts afresh

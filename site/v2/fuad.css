@@ -3596,7 +3596,8 @@ body #fuad-home select {
 #fuad-all-moves .fuad-chip-row-group,
 #fuad-all-bids .fuad-chip-row-group { display: flex; flex-wrap: wrap; gap: 6px; }
 
-/* a chip: off, a field-bordered outline; on, white with dark text */
+/* a chip: off, a quiet fill; on, white with dark text. Chips that choose any stand apart; a row that
+   chooses one (fuad-chip-one) is joined, 2px apart with only its ends round */
 #fuad-rosters .fuad-filter,
 #fuad-all-moves .fuad-filter,
 #fuad-all-bids .fuad-filter {
@@ -3604,11 +3605,11 @@ body #fuad-home select {
     flex: none;
     height: 32px;
     padding: 0 12px;
-    border: 1px solid var(--fuad-field);
+    border: 1px solid transparent;
     border-radius: 16px;
-    background: transparent;
+    background: var(--fuad-quiet);
     color: var(--fuad-text);
-    font: 600 13px var(--fuad-body);
+    font: 700 13px var(--fuad-body);
     cursor: pointer;
 }
 
@@ -3620,20 +3621,52 @@ body #fuad-home select {
 #fuad-all-moves .fuad-filter[aria-pressed="true"],
 #fuad-all-bids .fuad-filter[aria-pressed="true"] { background: var(--fuad-text); border-color: var(--fuad-text); color: var(--fuad-page); }
 
-/* Players' filters on a phone: 32px tall (the 40px button minimum lifted) and tighter, so each row
-   fits one line from 375px; a digit chip kept 32px wide, the tap area still 44px tall */
+#fuad-rosters .fuad-chip-one,
+#fuad-all-moves .fuad-chip-one { gap: 2px; }
+
+#fuad-rosters .fuad-chip-one .fuad-filter,
+#fuad-all-moves .fuad-chip-one .fuad-filter { border-radius: 4px; }
+
+#fuad-rosters .fuad-chip-one .fuad-filter:first-of-type,
+#fuad-all-moves .fuad-chip-one .fuad-filter:first-of-type { border-radius: 20px 4px 4px 20px; }
+
+#fuad-rosters .fuad-chip-one .fuad-filter:last-of-type,
+#fuad-all-moves .fuad-chip-one .fuad-filter:last-of-type { border-radius: 4px 20px 20px 4px; }
+
+/* on a phone: 32px tall (the 40px button minimum lifted) and tight, so Players' rows fit one line from
+   375px and All moves' Kind from 320px, which fills its line; a digit chip kept 32px wide, the tap
+   area still 44px tall */
 @media (max-width: 48em) {
     #fuad-rosters .fuad-chips-block .fuad-chip-row-group { gap: 4px; }
 
-    #fuad-rosters .fuad-chips-block .fuad-filter,
-    #fuad-rosters .fuad-chips-block .fuad-filter.fuad-star-chip { min-width: 32px; min-height: 0; height: 32px; padding: 0 8px; }
+    #fuad-rosters .fuad-chips-block .fuad-chip-one { gap: 2px; }
+
+    #fuad-rosters .fuad-filter,
+    #fuad-rosters .fuad-filter.fuad-star-chip,
+    #fuad-all-moves .fuad-filter { min-width: 32px; min-height: 0; height: 32px; padding: 0 8px; }
+
+    #fuad-rosters .fuad-chip-one .fuad-filter:first-of-type,
+    #fuad-all-moves .fuad-chip-one .fuad-filter:first-of-type { border-radius: 16px 4px 4px 16px; }
+
+    #fuad-rosters .fuad-chip-one .fuad-filter:last-of-type,
+    #fuad-all-moves .fuad-chip-one .fuad-filter:last-of-type { border-radius: 4px 16px 16px 4px; }
+
+    #fuad-all-moves .fuad-chip-one { flex-wrap: nowrap; width: 100%; }
+
+    #fuad-all-moves .fuad-chip-one .fuad-filter { flex: 1 1 auto; }
+}
+
+/* under 360px Players' Show doesn't fit beside its name: the name takes a line, so the joined
+   choices stay together on the next */
+@media (max-width: 22.4375em) {
+    #fuad-rosters .fuad-show-row .fuad-chip-row-label { flex-basis: 100%; margin-bottom: 4px; }
 }
 
 @media (hover: hover) {
     /* stylelint-disable-next-line plugin/no-unsupported-browser-features -- a simple :not(), which every browser at the minimum has */
     #fuad-rosters .fuad-filter:not([aria-pressed="true"]):hover,
 #fuad-all-moves .fuad-filter:not([aria-pressed="true"]):hover,
-#fuad-all-bids .fuad-filter:not([aria-pressed="true"]):hover { background: var(--fuad-raised); }
+#fuad-all-bids .fuad-filter:not([aria-pressed="true"]):hover { border-color: var(--fuad-field); }
 }
 
 /* a sort heading reads like the others; its 44 px tap area is invisible */
