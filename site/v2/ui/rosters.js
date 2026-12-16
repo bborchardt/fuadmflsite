@@ -556,7 +556,7 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                         chips.innerHTML = playerChips(state, {positions, yearChips: layout.yearChips, viewer, watched, rookies: hasRookies, values: Boolean(values), stats: Boolean(stats),
                             wide: wide.matches, shown: shownAs(), note: Boolean(layout.stats) && layout.stats.set === "All" && state.positions.length !== 1});
                         const shown = sortPlayers(filterPlayers(listed, {...state, viewer, watched: state.watching ? watched : null}), key, direction);
-                        tbody.innerHTML = playerRows(shown, layout, {before, viewer});
+                        tbody.innerHTML = playerRows(shown, layout, {before, viewer, sorted: key});
                         none.hidden = shown.length > 0;
                         none.querySelector("button").hidden = !(state.positions.length || state.years.length || state.owners.length || state.watching || state.rookies);
                         body.querySelectorAll(".fuad-sort").forEach((button) => {
@@ -567,8 +567,8 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                         // the rows' figures size the columns the headings' copy follows
                         repin();
                     };
-                    // Stats' pinned parts placed by what the text draws: the position (and the group names) beside
-                    // the player, however wide a name or the text makes his column; and the copy of the
+                    // Stats' pinned parts placed by what the text draws: the group names beside the player, however
+                    // wide a name or the text makes his column; and the copy of the
                     // headings (rosters-view.js) as wide, column by column, as the table's own, laid over them, its
                     // scrollbar as wide as the table. Not while hidden (another Rosters view), which measures
                     // nothing: measured again when shown, and once the fonts are in

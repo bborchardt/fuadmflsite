@@ -52,7 +52,7 @@ test("Teams: each by cap used, the viewer's marked, the bar never past full", ()
 
 test("Players: the columns in season and before it, and each kind of player's contract", () => {
     const season = playerLayout({before: false, season: 2026});
-    assert.deepEqual(season.columns.map(([key]) => key), ["name", "position", "nfl", "bye", "projected", "points", "salary", "years", "owner"]);
+    assert.deepEqual(season.columns.map(([key]) => key), ["name", "projected", "points", "salary", "years", "owner"]);
     assert.deepEqual(season.phoneKeys, ["projected", "points"]);
     const before = playerLayout({before: true, season: 2026});
     assert.equal(before.columns.find(([key]) => key === "points")[1], "2025 pts");
@@ -69,10 +69,17 @@ test("Players: the columns in season and before it, and each kind of player's co
     const rows = playerRows(players, season, {before: false, viewer: "0001"});
     assert.match(rows, /^<tr class="fuad-row-mine">/);
     assert.match(rows, /QB · BAL · \$68 · 2 yrs · Mine/);
+    // a desktop's line under the name: position, team and bye, a free agent's without one
+    assert.match(rows, /<span class="fuad-meta fuad-desktop-meta">QB · BAL · Bye 7<\/span>/);
+    assert.match(rows, /<span class="fuad-meta fuad-desktop-meta">QB · FA<\/span>/);
     assert.match(rows, /<td class="fuad-num">21\.0<\/td><td class="fuad-num">101\.3<\/td>/);
+    // the sorted column marked, and the years and team as the row's context
+    const sorted = playerRows(players, season, {before: false, viewer: "0001", sorted: "points"});
+    assert.match(sorted, /<td class="fuad-num">21\.0<\/td><td class="fuad-num fuad-sorted">101\.3<\/td>/);
+    assert.match(sorted, /<td class="fuad-num fuad-wide fuad-player-aside">2 yrs<\/td><td class=" fuad-wide fuad-player-aside">Mine<\/td>/);
     // a free agent: no salary or years in season, UFA before it
-    assert.match(rows, /<td class="fuad-num fuad-wide">—<\/td><td class="fuad-num fuad-muted fuad-wide">—<\/td>/);
-    assert.match(playerRows(players, before, {before: true, viewer: "0001"}), /<td class="fuad-num fuad-wide">UFA<\/td>/);
+    assert.match(rows, /<td class="fuad-num fuad-wide">—<\/td><td class="fuad-num fuad-muted fuad-wide fuad-player-aside">—<\/td>/);
+    assert.match(playerRows(players, before, {before: true, viewer: "0001"}), /<td class="fuad-num fuad-wide fuad-player-aside">UFA<\/td>/);
 });
 
 test("Players' chips: Mine and the Watching star only for a member logged in", () => {
@@ -124,22 +131,23 @@ test("Players' Show row: a phone picks its two columns or Stats, a desktop the w
     assert.match(playerRows([{...signed, fa: true, owner: null, ownerName: ""}], contract, {before: false, viewer: null}), /QB · BAL · Free agent<\/span>/);
 });
 
-test("Players' Stats: the season's figures after Pts and Exp pts under their groups, the player and position pinned", () => {
+test("Players' Stats: the season's figures after Pts and Exp pts under their groups, the player pinned", () => {
     const stats = {season: 2026};
     const layout = playerLayout({before: false, season: 2026, show: "stats", stats, positions: ["WR"]});
     const keys = layout.columns.map(([key]) => key);
-    assert.deepEqual(keys.slice(0, 7), ["name", "position", "nfl", "projected", "points", "expPts", "snap"]);
+    assert.deepEqual(keys.slice(0, 5), ["name", "projected", "points", "expPts", "snap"]);
     assert.ok(!keys.includes("salary") && !keys.includes("owner"));
     // a phone: the player, then Pts, Exp pts and every figure
     assert.deepEqual(layout.phoneKeys.slice(0, 3), ["points", "expPts", "snap"]);
     const frame = playersFrame(layout, "");
     assert.match(frame, /<th scope="colgroup" colspan="10" class="fuad-stats-group"><span class="fuad-label">2026 usage · WR<\/span><\/th><th scope="colgroup" colspan="12" class="fuad-stats-group"><span class="fuad-label">2026 advanced · WR<\/span>/);
-    assert.match(frame, /class="fuad-col-position fuad-wide fuad-mid fuad-pin fuad-pin-next"/);
+    assert.match(frame, /<th scope="col" class="fuad-col-name fuad-pin">/);
+    assert.doesNotMatch(frame, /fuad-col-position|fuad-col-nfl/);
     assert.match(frame, /fuad-stats-credit/);
     assert.match(playersFrame(playerLayout({before: false, season: 2026, show: "stats", stats, positions: []}), ""), /2026 usage · All positions<\/span><\/th><\/tr>/);
     // before week 1: last season's points, and no expected points, as the rules are this season's
     const before = playerLayout({before: true, season: 2026, show: "stats", stats: {season: 2025}, positions: ["WR"]});
-    assert.deepEqual(before.columns.slice(0, 5).map(([key]) => key), ["name", "position", "nfl", "points", "snap"]);
+    assert.deepEqual(before.columns.slice(0, 3).map(([key]) => key), ["name", "points", "snap"]);
     assert.deepEqual(before.phoneKeys.slice(0, 2), ["points", "snap"]);
     // a figure under the minimum dimmed, one he hasn't a dash; a player the hub hasn't, dashes
     const player = (id, figures, below = []) => ({id, name: id, position: "WR", nfl: "DAL", projected: 10, points: 100, owner: null, ownerName: "", fa: true,
