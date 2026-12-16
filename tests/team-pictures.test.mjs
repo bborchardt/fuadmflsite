@@ -2,7 +2,7 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {parseHTML} from "./fixtures/dom.mjs";
-import {iconMarkup, stillOf, teamPicturesMarkup, useTeamPictures, withIcon} from "../site/v2/ui/team-pictures.js";
+import {iconMarkup, initials, stillOf, teamPicturesMarkup, useTeamPictures, withIcon} from "../site/v2/ui/team-pictures.js";
 import {stillFile} from "../site/icon-still.js";
 import {restyleTopic} from "../site/v2/ui/topic.js";
 
@@ -26,11 +26,16 @@ test("lists show the job's still for a team with an icon; the team's page the up
     // named for the upload this page has: a past season's site asks for that one's
     assert.match(iconMarkup("0001"), /<img src="https:\/\/bborchardt\.github\.io\/fuadmflsite\/data\/icons\/0001-56ca09b6\.webp" data-fuad-upload="https:\/\/www44\.myfantasyleague\.com\/fflnetdynamic2026\/48571_franchise_icon0001\.png" alt="" loading="lazy"/);
     assert.equal(stillOf("0002"), `${DATA}icons/${stillFile("0002", "https://i.example/beta.gif")}`);
-    // no icon, or not a web address, or the commissioner: none
-    for (const team of ["0003", "0004", "0000", "0099"]) {
+    // no icon, or not a web address: the team's initials in the icon's place; the commissioner, or a
+    // team the page doesn't list, nothing
+    assert.equal(iconMarkup("0003"), '<span class="fuad-team-pic fuad-team-initials" aria-hidden="true">G</span>');
+    assert.equal(iconMarkup("0004"), '<span class="fuad-team-pic fuad-team-initials" aria-hidden="true">D</span>');
+    for (const team of ["0000", "0099"]) {
         assert.equal(iconMarkup(team), "", team);
     }
-    assert.equal(withIcon("0003", "Gamma"), "Gamma");
+    assert.equal(withIcon("0003", "Gamma"), '<span class="fuad-with-pic"><span class="fuad-team-pic fuad-team-initials" aria-hidden="true">G</span><span>Gamma</span></span>');
+    // a still carries the initials for if neither it nor the upload loads
+    assert.match(iconMarkup("0001"), /^<span class="fuad-team-pic" aria-hidden="true" data-fuad-initials="A"><img /);
     assert.match(withIcon("0001", "Alpha", {after: true}), /^<span class="fuad-with-pic fuad-pic-after"><span class="fuad-team-pic"/);
 
     // a logo: the banner on desktop, the icon on phones, each downloaded only where it shows
@@ -44,18 +49,36 @@ test("lists show the job's still for a team with an icon; the team's page the up
     assert.deepEqual(teamPicturesMarkup("0003"), {banner: "", icon: ""});
 });
 
-test("a picture that won't load leaves the name; a logo that won't, the icon; a still that won't, the upload", () => {
+test("a team's initials: its name's first two words, a leading The out of a longer name, words without a letter skipped", () => {
+    assert.equal(initials("Cool Runnings"), "CR");
+    assert.equal(initials("The Fighting Injured Reserves!"), "FI");
+    assert.equal(initials("The Obliterators "), "TO");
+    assert.equal(initials("Not 100% A Dick"), "NA");
+    assert.equal(initials("So your saying there’s a chance?"), "SY");
+    assert.equal(initials("élan vital"), "ÉV");
+    assert.equal(initials("Gamma"), "G");
+    for (const none of ["", "   ", "100%", null, undefined]) {
+        assert.equal(initials(none), "", String(none));
+    }
+});
+
+test("a list's picture that won't load leaves the team's initials; a logo that won't, the icon; a still that won't, the upload", () => {
     const {document} = parseHTML("<html><body><div id='list'></div><div id='team'></div><div id='post'></div></body></html>");
     useTeamPictures({dataBase: DATA, database, doc: document});
     // a picture's error doesn't bubble, which the page's capturing listener catches
     const fail = (image) => image.dispatchEvent(new document.defaultView.Event("error"));
 
-    // a still that isn't there (an icon since changed) gives way to the upload; an upload that won't, to the name
+    // a still that isn't there (an icon since changed) gives way to the upload; an upload that won't, to
+    // the initials, so the name stays in line with the others
     document.getElementById("list").innerHTML = withIcon("0001", "Alpha");
     fail(document.querySelector("#list img"));
     assert.match(document.querySelector("#list img").getAttribute("src"), /icon0001\.png$/);
     fail(document.querySelector("#list img"));
-    assert.ok(!document.querySelector("#list .fuad-team-pic"));
+    const pic = document.querySelector("#list .fuad-team-pic");
+    assert.ok(!pic.querySelector("img"));
+    assert.ok(pic.classList.contains("fuad-team-initials"));
+    assert.equal(pic.textContent, "A");
+    assert.ok(!pic.hasAttribute("data-fuad-initials"));
     assert.match(document.getElementById("list").textContent, /Alpha/);
 
     const {banner, icon} = teamPicturesMarkup("0001");
@@ -84,6 +107,8 @@ test("a league with no published data shows no stills in lists, and its team's p
     const {document} = parseHTML("<html><body></body></html>");
     useTeamPictures({dataBase: null, database, doc: document});
     assert.equal(iconMarkup("0001"), "");
+    // nor initials, which stand in for an icon its lists don't show
+    assert.equal(iconMarkup("0003"), "");
     assert.equal(stillOf("0001"), "");
     assert.match(teamPicturesMarkup("0001").icon, /icon0001\.png/);
     useTeamPictures({dataBase: DATA, database, doc: document});
