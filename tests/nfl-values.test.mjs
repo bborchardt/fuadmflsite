@@ -2,7 +2,7 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import * as source from "../jobs/nfl-values.mjs";
 import {ASK_EVERY, FILES, MIN_PLAYERS, MIN_REDRAFT, PROFILES, readBirthdates, readRedraftTrends, readValues, valuesFile, valuesText, valuesUrl} from "../jobs/nfl-values.mjs";
-import {PLAYER_IDS, readCsv} from "../jobs/backup-starters.mjs";
+import {PLAYER_IDS, readCsv} from "../jobs/csv.mjs";
 import {SOURCES, build, creditsPage} from "../jobs/nfl-data.mjs";
 
 // a row as FantasyCalc's values endpoint gives it (December 2026), with only the fields that matter here

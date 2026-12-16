@@ -6,7 +6,7 @@ import {join} from "node:path";
 import * as source from "../jobs/nfl-contracts.mjs";
 import {MIN_PLAYERS, NFLVERSE_CONTRACTS, contractsText, nflContracts} from "../jobs/nfl-contracts.mjs";
 import {PAGE, build, creditsPage, write} from "../jobs/nfl-data.mjs";
-import {PLAYER_IDS} from "../jobs/backup-starters.mjs";
+import {PLAYER_IDS} from "../jobs/csv.mjs";
 import {contractSection, loadContracts} from "../site/v2/ui/nfl-contracts.js";
 import {CONTRACTS_FILE, CONTRACTS_URL, readContracts} from "../site/v2/ui/nfl-contracts-model.js";
 import {millions} from "../site/v2/ui/format.js";

@@ -13,7 +13,7 @@ import {pageFetch} from "./page-fetch.js";
 import {lineupPositions} from "../lib/rules.js";
 import {beforeWeek1, laterSeason} from "./context.js";
 import {basicHref, playerHref, proposalHref, rebuiltFor, sections} from "./nav.js";
-import {franchiseView} from "./franchise-view.js";
+import {franchiseView} from "./franchise-salaries.js";
 import {careers, champions, series} from "./history.js";
 import {watchList, whenPopupClosed} from "./watch.js";
 import {

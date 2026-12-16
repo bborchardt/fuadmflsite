@@ -1,7 +1,8 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {lineupFields, lineupSaved, mflTeam, readCsv, readLineupForm, recalcFields, changeText, teamChange, weekFinder, weekStatuses} from "../jobs/backup-starters.mjs";
+import {readCsv} from "../jobs/csv.mjs";
+import {lineupFields, lineupSaved, mflTeam, readLineupForm, recalcFields, changeText, teamChange, weekFinder, weekStatuses} from "../jobs/backup-starters.mjs";
 import {lineupAt, lineupRules, weekLineup} from "../site/v2/lib/backups.js";
 import {mflForm, mflHomePage} from "../jobs/mfl-form.mjs";
 

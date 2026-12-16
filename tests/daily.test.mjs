@@ -116,6 +116,10 @@ function run({scenario = {}, env = {}, files = {"data/franchise-2025.json": SNAP
 }
 
 const LOGIN = {MFL_USERNAME: "commish", MFL_PASSWORD: "secret"};
+// The run's requests to MFL, which throttles by machine. The tests below fix the count for a day in
+// season and one in the offseason, so a chore that reads more fails them: a read added on purpose
+// changes the number with it, as a pull request labelled "more requests" does for v2's (requests.py).
+const mflRequests = (result) => result.requests.filter((request) => new URL(request.url).hostname.endsWith("myfantasyleague.com")).length;
 const imports = (result) => result.requests.filter((request) => request.method === "POST" && request.url.includes("/import"))
     .map((request) => Object.fromEntries(new URLSearchParams(request.body)));
 
@@ -137,9 +141,8 @@ test("an ordinary day without the login: penalties only logged, nothing posted, 
     assert.doesNotMatch(result.summary + result.choreLog, /Dry run/);
     assert.doesNotMatch(result.stdout, /::error/);
     // the run's load on MFL, its last line
-    const sent = result.requests.filter((request) => new URL(request.url).hostname.endsWith("myfantasyleague.com")).length;
-    assert.ok(sent > 0);
-    assert.ok(result.summary.endsWith(`\n${sent} requests to MFL.\n`), result.summary);
+    assert.equal(mflRequests(result), 13);
+    assert.ok(result.summary.endsWith(`\n${mflRequests(result)} requests to MFL.\n`), result.summary);
 });
 
 test("a switch the job doesn't know fails the run, as a mistyped apply would only log; apply, log or unset doesn't", () => {
@@ -367,6 +370,7 @@ test("a session cookie MFL takes only escaped is escaped", () => {
 test("before the league renews, the job works on last season's site", () => {
     const result = run({scenario: {seasons: [2025]}, now: "2026-03-01T12:00:00Z"});
     assert.match(result.stdout, /Working on the 2025 league site, with v2's rules\./);
+    assert.equal(mflRequests(result), 16);
 });
 
 test("after the trade deadline the snapshot is taken, and the site is to be published", () => {
@@ -691,6 +695,7 @@ test("a dry run writes nothing, with every chore set to apply and work for each"
     assert.match(result.stdout, /Dry run: would take the 2026 franchise salary snapshot/);
     assert.match(result.summary, /^## Daily chores \(dry run\): /);
     assert.match(result.summary, /League 48571, the 2026 season, v2's rules.*writes to MFL weren't tested/);
+    assert.equal(mflRequests(result), 29);
 });
 
 test("without DRY_RUN, a run's settings are ignored and an unlisted league is still refused", () => {
