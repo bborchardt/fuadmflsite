@@ -3832,10 +3832,14 @@ body #fuad-home select {
 #fuad-rosters .fuad-row-link { cursor: pointer; }
 
 @media (hover: hover) {
-    #fuad-rosters .fuad-row-link:hover > * { background: var(--fuad-raised); }
+    /* a valued team's cap and value rows are one link: either hovered lights both */
+    #fuad-rosters .fuad-row-link:hover > *,
+    #fuad-rosters .fuad-team-pair:hover > .fuad-row-link > * { background: var(--fuad-raised); }
     /* raised would fade the member's own row; the name's accent says enough */
-    #fuad-rosters .fuad-row-link.fuad-row-mine:hover > * { background: var(--fuad-quiet); }
-    #fuad-rosters .fuad-teams .fuad-row-link:hover .fuad-team a { color: var(--fuad-accent); }
+    #fuad-rosters .fuad-row-link.fuad-row-mine:hover > *,
+    #fuad-rosters .fuad-team-pair:hover > .fuad-row-link.fuad-row-mine > * { background: var(--fuad-quiet); }
+    #fuad-rosters .fuad-teams .fuad-row-link:hover .fuad-team a,
+    #fuad-rosters .fuad-teams .fuad-team-pair:hover .fuad-team a { color: var(--fuad-accent); }
 }
 
 
