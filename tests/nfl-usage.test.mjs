@@ -5,7 +5,7 @@ import * as source from "../jobs/nfl-usage.mjs";
 import {MIN_PLAYERS, URLS, make, seasonOf, usage, usageText} from "../jobs/nfl-usage.mjs";
 import {SOURCES} from "../jobs/nfl-data.mjs";
 import {readUsage} from "../site/v2/ui/nfl-usage-model.js";
-import {PLAYER_IDS} from "../jobs/backup-starters.mjs";
+import {PLAYER_IDS} from "../jobs/csv.mjs";
 
 // a play as nflverse's play-by-play has it; `more` overrides
 let playId = 0;

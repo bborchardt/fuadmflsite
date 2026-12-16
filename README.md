@@ -17,10 +17,12 @@ runs inside MFL's own pages, loaded by a home page message.
 
 **For the commissioner**, a job every morning (about 07:40 UTC) that does the routine chores:
 salary snapshots, cap penalties, contract years, payouts, RFA salaries and backup starters. It also
-flags rule problems, and checks what v2 reads from MFL before a member meets a change. The
+checks the league's rules, and checks what v2 reads from MFL before a member meets a change. The
 [commissioner's guide](docs/commissioner.md#the-daily-job) lists each chore and what's left for you.
 
-A flag fails the run, so GitHub emails the commissioner. Chores that write to MFL only log what they
+A rule a team is breaking, or something for the commissioner to do in MFL, goes on the league's
+"Needs the commissioner" issue, and GitHub emails each new one. Only something broken (a chore's
+error, a change at MFL, a setup mistake) fails the run. Chores that write to MFL only log what they
 would do until they're switched on.
 
 ## How to use it

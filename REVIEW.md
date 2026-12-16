@@ -56,6 +56,10 @@ from AGENTS.md.
   they take the version's from the context, as `const {names} = lib.<name>;`, the form
   `tests/guards.test.mjs` reads.
 - Writes to MFL go only through `jobs/mfl-import.mjs` / `jobs/mfl-form.mjs`. No import cycles.
+- The NFL data hub's run (`.github/workflows/nfl-data.yml`: `jobs/nfl-data.mjs` and its sources,
+  `jobs/nfl-*.mjs`) is a job of its own: it takes no chore context, writes nothing to MFL, and shares
+  with the chores only `jobs/csv.mjs` (DynastyProcess's IDs and the CSV reader) and
+  `jobs/network-error.mjs`.
 - Outside services: members' pages depend only on MFL and GitHub Pages (v2's reads checked by
   requests.py, a member's Home among them). The exceptions are the
   devices form (Google Forms), which only receives error reports after the page has run, and
@@ -81,8 +85,8 @@ from AGENTS.md.
 - Cost is measured in one maintainer's reading time.
 - Logging for the devices form is to see that something fails, where, and roughly how often. Exact
   counts aren't worth code: a failure logged more than once, or logged by each caller, is left as it
-  is (the header merges identical labels into one, with a count) unless it takes rows or labels
-  another error would need (the header's limits: `mfl/message-header.html`, `report` and
+  is (start.js merges identical labels into one, with a count) unless it takes rows or labels
+  another error would need (the limits: `site/start.js`, `report` and
   `noteError`).
 
 ## Performance
@@ -137,58 +141,24 @@ from AGENTS.md.
   `playoffs.rounds`, `allPlayTop`/`placeAmounts`, `rookieScale.firstPickFromRank` and
   `allPlayThenPlayoffFinish`.
 - Devices form (Google Forms): members' error reports go there after the page has run. While it's
-  down, reports are lost and the page is unaffected. (mfl/message-header.html: the devices form,
+  down, reports are lost and the page is unaffected. (site/start.js: the devices form,
   `DEVICES`)
 - GitHub's API (the daily job's last scheduled run): only the commissioner's Home asks, after My
-  alerts first draws and when Home is shown again, at most once in 6 hours (hourly while the alert
-  shows; an hour after a failure), for the alert that the job hasn't run on schedule in 36 hours.
-  While it's down, the alert isn't shown and the failure is logged; the page is unaffected.
-  (ui/home.js: `lastRunOf`, `checkRun`)
-- The NFL data hub (`https://bborchardt.github.io/fuad-nfl-data/`, its own repository's Pages): the
-  player popup asks for the NFL contracts once a page, as it first opens, as Pages' cache allows (10
-  minutes). While it's down, or the file isn't as the source writes it (logged), the popup leaves the
-  section out and is otherwise unaffected. Not this site's Pages (docs/design.md: NFL data).
-  (ui/nfl-contracts.js: `loadContracts`) It asks for the usage stats the same way; while they're down,
-  or not as the source writes them (logged), the popup leaves the Stats section out. Drawing them for
-  the file's own season asks MFL for the league's `rules` export, kept a day and shared with Scores,
-  for the expected points beside each week; without it they're left out. (ui/nfl-usage.js:
-  `loadUsage`; ui/popup.js: `showStats`) Rosters › Players asks for the usage stats as it draws, even
-  for a member who never picks Stats, to know whether to offer it: 138 KB compressed, downloaded once
-  a day after the hub's update and otherwise a check Pages answers without the file, from GitHub, not
-  MFL. While they're down it offers no Stats. It asks for the `rules` export only once Stats is shown,
-  not again that page if it fails, the Exp pts column dashes without it. (ui/rosters.js: `askStats`,
-  `askRules`) The popup, Rosters › Players and Moves › Add and Trades ask for the players' values
-  once a page too, a league's `tradeValues` setting naming the file, which the browser keeps until the
-  hub's next morning run (a season renewed from: its copy on the league's own Pages, a year); while
-  it's down they show the file kept, however old, or with none leave the values out (Players, Add and
-  Trades draw without them, and with them once they're in). (ui/nfl-values.js: `loadValues`,
-  `seasonValues`) Teams and a team's page draw the same way with the teams' values, which in season
-  need the next draft's order: Draft's standings and brackets, and its tanking posts (the board, and a
-  request per "tanking" topic, once a page), which Teams then asks MFL for, only with
-  values to show, and again as Draft does when it's shown again (ui/back.js). (ui/rosters.js: `teamWorth`)
-  League › Power's dynasty value asks for the same values and picks, not the draft order (ui/team-values.js), with the
-  page's league load, only in a league whose `tradeValues` names a file, its copy kept an hour; while
-  the hub is down it's drawn from the file kept, and with none it's hidden, the panels above it
-  unaffected. (ui/league.js: `power`)
-- nflverse contracts and DynastyProcess player IDs: the NFL data hub's run reads both each morning,
-  once for every league, as nothing in them is any league's. While either is down, or they match
-  under 300 players, the run fails (emailing the hub's owner) and the hub keeps the last file, which
-  the popup goes on showing; the next run tries again. A hub that can't be read publishes nothing.
-  The values' run reads DynastyProcess's IDs too, for players' birthdates (League › Power's dynasty
-  value): while they're down, or give under half of FantasyCalc's players one, the run publishes the
-  values with the last file's birthdates and fails, emailing the hub's owner.
-  (jobs/nfl-data.mjs, jobs/nfl-contracts.mjs, jobs/nfl-values.mjs)
-- nflverse's play-by-play, snap counts, depth charts, Next Gen Stats, PFR's advanced stats and FTN's
-  charting, and ffverse's expected stats: the NFL data hub's run reads them each morning for the
-  usage stats, once for every league. While any is down, or one isn't as the source reads it, or
-  they match under 300 players, the run fails (emailing the hub's owner) and the hub keeps the last
-  file; the next run tries again. In September, while a new season's files come out, a missing or empty
-  one has last season's file made again, unchanged, rather than fail, until the hub has the season's. (jobs/nfl-usage.mjs)
-- FantasyCalc's dynasty and redraft values: the NFL data hub's run asks for each league format's two
-  answers once each morning, within its terms (docs/design.md: NFL data). While it's down, or answers
-  under 300 players with MFL's id (its redraft answer: 50), the run fails (emailing the hub's owner)
-  and the hub keeps the last file, or for the redraft answer publishes the dynasty one with the last
-  file's redraft trends; the next run tries again. (jobs/nfl-values.mjs)
+  alerts first draws, for the alert that the job hasn't run on schedule. While it's down, the alert
+  isn't shown and the failure is logged; the page is unaffected. (docs/design.md: The daily job, the
+  commissioner is told when the job hasn't run; ui/home.js: `lastRunOf`, `checkRun`)
+- The NFL data hub (`https://bborchardt.github.io/fuad-nfl-data/`, another repository's Pages): the
+  player popup, Rosters › Players, Teams and a team's page, League › Power, and Moves › Add and Trades
+  ask it for contracts, usage stats and values, each once a page and only as the view needs them.
+  Rosters › Players asks for the usage stats as it draws, to know whether to offer Stats. While the
+  hub is down, or a file isn't as the source writes it (logged), each view leaves that part out, or
+  draws from the copy it kept, and is otherwise unaffected. (docs/design.md: NFL data;
+  ui/nfl-contracts.js, ui/nfl-usage.js, ui/nfl-values.js, ui/team-values.js)
+- The NFL data hub's sources (nflverse's contracts, play-by-play and other usage files, ffverse's
+  expected stats, DynastyProcess's player IDs, FantasyCalc's values): its run reads each once a
+  morning, for every league. While one is down, or not as the run reads it, the run fails (emailing
+  the hub's owner) and the hub keeps the last file, which the site goes on showing; the next run
+  tries again. (docs/design.md: Outside change, the hub's rows, and NFL data; jobs/nfl-data.mjs)
 - The NFL data hub's values file, for the daily job: each run copies it as the season's
   (jobs/values-copy.mjs). While it's down the copy stays as it was, logged, and the next run catches
   up; a file not as the hub's job writes it flags. Only the copy's last days before the league renews

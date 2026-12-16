@@ -778,10 +778,10 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
     and per-player salary pricing; a full surplus model moved too much on single players.
   It's this season's rosters whichever season the panels above show (last season's final before
   week 1), with the values Teams uses (a season the league has renewed from, its copy and picks by
-  round), from the page's league load and Teams' loader (`ui/team-values.js`), so it asks MFL for the
-  same draft order Teams does. Without values (a league with none, which asks MFL nothing for it, or a
-  file that can't be had, logged) it isn't drawn. Its copy is kept an hour: the values change daily
-  and the order weekly, so between them only another team's move changes it, and a move on the
+  round), from the page's league load and Teams' loader (`ui/team-values.js`): MFL's picks and the
+  draft board, not the draft order. Without values (a league with none, which asks MFL nothing for it, or a
+  file that can't be had, logged) it isn't drawn. Its copy is kept an hour: the values change daily,
+  so between updates only another team's move changes it, and a move on the
   member's own device outdates the copy at once.
 - **Usage stats are counted from nflverse's files** (`jobs/nfl-usage.mjs`): its play-by-play (this
   season's and last), snap counts, depth charts, Next Gen Stats, PFR's advanced stats and FTN's

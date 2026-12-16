@@ -2,7 +2,7 @@
 // FantasyCalc's, from its values endpoint, within its terms (docs/design.md: NFL data). Each player is
 // keyed by the MFL id FantasyCalc gives him, with his birthdate from DynastyProcess's ids.
 
-import {PLAYER_IDS, readCsv} from "./backup-starters.mjs";
+import {PLAYER_IDS, readCsv} from "./csv.mjs";
 import {networkError} from "./network-error.mjs";
 
 export const NAME = "Dynasty values";

@@ -5,7 +5,7 @@
 // week or the season, and scores the expected stats by the league's own rules.
 
 import {parquetReadObjects} from "hyparquet";
-import {PLAYER_IDS, readCsv} from "./backup-starters.mjs";
+import {PLAYER_IDS, readCsv} from "./csv.mjs";
 import {networkError} from "./network-error.mjs";
 
 export const NAME = "Usage stats";
