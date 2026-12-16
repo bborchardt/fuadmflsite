@@ -227,7 +227,6 @@ export function filterPlayers(pool, {positions = [], years = [], owners = [], te
 
 const SORTS = {
     name: (a, b) => a.name.localeCompare(b.name),
-    bye: (a, b) => (Number(a.bye) || 99) - (Number(b.bye) || 99),
     points: (a, b) => a.points - b.points,
     projected: (a, b) => (a.projected === null ? -1 : a.projected) - (b.projected === null ? -1 : b.projected),
     salary: (a, b) => (a.salary === null ? -1 : a.salary) - (b.salary === null ? -1 : b.salary),
@@ -236,7 +235,7 @@ const SORTS = {
     dynasty: (a, b) => (a.dynasty === null ? -1 : a.dynasty) - (b.dynasty === null ? -1 : b.dynasty)
 };
 // names read A–Z first; the numbers highest first, but for a Stats figure where fewer is better
-export const FIRST_DIRECTION = {name: 1, bye: 1, points: -1, projected: -1, salary: -1, years: -1, redraft: -1, dynasty: -1, ...STATS_DIRECTION};
+export const FIRST_DIRECTION = {name: 1, points: -1, projected: -1, salary: -1, years: -1, redraft: -1, dynasty: -1, ...STATS_DIRECTION};
 // the sorts that need the players' values
 export const VALUE_SORTS = ["redraft", "dynasty"];
 

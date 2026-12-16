@@ -394,7 +394,7 @@ export function playerLayout({before, season, values = null, show = "points", st
     if (show === "stats" && stats) {
         const {set, usage, advanced} = statsColumns(positions);
         const figures = [...usage, ...advanced];
-        const lead = [["name", "Player"], ["position", "Pos", false], ["nfl", "NFL", false], ...(before ? [] : [["projected", "Proj"]]), ["points", before ? `${season - 1} pts` : "Pts"], ...(before ? [] : [["expPts", "Exp pts"]])];
+        const lead = [["name", "Player"], ...(before ? [] : [["projected", "Proj"]]), ["points", before ? `${season - 1} pts` : "Pts"], ...(before ? [] : [["expPts", "Exp pts"]])];
         return {
             columns: [...lead, ...figures.map(({key, label}) => [key, label])],
             phoneKeys: [...lead.map(([key]) => key).filter((key) => key === "points" || key === "expPts"), ...figures.map(({key}) => key)],
@@ -404,7 +404,7 @@ export function playerLayout({before, season, values = null, show = "points", st
         };
     }
     return {
-        columns: [["name", "Player"], ["position", "Pos", false], ["nfl", "NFL", false], ["bye", "Bye"], ...(before ? [] : [["projected", "Proj"]]), ["points", before ? `${season - 1} pts` : "Pts"], ["salary", "Salary"], ["years", "Years"],
+        columns: [["name", "Player"], ...(before ? [] : [["projected", "Proj"]]), ["points", before ? `${season - 1} pts` : "Pts"], ["salary", "Salary"], ["years", "Years"],
             ...(values ? [["redraft", "Redraft"], ["dynasty", "Dynasty"]] : []), ["owner", "Team", false]],
         phoneKeys: values && show === "value" ? VALUE_KEYS : show === "contract" ? ["salary", "years"] : before ? ["points", "salary"] : ["projected", "points"],
         yearChips,
@@ -423,7 +423,7 @@ const onPhone = (key, phoneKeys) => (key === "name" || phoneKeys.includes(key) ?
 // both in step), as a box that scrolls sideways can't have headings that stay in the window's sight
 export function playersFrame({columns, phoneKeys, values, stats}, text) {
     const heads = `${stats ? statsGroups(columns, phoneKeys, stats) : ""}<tr>${columns.map(([key, label, sortable = true]) => {
-        const numeric = key === "name" ? "" : ["position", "nfl"].includes(key) ? " fuad-mid" : key === "owner" ? "" : " fuad-num";
+        const numeric = key === "name" || key === "owner" ? "" : " fuad-num";
         const over = key === VALUE_KEYS[0] ? '<span class="fuad-value-head" aria-hidden="true">Value</span>' : "";
         const said = VALUE_KEYS.includes(key) ? '<span class="fuad-hidden"> value</span>' : "";
         return `<th scope="col" class="fuad-col-${key}${onPhone(key, phoneKeys)}${numeric}${pinned(key, stats)}">${over}${sortable ? `<button type="button" class="fuad-sort" data-sort="${key}">${esc(label)}${said}<span class="fuad-sort-mark" aria-hidden="true"></span></button>` : esc(label)}</th>`;
@@ -443,8 +443,8 @@ export function playersFrame({columns, phoneKeys, values, stats}, text) {
 </section>`;
 }
 
-// the Stats table's player and position stay as it scrolls (a phone's position is under the name)
-const pinned = (key, stats) => (stats && key === "name" ? " fuad-pin" : stats && key === "position" ? " fuad-pin fuad-pin-next" : "");
+// the Stats table's player stays as it scrolls
+const pinned = (key, stats) => (stats && key === "name" ? " fuad-pin" : "");
 
 // the Stats table's group headings, over the usage and advanced figures; empty over the columns
 // before them, each shown where its column is
@@ -457,8 +457,9 @@ function statsGroups(columns, phoneKeys, {season, set, lead, usage, advanced}) {
 // as the player popup credits them (ui/nfl-usage-view.js)
 const STATS_CREDIT = '<p class="fuad-meta fuad-stats-credit">Stats: <a href="https://github.com/nflverse/nflverse-data" target="_blank" rel="noopener">nflverse</a>, Next Gen Stats, PFR, FTN · Exp: <a href="https://github.com/ffverse/ffopportunity" target="_blank" rel="noopener">ffverse</a></p>';
 
-function playerCell(player, key, {phoneKeys, before, stats}) {
-    const phone = onPhone(key, phoneKeys);
+function playerCell(player, key, {phoneKeys, before, stats, sorted}) {
+    // the sorted column the brightest, the years and team muted (a desktop's, fuad.css)
+    const phone = onPhone(key, phoneKeys) + (key === sorted ? " fuad-sorted" : "") + (key === "owner" || key === "years" ? " fuad-player-aside" : "");
     if (stats && (key === "expPts" || stats.formats.has(key))) {
         const value = player.stats ? player.stats.figures[key] : null;
         const known = value !== null && value !== undefined && !Number.isNaN(value);
@@ -470,11 +471,9 @@ function playerCell(player, key, {phoneKeys, before, stats}) {
             // the money and years not repeated beside a phone's Salary and Years columns
             const contract = player.fa ? "Free agent" : player.rfa ? "RFA" : phoneKeys.includes("years") ? "" : `${before ? "" : `${money(player.salary)} · `}${contractYears(player)}`;
             return `<th scope="row" class="fuad-team${pinned("name", stats)}"><button type="button" class="fuad-name" data-player="${esc(player.id)}">${esc(player.name)}</button>
-    <span class="fuad-meta fuad-phone-only">${esc([player.position, player.nfl, contract, player.fa ? "" : player.ownerName].filter(Boolean).join(" · "))}</span></th>`;
+    <span class="fuad-meta fuad-phone-only">${esc([player.position, player.nfl, contract, player.fa ? "" : player.ownerName].filter(Boolean).join(" · "))}</span>
+    <span class="fuad-meta fuad-desktop-meta">${esc([player.position, player.nfl, !stats && player.bye ? `Bye ${player.bye}` : ""].filter(Boolean).join(" · "))}</span></th>`;
         }
-        case "position": return `<td class="fuad-mid${phone}${pinned("position", stats)}">${esc(player.position)}</td>`;
-        case "nfl": return `<td class="fuad-mid${phone}">${esc(player.nfl)}</td>`;
-        case "bye": return `<td class="fuad-num${phone}">${esc(player.bye || "—")}</td>`;
         case "projected": return `<td class="fuad-num${phone}">${esc(figure(player.projected, 1))}</td>`;
         case "points": return `<td class="fuad-num${phone}${stats ? " fuad-col-points" : ""}">${esc(pts(player.points))}</td>`;
         case "salary": return `<td class="fuad-num${phone}">${player.salary === null ? "—" : esc(money(player.salary))}</td>`;
@@ -486,8 +485,8 @@ function playerCell(player, key, {phoneKeys, before, stats}) {
 }
 
 // the players shown, the viewer's own marked
-export function playerRows(shown, {columns, phoneKeys, stats}, {before, viewer}) {
-    return shown.map((player) => `<tr class="${player.owner && player.owner === viewer ? "fuad-row-mine" : ""}">${columns.map(([key]) => playerCell(player, key, {phoneKeys, before, stats})).join("")}</tr>`).join("");
+export function playerRows(shown, {columns, phoneKeys, stats}, {before, viewer, sorted = null}) {
+    return shown.map((player) => `<tr class="${player.owner && player.owner === viewer ? "fuad-row-mine" : ""}">${columns.map(([key]) => playerCell(player, key, {phoneKeys, before, stats, sorted})).join("")}</tr>`).join("");
 }
 
 // the filter chips, `positions` the league's (lib/rules.js lineupPositions); the Owner row has Mine and the Watching star only for a member logged in.

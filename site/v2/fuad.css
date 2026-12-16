@@ -3871,12 +3871,6 @@ body #fuad-home select {
 /* Players: fixed column widths, so filtering doesn't make the columns jump */
 #fuad-rosters .fuad-player-table { table-layout: fixed; }
 
-#fuad-rosters .fuad-player-table .fuad-col-position { width: 56px; }
-
-#fuad-rosters .fuad-player-table .fuad-col-nfl { width: 60px; }
-
-#fuad-rosters .fuad-player-table .fuad-col-bye { width: 52px; }
-
 #fuad-rosters .fuad-player-table .fuad-col-projected,
 #fuad-rosters .fuad-player-table .fuad-col-points { width: 76px; }
 
@@ -3891,6 +3885,31 @@ body #fuad-home select {
 #fuad-rosters .fuad-player-table .fuad-col-owner { width: auto; }
 
 #fuad-rosters .fuad-player-table td { overflow-wrap: break-word; vertical-align: middle; }
+
+/* a desktop's position, team and bye on a line under the name (a phone has its own line there) */
+#fuad-rosters .fuad-player-table .fuad-desktop-meta { display: none; }
+
+/* a desktop's table, where every column shows: the figures right-aligned, unlike the other desktop
+   tables' (the end of this file), so places line up down a column and each heading, which wraps to its
+   right edge, sits over its figures; the sorted column the brightest, the figures soft, the years and
+   team muted, so the eye finds what the list is in order of */
+@media (min-width: 64.01em) {
+    #fuad-rosters .fuad-player-table .fuad-desktop-meta { display: block; margin-top: 2px; font-size: 12px; }
+    /* the name's touch height would leave the line under it a row of its own; the hit area reaches past it (::after) */
+    #fuad-rosters .fuad-player-table tbody .fuad-name { min-height: 0; }
+    #fuad-rosters .fuad-player-table.fuad-table .fuad-num { text-align: right; }
+    #fuad-rosters .fuad-player-table .fuad-num { padding-right: 14px; }
+    /* the last column's heading as its figures, which the rows' last-cell padding sets */
+    #fuad-rosters .fuad-player-table thead .fuad-num:last-child { padding-right: 8px; }
+    #fuad-rosters .fuad-player-table tbody td { color: var(--fuad-soft); }
+    #fuad-rosters .fuad-player-table tbody td.fuad-player-aside { color: var(--fuad-muted); }
+    /* a dash, or a figure dimmed under the hub's minimum, stays as dim sorted */
+    #fuad-rosters .fuad-player-table tbody td.fuad-sorted:not(.fuad-muted):not(.fuad-below) { color: var(--fuad-text); font-weight: 600; }
+    /* the player as wide as a long name and his line, the team the rest, clear of the figures before it */
+    #fuad-rosters .fuad-player-table:not(.fuad-stats-table) .fuad-col-name { width: 200px; }
+    #fuad-rosters .fuad-player-table:not(.fuad-stats-table) .fuad-col-owner,
+    #fuad-rosters .fuad-player-table:not(.fuad-stats-table) tbody td:last-child { padding-left: 32px; }
+}
 
 @media (max-width: 48em) {
     #fuad-rosters .fuad-player-table .fuad-col-projected,
@@ -3927,8 +3946,8 @@ body #fuad-home select {
 
 #fuad-rosters .fuad-show-note { align-self: center; margin-left: 4px; }
 
-/* Stats: more columns than fit, so the table scrolls sideways inside itself, the player (and a
-   desktop's position) staying; each column as wide as its figures, its heading wrapping */
+/* Stats: more columns than fit, so the table scrolls sideways inside itself, the player staying;
+   each column as wide as its figures, its heading wrapping */
 #fuad-rosters .fuad-players-scroll.fuad-stats-scroll { overflow-x: auto; }
 #fuad-rosters .fuad-player-table.fuad-stats-table { table-layout: auto; width: max-content; min-width: 100%; }
 #fuad-rosters .fuad-stats-table th:not(.fuad-col-name):not(.fuad-team),
@@ -3937,16 +3956,15 @@ body #fuad-home select {
 #fuad-rosters .fuad-stats-table thead .fuad-sort { display: inline-block; max-width: 84px; white-space: normal; text-align: right; }
 #fuad-rosters .fuad-stats-table .fuad-col-name,
 #fuad-rosters .fuad-stats-table .fuad-team { box-sizing: border-box; width: 180px; min-width: 180px; max-width: 180px; }
-#fuad-rosters .fuad-stats-table .fuad-col-position { box-sizing: border-box; width: 48px; min-width: 48px; }
-#fuad-rosters .fuad-stats-table .fuad-pin { position: sticky; left: 0; z-index: 1; background: var(--fuad-panel); }
+/* its shadow over the figures that scroll under it (a phone's: a line, below) */
+#fuad-rosters .fuad-stats-table .fuad-pin { position: sticky; left: 0; z-index: 1; background: var(--fuad-panel); box-shadow: 8px 0 8px -8px rgba(0, 0, 0, 0.7); }
 #fuad-rosters .fuad-stats-table .fuad-row-mine .fuad-pin { background: var(--fuad-quiet); }
-#fuad-rosters .fuad-stats-table .fuad-pin-next { left: var(--fuad-stats-name, 180px); box-shadow: 8px 0 8px -8px rgba(0, 0, 0, 0.7); }
 #fuad-rosters .fuad-stats-groups > * { padding-bottom: 0; border-top: 0; border-bottom: 0; }
 /* the empty cells over the pinned and first columns, unruled as the rows' rule above every td would rule them */
 #fuad-rosters .fuad-stats-groups > td { border-top: 0; }
 #fuad-rosters .fuad-stats-group { text-align: left; }
 /* the group's name stays in sight beside the pinned columns as its columns scroll under them */
-#fuad-rosters .fuad-stats-group > span { display: block; position: sticky; left: calc(var(--fuad-stats-name, 180px) + 56px); padding: 0 0 4px 8px; border-bottom: 1px solid var(--fuad-rule); }
+#fuad-rosters .fuad-stats-group > span { display: block; position: sticky; left: var(--fuad-stats-name, 180px); padding: 0 0 4px 8px; border-bottom: 1px solid var(--fuad-rule); }
 #fuad-rosters .fuad-stats-table .fuad-below { color: var(--fuad-faint); }
 /* faint is under 3:1 on the own row's quiet in Night Game */
 #fuad-rosters .fuad-stats-table .fuad-row-mine .fuad-below { color: var(--fuad-muted); }
@@ -7001,7 +7019,7 @@ html:not(.fuad-trades-on) #fuad-trades { display: none; }
 
 /* desktop tables: numbers and short text (NFL, Pos, Opp, Bye) centered in their columns, so the space
    between neighbors is even; names and long text stay left. Last in the file: each screen's own
-   right-aligned rule comes earlier. */
+   right-aligned rule comes earlier. Players' figures stay right-aligned (its own rule, stronger). */
 @media (min-width: 48.01em) {
     #fuad-league .fuad-table .fuad-num,
     #fuad-rosters .fuad-table .fuad-num,

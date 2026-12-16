@@ -92,7 +92,7 @@ const pool = [
 test("Players with values: Redraft and Dynasty after Years under one Value heading, a phone picking them with Show", () => {
     const read = {...readValues(file()), format: "superflex, TE premium"};
     const points = playerLayout({before: false, season: 2026, values: read});
-    assert.deepEqual(points.columns.map(([key]) => key), ["name", "position", "nfl", "bye", "projected", "points", "salary", "years", "redraft", "dynasty", "owner"]);
+    assert.deepEqual(points.columns.map(([key]) => key), ["name", "projected", "points", "salary", "years", "redraft", "dynasty", "owner"]);
     assert.deepEqual(points.phoneKeys, ["projected", "points"]);
     const frame = playersFrame(points, "");
     // one header row, for the fixed layout's widths: the Value label drawn from the first's cell, and

@@ -826,15 +826,21 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   only. The popup asks for the file as it opens, as it does the contracts, and Pages' cache keeps it
   10 minutes; one that can't be had or read leaves the section out, logged, and rules that can't be
   had leave out the expected points.
+- **Rosters › Players on a desktop** (past 1024px) has each player's position, NFL team and bye on a
+  line under his name, not in columns of their own, so a row's figures stand apart from who he is;
+  there's no sort by bye. Its figures are right-aligned, unlike the other desktop tables' centered ones,
+  so places line up down a column and each heading, which wraps to its right edge, sits over its
+  figures. The sorted column is the brightest, the other figures softer, the years and team muted, so
+  the eye finds what the list is in order of, with no color added (each has one meaning, fuad.css).
 - **Rosters › Players has a Stats view** of the same figures, to sort across players: a desktop's Show
   row picks the whole table (Contract) or Stats, a phone's (to 1024px, as the values' columns) its two
   number columns or Stats (a desktop's Contract going back to the phone's last pick). Stats keeps the
-  player, position, team, Proj and Pts, then the season's expected points (each week's, scored as the
+  player (his position and team under his name), Proj and Pts, then the season's expected points (each week's, scored as the
   popup's, summed; none before week 1, as the popup has none for last season) and the usage and advanced figures
   under their headings ("2026 usage · WR"): with one position picked its popup rows, each pair
   (expected and actual TDs and yards) split in two, and with none or several the usage every position
   has, the Show row saying "Pick a position for more detailed stats." It scrolls sideways inside
-  itself with the player pinned (and on a desktop his position); a phone keeps only Pts and the
+  itself with the player pinned; a phone keeps only Pts and the
   figures, the rest under the name. The Players list scrolls with the page, with a copy of its
   headings at the window's top laid over the table's own (which a screen reader and the keyboard
   use), and a desktop's Stats' sideways scrollbar at the window's foot, both kept in step by
