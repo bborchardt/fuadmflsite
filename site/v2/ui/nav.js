@@ -108,8 +108,8 @@ export function sections({base, leagueId, franchiseId, rebuilt = []}) {
             {name: "Scores", href: page("ajax_ls"), match: {paths: ["ajax_ls"], options: ["22"]}},
             {name: "Standings", href: tab("Standings"), match: {paths: ["standings"], tabs: ["Standings"]}},
             {name: "Power", href: option("101"), match: {options: ["101"]}},
-            // MFL has no page for it, so it shows once v2 draws it
-            {name: "Winners", href: null, match: {}}
+            // MFL has no page for it, so it shows once v2 draws it; the accounting report its heading links is under it (routes.js)
+            {name: "Winners", href: null, match: routesMatch("League/Winners")}
         ]},
         {name: "Moves", views: [
             // and MFL's own pages under them: editing a claim (O=255), offering or answering a trade, IR's form
@@ -163,8 +163,13 @@ export function ownHref(all, href, {origin, season, leagueId, franchiseId, teamH
         return url.pathname === `/${season}/options` && ["01", "07"].includes(params.get("O")) && /^\d{4}$/.test(team) && team !== "0000"
             ? teamHref(team) : null;
     }
-    // a view v2 draws, not a login page or MFL's page itself; Home's pages (All moves, Rules) are pages of their own
-    const found = locate(all, pageOf(url), franchiseId);
+    // a view v2 draws, not a login page or MFL's page itself; Home's pages (All moves, Rules) and a
+    // page under a view (routes.js `under`: Winners' Accounting) are pages of their own
+    const page = pageOf(url);
+    if (ROUTES.some((route) => route.under && pageMatches(route.match, page, franchiseId))) {
+        return null;
+    }
+    const found = locate(all, page, franchiseId);
     const view = found && found.view;
     return view && !view.login && view.href.includes("/home/") ? view.href : null;
 }

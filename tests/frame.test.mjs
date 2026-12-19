@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {REBUILT, basicHref, leavesPage, locate, ownHref, pageOf, sections, teamLinks, viewHash} from "../site/v2/ui/nav.js";
+import {REBUILT, basicHref, leavesPage, locate, ownHref, pageOf, rebuiltFor, sections, teamLinks, viewHash} from "../site/v2/ui/nav.js";
 import {readFileSync} from "node:fs";
 import {contextLine, draftDays, draftPicked} from "../site/v2/ui/context.js";
 
@@ -164,10 +164,21 @@ test("a link to MFL's page that a v2 view draws instead leads to the view", () =
         `${base}/lineup?L=48571`, `${base}/options?L=48571&O=05`, `${base}/add_drop?L=48571`, `${base}/options?L=48571&O=03`,
         `${base}/options?L=48571&O=09`, `${base}/options?L=48571&O=15`, `${base}/options?L=48571&O=100`,
         `${base}/options?L=48571&O=01`, `${base}/options?L=48571&O=07&F=0000`, `${base}/options?L=48571&O=22&W=3`,
-        `${base}/options?L=50965&O=101`, "https://www44.myfantasyleague.com/2025/options?L=48571&O=101", "javascript:chat_window('x')"
+        `${base}/options?L=50965&O=101`, "https://www44.myfantasyleague.com/2025/options?L=48571&O=101", "javascript:chat_window('x')",
+        `${base}/accounting_report?L=48571`
     ]) {
         assert.equal(own(href), null, href);
     }
+    // Winners' Accounting link, which v2 draws for a member and leaves MFL's for the commissioner
+    assert.equal(own(`${base}/accounting_report?L=48571`, "0000"), null);
+    assert.equal(own(`${base}/accounting_report?L=48571`, null), null);
+    // a member's Moves views are drawn on the home page: MFL's pages for them lead there
+    const member = (href) => ownHref(sections({base, leagueId: "48571", franchiseId: "0001", rebuilt: rebuiltFor("0001")}), href, {
+        origin: "https://www44.myfantasyleague.com", season: 2026, leagueId: "48571", franchiseId: "0001", teamHref: teamLinks(`${home}#rosters-teams`)
+    });
+    assert.equal(member(`${base}/add_drop?L=48571`), `${home}#moves-add`);
+    assert.equal(member(`${base}/options?L=48571&O=257`), `${home}#moves-drop`);
+    assert.equal(member(`${base}/accounting_report?L=48571`), null);
     // logged out, Lineup's page is v2's login page: MFL's own login screen stays MFL's
     assert.equal(own(`${base}/lineup?L=48571`, null), null);
 });

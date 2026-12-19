@@ -2,8 +2,8 @@
 // Winners and Champions, from what league.js and scores.js load (league-model.js's shapes).
 
 import {esc} from "./html.js";
-import {figure, oneLineTimes, clock, dayText} from "./format.js";
-import {gameText, ledger, pairLines, powerFacts, payoutSettings, recordText, winningsLine} from "./league-model.js";
+import {figure, ledger, oneLineTimes, clock, dayText} from "./format.js";
+import {gameText, pairLines, powerFacts, payoutSettings, recordText, winningsLine} from "./league-model.js";
 import {withIcon} from "./team-pictures.js";
 
 // "R. Stevenson" on phones, the full name on desktop

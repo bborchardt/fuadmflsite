@@ -37,6 +37,12 @@ export const contractYears = (player) => (player.years > 0 ? yearsText(player.ye
 
 // "Thu Oct 8"
 export const dayText = (seconds) => new Date(seconds * 1000).toLocaleDateString("en-US", {weekday: "short", month: "short", day: "numeric", timeZone: TIME_ZONE}).replace(",", "");
+// Winners' and Accounting's money: always to the cent, thousands separated ("$1,234.50", "−$15.00"); "—" not known
+export const ledger = (value) => (typeof value !== "number" || !Number.isFinite(value) ? "—"
+    : `${value < 0 ? "−" : ""}$${Math.abs(value).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}`);
+
+// "Oct 8"
+export const dateText = (seconds) => new Date(seconds * 1000).toLocaleDateString("en-US", {month: "short", day: "numeric", timeZone: TIME_ZONE});
 // "7:42 p.m.", or "7:42 p.m. CT" where the device's clock differs
 export const clock = (seconds) => new Date(seconds * 1000).toLocaleTimeString("en-US", {hour: "numeric", minute: "2-digit", timeZone: TIME_ZONE})
     .replace(/\s?AM$/, " a.m.").replace(/\s?PM$/, " p.m.") + zoneLabel(seconds);
