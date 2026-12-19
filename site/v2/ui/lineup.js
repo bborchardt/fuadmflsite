@@ -13,6 +13,7 @@ import {sendForAnswer} from "./moves.js";
 import {strict} from "./checked.js";
 import {pageChanged, placeholders, retryCutOff} from "./panel.js";
 import {anchored, drawHere, markSaving} from "./here.js";
+import {closedNote, seasonClosed} from "./closed.js";
 import {relayoutWhenTurned} from "./turned.js";
 import {draftPicked, seasonFacts, seasonStarted, settledPastDraft} from "./context.js";
 import {
@@ -323,6 +324,12 @@ export async function drawLineup({context, franchiseId, irHref, addHref, source 
     // drawn at once, so MFL's form doesn't show while the season's phase is read
     mount.innerHTML = `<section class="fuad-panel">${placeholders(8)}</section>`;
     show();
+    // on MFL's own page; on the home page drawHere asks before reading it
+    const note = given ? null : await seasonClosed(context, "Lineup");
+    if (note) {
+        mount.innerHTML = note;
+        return;
+    }
     // the week's projections, as Scores has them (ui/projections.js), read meanwhile
     const shownWeek = (readLineupPage(doc) || {}).week;
     const feedRead = weekFeed(context, shownWeek);
@@ -333,11 +340,15 @@ export async function drawLineup({context, franchiseId, irHref, addHref, source 
     }
     let form = lineupForm(doc);
     const page = readLineupPage(doc);
-    // not the form v2 knows (MFL changed it), or MFL's refusal in its place (the season over, a roster
-    // to fix first): MFL's own page, restyled
+    // not the form v2 knows (MFL changed it), or MFL's refusal in its place (a roster to fix first):
+    // MFL's own page, restyled. The season over is said in a line, here once the day's facts are read,
+    // as a browser with no copy of them yet doesn't know before
     if (!form || !page || !page.players.length) {
         if (!lineupRefusal(doc)) {
             pageChanged("Submit Lineup page");
+        } else if (await seasonFacts(context).then((facts) => Boolean(facts.seasonEnd) && Date.now() >= facts.seasonEnd, () => false)) {
+            mount.innerHTML = closedNote(`The ${esc(context.season)} season is over.`);
+            return;
         }
         if (standAside) {
             standAside();
@@ -668,6 +679,7 @@ export function drawLineupHere({context, franchiseId, irHref, addHref}) {
     return drawHere({
         id: "fuad-lineup", on: "fuad-lineup-on", tap: "Lineup", what: "your lineup",
         url: `${window.location.origin}/${context.season}/lineup?L=${encodeURIComponent(context.leagueId)}`,
+        closed: () => seasonClosed(context, "Lineup"),
         draw: ({source, mount, standAside}) => drawLineup({context, franchiseId, irHref, addHref, source, mount, standAside})
     });
 }

@@ -4105,6 +4105,19 @@ html:not(.fuad-lineup-on) #fuad-lineup { display: none; }
 
 #fuad-lineup .fuad-lineup-note { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px; }
 
+/* a screen that can't be used, as a line in its place (ui/closed.js) */
+#fuad-lineup .fuad-closed-note,
+#fuad-add .fuad-closed-note,
+#fuad-drop .fuad-closed-note,
+#fuad-ir .fuad-closed-note,
+#fuad-trades .fuad-closed-note { padding: 16px; }
+
+#fuad-lineup .fuad-closed-note a,
+#fuad-add .fuad-closed-note a,
+#fuad-drop .fuad-closed-note a,
+#fuad-ir .fuad-closed-note a,
+#fuad-trades .fuad-closed-note a { font-weight: 600; }
+
 #fuad-lineup .fuad-button {
     display: inline-flex;
     align-items: center;

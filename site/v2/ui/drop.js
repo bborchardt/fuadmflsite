@@ -15,6 +15,7 @@ import {changeTone, signed, surname, teamState, usedTone} from "./moves-model.js
 import {checkDrop, dropRows, readRoster} from "./drop-model.js";
 import {contractYears, money} from "./format.js";
 import {replaceEntry} from "./dialog.js";
+import {seasonClosed} from "./closed.js";
 import {drawHere, markSaving} from "./here.js";
 import {askedPlayer} from "./nav.js";
 
@@ -65,6 +66,13 @@ export async function drawDrop({context, franchiseId, source = document, mount: 
     // commissioner's view stays MFL's
     if (!franchiseId || franchiseId === "0000") {
         standAside();
+        return;
+    }
+    // on MFL's own page; on the home page drawHere asks before reading it
+    const note = given ? null : await seasonClosed(context, "Moves");
+    if (note) {
+        mount.innerHTML = note;
+        show();
         return;
     }
     const form = dropForm(source);
@@ -296,6 +304,7 @@ export function drawDropHere({context, franchiseId}) {
         id: "fuad-drop", on: "fuad-drop-on", tap: "Moves/Drop", what: "your roster",
         url: `${window.location.origin}/${context.season}/options?L=${encodeURIComponent(context.leagueId)}&O=257`,
         reads: () => loadData(context, franchiseId),
+        closed: () => seasonClosed(context, "Moves"),
         draw: ({source, mount, standAside, flash, again, reads}) => drawDrop({context, franchiseId, source, mount, standAside, flash, again, reads})
     });
 }
