@@ -38,14 +38,14 @@ export async function run(ctx, {built, rosters, playerNames}) {
     const describe = (team) => {
         const teamName = teamNameIn(built, team.franchiseId);
         const over = team.active > ROSTER_MAX
-            ? ` That puts ${teamName} at ${team.active} active players, over ${ROSTER_MAX}, for it to cut by next season's cut-down date.`
+            ? ` ${teamName} now has ${team.active} active players; it must be at ${ROSTER_MAX} by next season's cut-down date.`
             : "";
         return {teamName, players: team.playerIds.map(name).join(", "), over};
     };
     if (!ctx.apply.irActivations) {
         for (const team of teams) {
             const {teamName, players, over} = describe(team);
-            choreLog(`${wouldPrefix("IR_ACTIVATIONS")} activate ${players} from injured reserve for ${teamName}.${over}`);
+            choreLog(`${wouldPrefix("IR_ACTIVATIONS")} move ${players} off IR for ${teamName}.${over}`);
         }
         return;
     }
@@ -59,12 +59,12 @@ export async function run(ctx, {built, rosters, playerNames}) {
         try {
             await mflImport("ir", null, {FRANCHISE_ID: team.franchiseId, ACTIVATE: team.playerIds.join(",")});
         } catch (error) {
-            failed.push(`${teamName}'s (${players}): ${error.message}`);
+            failed.push(`${teamName}'s ${players} off IR (${error.message.replace(/^MFL's ir import failed: /, "")})`);
             continue;
         }
-        choreLog(`Activated ${players} from injured reserve for ${teamName}.${over}`);
+        choreLog(`Moved ${players} off IR for ${teamName}.${over}`);
     }
     if (failed.length) {
-        throw new Error(`these weren't activated: ${failed.join("; ")}. The next run tries again.`);
+        throw new Error(`MFL refused moving ${failed.join("; ")}. The next run tries again.`);
     }
 }

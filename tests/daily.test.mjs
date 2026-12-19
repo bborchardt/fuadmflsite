@@ -686,12 +686,12 @@ function withIR() {
     return exports;
 }
 const SEASON_OVER = "2027-01-09T12:00:00Z";
-const irEntries = (result) => result.entries.filter((entry) => /injured reserve|IR activations/.test(entry));
+const irEntries = (result) => result.entries.filter((entry) => /off IR|IR activations/.test(entry));
 const irImports = (result) => imports(result).filter((data) => data.TYPE === "ir");
 
 test("IR activations: once the championship week is over, every player on IR goes back to his team's active roster", () => {
     const alpha = "A0 Hurt, A1 Hurt, A2 Hurt, A3 Hurt, A4 Hurt, A5 Hurt, A6 Hurt, A7 Hurt";
-    const over = " That puts Alpha at 31 active players, over 30, for it to cut by next season's cut-down date.";
+    const over = " Alpha now has 31 active players; it must be at 30 by next season's cut-down date.";
     // before the championship week's last game is over (4 Jan 2027), nothing
     const inSeason = run({scenario: {exports: withIR()}, env: {...LOGIN, IR_ACTIVATIONS: "apply"}, now: "2027-01-03T12:00:00Z"});
     assert.equal(inSeason.status, 0, inSeason.stdout);
@@ -702,8 +702,8 @@ test("IR activations: once the championship week is over, every player on IR goe
     const logged = run({scenario: {exports: withIR()}, env: LOGIN, now: SEASON_OVER});
     assert.equal(logged.status, 0, logged.stdout);
     assert.deepEqual(irEntries(logged), [
-        `IR_ACTIVATIONS isn't "apply": would activate ${alpha} from injured reserve for Alpha.${over}`,
-        "IR_ACTIVATIONS isn't \"apply\": would activate 499 from injured reserve for Beta."
+        `IR_ACTIVATIONS isn't "apply": would move ${alpha} off IR for Alpha.${over}`,
+        "IR_ACTIVATIONS isn't \"apply\": would move 499 off IR for Beta."
     ]);
     assert.deepEqual(irImports(logged), []);
     // nothing for the commissioner: the roster limit is off until the cut-down date
@@ -716,8 +716,8 @@ test("IR activations: once the championship week is over, every player on IR goe
         {TYPE: "ir", L: "48571", FRANCHISE_ID: "0002", ACTIVATE: "499"}
     ]);
     assert.deepEqual(irEntries(applied), [
-        `Activated ${alpha} from injured reserve for Alpha.${over}`,
-        "Activated 499 from injured reserve for Beta."
+        `Moved ${alpha} off IR for Alpha.${over}`,
+        "Moved 499 off IR for Beta."
     ]);
 
     // with no one on IR, nothing is sent
@@ -732,8 +732,8 @@ test("IR activations: one team's refusal leaves the others, and fails the run; w
     assert.equal(refused.status, 1);
     assert.deepEqual(irImports(refused).map((data) => data.FRANCHISE_ID), ["0001", "0002"]);
     assert.deepEqual(irEntries(refused), [
-        "Activated 499 from injured reserve for Beta.",
-        "IR activations: these weren't activated: Alpha's (A0 Hurt, A1 Hurt, A2 Hurt, A3 Hurt, A4 Hurt, A5 Hurt, A6 Hurt, A7 Hurt): MFL's ir import failed: Invalid player. The next run tries again."
+        "Moved 499 off IR for Beta.",
+        "IR activations: MFL refused moving Alpha's A0 Hurt, A1 Hurt, A2 Hurt, A3 Hurt, A4 Hurt, A5 Hurt, A6 Hurt, A7 Hurt off IR (Invalid player). The next run tries again."
     ]);
 
     const anonymous = run({scenario: {exports: withIR()}, env: {IR_ACTIVATIONS: "apply"}, now: SEASON_OVER});
@@ -744,7 +744,7 @@ test("IR activations: one team's refusal leaves the others, and fails the run; w
     const dry = run({scenario: {exports: withIR()}, env: {...DRY, ...LOGIN, IR_ACTIVATIONS: "apply"}, now: SEASON_OVER});
     assert.equal(dry.status, 0, dry.stdout);
     assert.deepEqual(irImports(dry), []);
-    assert.match(dry.summary, /Dry run: would activate 499 from injured reserve for Beta\./);
+    assert.match(dry.summary, /Dry run: would move 499 off IR for Beta\./);
 });
 
 const ALL_APPLY = {DROP_PENALTIES: "apply", CONTRACT_YEARS: "apply", PAYOUTS: "apply"};
