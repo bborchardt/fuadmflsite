@@ -110,9 +110,15 @@ SCREENS = {
     # Sunday 10 a.m. CT, then 12:10 p.m., the pair locked at 11:55
     "lineup-backups": (f"/2026/lineup?L={LEAGUE}", {"settings": BACKUPS_ON, "now": "2026-10-18T15:00:00Z"}),
     "lineup-backups-locked": (f"/2026/lineup?L={LEAGUE}", {"settings": BACKUPS_ON, "now": "2026-10-18T17:10:00Z"}),
-    # the same four on the home page (`#lineup`), drawn from MFL's lineup page fetched there, as a
+    # a season the league has renewed from (its export lists 2027), and one whose championship week is
+    # over, MFL refusing a lineup ("…does not play during week 23"): a line in Lineup's place
+    # (ui/closed.js), on MFL's page once the facts are read, as a first page has no copy of them yet
+    "lineup-renewed": (f"/2026/lineup?L={LEAGUE}", {"renewed": True}),
+    "lineup-over": (f"/2026/lineup?L={LEAGUE}", {"now": "2027-01-15T18:00:00Z", "page:lineup": "lineup-refused.html"}),
+    # the same on the home page (`#lineup`), drawn from MFL's lineup page fetched there, as a
     # member's Lineup is
     **{f"{name}-here": (f"/2026/home/{LEAGUE}#lineup", swaps) for name, swaps in [
+        ("lineup-renewed", {"renewed": True}), ("lineup-over", {"now": "2027-01-15T18:00:00Z", "page:lineup": "lineup-refused.html"}),
         ("lineup", {}), ("lineup-locked", {"page:lineup": "lineup-locked.html", "now": "2026-10-18T16:33:38Z"}),
         ("lineup-backups", {"settings": BACKUPS_ON, "now": "2026-10-18T15:00:00Z"}),
         ("lineup-backups-locked", {"settings": BACKUPS_ON, "now": "2026-10-18T17:10:00Z"})]},
@@ -231,6 +237,10 @@ for _how in ["lands", "fails", "fails-made", "refuses", "unread", "lands-noteam"
 for _how in ["lands", "fails", "fails-made", "refuses", "then-fails"]:
     SCREENS[f"counter-{_how}"] = (SCREENS["propose"][0] + "#counter-1003", {**SCREENS["trades-offer"][1], "moves": _how})
     SEEDS[f"counter-{_how}"] = [["send"], ["next", "next", "send"]]
+# a season the league has renewed from: a line in each move's place (ui/closed.js)
+for _move, _path in [("add", f"/2026/add_drop?L={LEAGUE}"), ("drop", f"/2026/options?L={LEAGUE}&O=257"),
+                     ("ir", f"/2026/options?L={LEAGUE}&O=18"), ("trades", f"/2026/options?L={LEAGUE}&O=05")]:
+    SCREENS[f"{_move}-renewed"] = (_path, {"renewed": True})
 # Add, Drop, IR and Trades' list on the home page (`#moves-add`, `#moves-drop`, `#moves-ir`,
 # `#moves-trades`), drawn from MFL's page fetched there: each move as on MFL's page, its outcome read
 # afresh rather than reloaded (so no planted -done or -warn line). Not -fallback: on the home page checks
@@ -239,6 +249,11 @@ for _name in [name for name in list(SCREENS) if name.split("-")[0] in ("add", "d
     SCREENS[f"{_name}-here"] = (f"/2026/home/{LEAGUE}#moves-{_name.split('-')[0]}", SCREENS[_name][1])
     if _name in SEEDS:
         SEEDS[f"{_name}-here"] = SEEDS[_name]
+# the commissioner having taken a right from the teams: MFL's refusal from 2025's site, fetched on the home
+# page, read as that move closed (ui/closed.js). Only there: the saved page's header loads v2 through
+# start.js, for 2025's league, so on MFL's own page it wouldn't run here
+for _move, _swap in [("add", "page:add_drop"), ("ir", "page:ir"), ("trades", "page:trades")]:
+    SCREENS[f"{_move}-no-right-here"] = (f"/2026/home/{LEAGUE}#moves-{_move}", {_swap: f"fixtures/{_move}-refused-2025.html"})
 # Trades' proposal and counter on the home page, a page under the list (`#moves-trades/0002`, its counter
 # `/counter-1003`), the same steps as on MFL's proposal page
 for _name in [name for name in list(SCREENS) if name.split("-")[0] in ("propose", "counter") and not name.endswith(("-done", "-fallback", "-here"))]:
@@ -419,6 +434,9 @@ def skin_css(path, folder):
 
 
 def sample_path(name):
+    # "fixtures/…": a page tests/fixtures holds, MFL's refusals from 2025's site after its season
+    if name.startswith("fixtures/"):
+        return REPO / "tests" / name
     return BOARD_PAGES / name if name.startswith("mb-") else SAMPLES / name
 
 
@@ -771,7 +789,7 @@ class Mfl:
             if option == "257":
                 return "drop-O257.html"
             if option == "18":
-                return "ir-O18.html"
+                return self.swaps.get("page:ir", "ir-O18.html")
             if option == "05":
                 return "trade-propose-0002.html" if "FRANCHISE" in query else self.swaps.get("page:trades", "trades-O05.html")
             if option == "101":

@@ -10,11 +10,12 @@ import {pageFetch} from "./page-fetch.js";
 import {strict, unlessChanged} from "./checked.js";
 import {pageChanged, placeholders} from "./panel.js";
 import {Refused, WIDE, failedLine, leaveFlash, limitsApply, loadData, loadFailed, readBack, refusal, rosterStatuses, send, takeFlash} from "./moves.js";
-import {readRightsRefusal, teamState} from "./moves-model.js";
+import {RIGHT_CLOSED, readRightsRefusal, teamState} from "./moves-model.js";
 import {checkIR, dropChoices, injuryReport, irBlockText, irFields, irGroups, movesText, readIRPage, rosterFromPage, savedMoves} from "./ir-model.js";
 import {controlSelector, irMarkup, loadingMarkup, moveCount} from "./ir-view.js";
 import {replaceEntry} from "./dialog.js";
 import {drawHere, markSaving} from "./here.js";
+import {closedNote, seasonClosed} from "./closed.js";
 import {askedPlayer} from "./nav.js";
 
 const FLASH_KEY = "fuad.irFlash";
@@ -53,12 +54,24 @@ export async function drawIR({context, franchiseId, dropHref, source = document,
         standAside();
         return;
     }
+    // on MFL's own page; on the home page drawHere asks before reading it
+    const note = given ? null : await seasonClosed(context, "Moves");
+    if (note) {
+        mount.innerHTML = note;
+        show();
+        return;
+    }
     const page = readIRPage(source, franchiseId);
-    // not the page v2 knows (MFL changed it), another team's, or the teams' IR right taken away: MFL's
-    // own page, restyled
+    // the teams' IR right taken away: a line saying IR is closed; not the page v2 knows (MFL changed
+    // it), or another team's: MFL's own page, restyled
     if (!page) {
         const form = [...source.querySelectorAll("form")].find((node) => /\/ir$/.test(node.getAttribute("action") || "") && node.elements.FRANCHISE_ID);
-        if (form ? form.elements.FRANCHISE_ID.value === franchiseId : !readRightsRefusal(source, "Injured Reserve")) {
+        if (!form && readRightsRefusal(source, "Injured Reserve")) {
+            mount.innerHTML = closedNote(RIGHT_CLOSED["Injured Reserve"]);
+            show();
+            return;
+        }
+        if (!form || form.elements.FRANCHISE_ID.value === franchiseId) {
             pageChanged("Injured Reserve page");
         }
         standAside();
@@ -279,6 +292,7 @@ export function drawIRHere({context, franchiseId, dropHref}) {
         id: "fuad-ir", on: "fuad-ir-on", tap: "Moves/IR", what: "your IR moves",
         url: `${window.location.origin}/${context.season}/options?L=${encodeURIComponent(context.leagueId)}&O=18`,
         reads: () => irReads(context, franchiseId),
+        closed: () => seasonClosed(context, "Moves"),
         draw: ({source, mount, standAside, flash, again, reads}) => drawIR({context, franchiseId, dropHref, source, mount, standAside, flash, again, reads})
     });
 }

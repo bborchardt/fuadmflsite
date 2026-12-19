@@ -136,6 +136,14 @@ export function settledPastDraft({season}) {
     return Boolean(facts && (facts.drafted || (facts.week1 && seasonStarted(facts))));
 }
 
+// Whether the season's championship week has ended, by the facts last read however long ago (its end
+// doesn't move within a season), so Lineup needn't wait for the day's read. False when no copy says so.
+export function seasonEnded({season}, now = Date.now()) {
+    const entry = saved(factsKey(season, viewerOf()));
+    const facts = entry && entry.value;
+    return Boolean(facts && facts.seasonEnd && now >= facts.seasonEnd);
+}
+
 export async function loadContext(context) {
     const facts = await seasonFacts(context);
     return contextLine({
@@ -167,10 +175,18 @@ export function withoutOwners(league) {
     return {...league, franchises: {...league.franchises, franchise: Array.isArray(teams) ? teams.map(strip) : strip(teams)}};
 }
 
-// Whether MFL's league export (its `league`) lists a season after `season`: the league has renewed,
-// so today's values aren't that season's (it shows its copy, ui/nfl-values.js). One without a history (a league's first
+// The newest season MFL's league export (its `league`) lists after `season`, {year, url}, or null: the
+// league has renewed, so today's values aren't that season's (it shows its copy, ui/nfl-values.js),
+// and Lineup and Moves send members on (ui/closed.js). One without a history (a league's first
 // season) has none.
-export function laterSeason(league, season) {
+export function newerSeason(league, season) {
     const history = league && league.history;
-    return asArray(history && history.league).some((entry) => Number(entry && entry.year) > Number(season));
+    const later = asArray(history && history.league).filter((entry) => Number(entry && entry.year) > Number(season));
+    if (!later.length) {
+        return null;
+    }
+    const newest = later.reduce((best, entry) => (Number(entry.year) > Number(best.year) ? entry : best));
+    return {year: Number(newest.year), url: typeof newest.url === "string" ? newest.url : ""};
 }
+
+export const laterSeason = (league, season) => Boolean(newerSeason(league, season));
