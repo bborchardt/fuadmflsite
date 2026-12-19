@@ -11,7 +11,7 @@ const items = new Map();
 Object.defineProperty(window, "localStorage", {value: {getItem: (key) => (items.has(key) ? items.get(key) : null), setItem: (key, value) => items.set(key, String(value))}});
 globalThis.window = window;
 globalThis.document = document;
-const {CUT_OFF_RETRY, cutOff, drawPanel, failedMarkup, retryCutOff} = await import("../site/v2/ui/panel.js");
+const {CUT_OFF_RETRY, atMost, cutOff, drawPanel, failedMarkup, retryCutOff} = await import("../site/v2/ui/panel.js");
 const {fetchExport} = await import("../site/v2/lib/mfl.js");
 
 const OLD = [{team: "Old"}];
@@ -276,4 +276,11 @@ test("two loads at once: the one asked for first, finishing last, doesn't replac
     await older;
     assert.equal(calls, 3);
     assert.equal(bodyOf(mount).textContent, "newer");
+});
+
+test("what a drawing waits for besides MFL's answer: its value when it's in, nothing once the wait is up or it fails", async () => {
+    assert.equal(await atMost(Promise.resolve("in"), 50), "in");
+    assert.equal(await atMost(new Promise((resolve) => setTimeout(() => resolve("late"), 200)), 20), undefined);
+    assert.equal(await atMost(Promise.reject(new Error("down")), 50), null);
+    assert.equal(await atMost(null, 50), null);
 });

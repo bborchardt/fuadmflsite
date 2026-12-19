@@ -12,7 +12,7 @@ import {kickoffAt, laterSeason, leagueSettings} from "./context.js";
 import {loadValues} from "./nfl-values.js";
 import {pageFetch} from "./page-fetch.js";
 import {strict, unlessChanged} from "./checked.js";
-import {pageChanged, placeholders} from "./panel.js";
+import {atMost, pageChanged, placeholders} from "./panel.js";
 import {
     Refused, WIDE, failedLine, freshTrades, freshTradesMade, leaveFlash, limitsApply, loadData, loadFailed, movesPhase, readBack, refusal, rosterIds, sendMove, takeFlash
 } from "./moves.js";
@@ -148,18 +148,18 @@ export async function drawTrades({context, franchiseId, addHref, teamHref, listH
     // they're today's. Asked once the data is in, so the league's seasons come from the export
     // loadData just kept (moves.js), and only for a league with values, not asking MFL again.
     let values = null;
-    let askedValues = false;
+    let askedValues = null;
     function askValues() {
         if (askedValues) {
-            return;
+            return askedValues;
         }
-        askedValues = true;
-        loadValues().then((read) => read && leagueSettings(context).then((league) => (laterSeason(league, context.season) ? null : read))).then((found) => {
+        askedValues = loadValues().then((read) => read && leagueSettings(context).then((league) => (laterSeason(league, context.season) ? null : read))).then((found) => {
             values = found || null;
             if (values && state.data && shown()) {
                 render();
             }
         }, (error) => console.warn("[fuad] couldn't load the players' values:", error));
+        return askedValues;
     }
     const nameOf = (id) => names().get(id) || "another team";
     const offers = () => offersOf(state.data.fresh.pendingTrades, franchiseId);
@@ -181,9 +181,10 @@ export async function drawTrades({context, franchiseId, addHref, teamHref, listH
         }
     };
 
+    // the values only where they'd show: an open proposal, or an offer made to the member
+    const valuesWanted = () => Boolean(state.data && (proposal ? !closed() : offers().some((offer) => offer.received)));
     function render() {
-        // the values only where they'd show: an open proposal, or an offer made to the member
-        if (state.data && (proposal ? !closed() : offers().some((offer) => offer.received))) {
+        if (valuesWanted()) {
             askValues();
         }
         markSaving(mount, Boolean(state.busy));
@@ -595,6 +596,11 @@ export async function drawTrades({context, franchiseId, addHref, teamHref, listH
 
     async function load() {
         render();
+        // a proposal's values' file asked for beside MFL's reads, as a proposal shows them; the list's
+        // only once it's known to have an offer made to the member
+        if (proposal) {
+            loadValues();
+        }
         try {
             // the screens read both, so neither is kept until both are in: a redraw meanwhile (Back,
             // a phone turned) still shows the placeholder
@@ -608,8 +614,14 @@ export async function drawTrades({context, franchiseId, addHref, teamHref, listH
             loadFailed("Trades", error, body, giveWay);
             return;
         }
+        // prefilled first, so a drawing as the values come in is the proposal as it starts
         if (proposal && !state.expires) {
             prefill();
+        }
+        // drawn with the values where they're wanted, so their columns don't arrive after and move the
+        // sides, but not held up long for them (atMost)
+        if (valuesWanted()) {
+            await atMost(askValues());
         }
         render();
     }

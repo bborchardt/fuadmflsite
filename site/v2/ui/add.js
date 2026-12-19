@@ -7,7 +7,7 @@
 // made the add. MFL's form stays in the page underneath; anything v2 can't read leaves MFL's page.
 
 import {listProjection, weekFeed} from "./projections.js";
-import {pageChanged, placeholders} from "./panel.js";
+import {atMost, pageChanged, placeholders} from "./panel.js";
 import {relayoutWhenTurned} from "./turned.js";
 import {openDialog, replaceEntry} from "./dialog.js";
 import {
@@ -212,28 +212,31 @@ export async function drawAdd({context, franchiseId, source = document, mount: g
     }
     // the member's watch list (watch.js), for the Watching chip; a star in the player popup changes it
     let watched = null;
-    watchList(context).then((list) => {
+    // the list's first drawing with its data, which waits a moment for the values and the watch list
+    // (load): either arriving before it draws with it, not again before it
+    let listDrawn = false;
+    const watching = watchList(context).then((list) => {
         watched = list;
-        if (state.data) {
+        if (state.data && listDrawn) {
             render();
         }
     }, (error) => console.warn("[fuad] couldn't load the watch list:", error));
     // the players' trade values (ui/nfl-values.js), on the league's newest season only, as they're
-    // today's. Asked once the data is in, so the league's seasons come from the export loadData just
-    // kept (moves.js), and only for a league with values, not asking MFL again.
+    // today's. The file is asked for with MFL's reads (load); which season's waits on the data, so the
+    // league's seasons come from the export loadData just kept (moves.js), not asking MFL again.
     let values = null;
-    let askedValues = false;
+    let askedValues = null;
     function askValues() {
         if (askedValues) {
-            return;
+            return askedValues;
         }
-        askedValues = true;
-        loadValues().then((read) => read && leagueSettings(context).then((league) => (laterSeason(league, context.season) ? null : read))).then((found) => {
+        askedValues = loadValues().then((read) => read && leagueSettings(context).then((league) => (laterSeason(league, context.season) ? null : read))).then((found) => {
             values = found || null;
-            if (values && state.data && shown()) {
+            if (values && state.data && listDrawn && shown()) {
                 render();
             }
         }, (error) => console.warn("[fuad] couldn't load the players' values:", error));
+        return askedValues;
     }
     // MFL's most added (top-adds.js), for the % Added column, which shows dashes until they're in;
     // today's, so on the league's newest season only, as the values are
@@ -892,6 +895,8 @@ export async function drawAdd({context, franchiseId, source = document, mount: g
 
     async function load() {
         render();
+        // the values' file asked for beside MFL's reads
+        loadValues();
         try {
             // MFL's own projection where the feed has none
             const [data, feed] = await (reads || addReads(context, franchiseId));
@@ -917,8 +922,11 @@ export async function drawAdd({context, franchiseId, source = document, mount: g
             });
             return;
         }
+        // the list drawn with the values and the watch list, so its columns and chips don't arrive after
+        // and move it, but not held up long for them (atMost)
+        await atMost(Promise.all([askValues(), watching]));
+        listDrawn = true;
         render();
-        askValues();
         askAdded();
         // Rosters' Add opens with its player chosen (`#player-<id>`, on the home page `#moves-add/player-<id>`)
         const asked = askedPlayer(given ? "moves-add" : null);

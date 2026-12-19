@@ -707,7 +707,12 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   starts afresh each visit, as Add writes. Add also has % Added after Pos: MFL's most added across
   its leagues (`topAdds`, docs/mfl.md), each sortable, a dash for a player it doesn't list, those
   after when sorted by it; on a phone, Proj's side of Show pairs it with the projection. It's asked
-  as Add opens and kept 3 hours, and the list doesn't wait for it. Trades shows each player's two and each pick's one, with no
+  as Add opens and kept 3 hours, and the list doesn't wait for it. Players, Add and a Trades proposal
+  ask for the values' file (Players for the usage stats too, both lists for the watch list) beside
+  MFL's reads (Trades' list once it has an offer made to the member), and
+  draw once they're in, waiting at most a second past MFL's answer (`ui/panel.js` atMost), so the
+  columns and chips they add are there from the first drawing rather than moving the list when they
+  arrive; one later than that is drawn in when it comes. Trades shows each player's two and each pick's one, with no
   totals. A proposal's sides add Redraft and Dynasty after Salary from 1024px; narrower, each side
   shows two headed columns, Years and Salary or with Show the two values (starting afresh, as Trades
   writes), since a line of both under each name was busy. An offer to the member and the phone's

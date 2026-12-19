@@ -36,6 +36,14 @@ export function retryCutOff(load, {what, still = () => true}) {
     });
 }
 
+// what a drawing waits for besides MFL's answer (the hub's files, a list kept in the browser), at
+// most `ms`: drawn with it when it's in, so it doesn't arrive after and move what's drawn, but never
+// held up long for it, drawing without it after (and filling it in when it's in)
+export const SIDE_WAIT = 1000;
+export function atMost(promise, ms = SIDE_WAIT) {
+    return Promise.race([Promise.resolve(promise).catch(() => null), new Promise((resolve) => setTimeout(resolve, ms))]);
+}
+
 // "Couldn't load standings." and Retry; when MFL asked to wait, Retry is off until the wait is over.
 // `basic`: the MFL page the view replaces (nav.js basicHref), as Basic view, so a member always has
 // a way on; the site's link rewriting leaves it be (frame.js).

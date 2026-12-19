@@ -6,7 +6,7 @@ import {keepHere, keptHere, onSectionTap} from "./kept.js";
 import {onBack} from "./back.js";
 import {leagueRules, listProjection, weekFeed} from "./projections.js";
 import {API_BASE, asArray, exportSection, exportUrl, fetchExport, numberOf} from "../lib/mfl.js";
-import {drawPanel} from "./panel.js";
+import {atMost, drawPanel} from "./panel.js";
 import {beforeWrite, cached, save, saved} from "./store.js";
 import {lenient} from "./checked.js";
 import {pageFetch} from "./page-fetch.js";
@@ -465,8 +465,9 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
             // the member's watch list (watch.js) for the Watching chip; a star in the player popup changes it
             let watched = null;
             let redrawn = () => {};
+            let watching = null;
             if (viewer) {
-                watchList(context).then((list) => {
+                watching = watchList(context).then((list) => {
                     watched = list;
                     redrawn();
                 }, (error) => console.warn("[fuad] couldn't load the watch list:", error));
@@ -476,8 +477,8 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                     }
                 });
             }
-            // the players' values, today's or the season's copy (ui/nfl-values.js): the list draws
-            // without them and again once they're in
+            // the players' values, today's or the season's copy (ui/nfl-values.js): the list waits a
+            // moment for them (atMost), else draws without them and again once they're in
             let values = null;
             let valuesIn = () => {};
             // asked as the list draws, and again by a later draw while there are none (the league not
@@ -554,6 +555,13 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
             drawPanel(mount, {
                 what: "players", rows: 12, refreshes,
                 load: async () => {
+                    // the values, the stats and the watch list asked beside MFL's reads, so the list draws
+                    // with them (atMost) rather than moving when they're in: a chip or columns added
+                    askValues();
+                    const sideways = Promise.all([asking, beforeSeason().then((before) => {
+                        askStats(before ? season - 1 : season);
+                        return askingStats;
+                    }), watching]);
                     // the week's projections, as Scores has them (ui/projections.js); MFL's own for a player
                     // the feed has none of, as on Lineup and Add
                     const week = Number(window.liveScoringWeek) || 1;
@@ -561,6 +569,7 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                         league(), extras(), beforeSeason(), beforeSeason().then((before) => (before ? null : weekFeed(context, week))),
                         exp("projectedScores", {W: week}, {unknown: true})
                     ]);
+                    await atMost(sideways);
                     const projections = new Map(asArray(projected && projected.playerScore).map((entry) => [entry.id, numberOf(entry.score)]));
                     if (feed) {
                         for (const [id, player] of built.players) {
