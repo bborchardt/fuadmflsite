@@ -36,7 +36,7 @@ export async function run(ctx, {built, rosters, playerNames}) {
     };
     // the limit applies again from the next season's cut-down date (docs/design.md: Roster)
     const describe = (team) => {
-        const teamName = teamNameIn(built, team.franchiseId);
+        const teamName = teamNameIn(built, team.franchiseId).trim();
         const over = team.active > ROSTER_MAX
             ? ` ${teamName} now has ${team.active} active players; it must be at ${ROSTER_MAX} by next season's cut-down date.`
             : "";

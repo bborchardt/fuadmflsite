@@ -682,6 +682,8 @@ function withIR() {
     const ir = (id) => ({id, salary: "1", contractYear: "1", status: "INJURED_RESERVE"});
     exports.rosters.franchise[0].player.push(...Array.from({length: 8}, (_, i) => ir(String(400 + i))));
     exports.rosters.franchise[1].player.push(ir("499"));
+    // as MFL can keep a name, with a space after it
+    exports.league.franchises.franchise[1].name = "Beta ";
     exports.players.player.push(...Array.from({length: 8}, (_, i) => ({id: String(400 + i), name: `Hurt, A${i}`, position: "RB", team: "BUF"})));
     return exports;
 }
