@@ -9,6 +9,7 @@
 import {API_BASE, exportUrl, fetchExport} from "../lib/mfl.js";
 import {TRADE_DEADLINE_WEEK} from "../lib/rules.js";
 import {kickoffAt, laterSeason, leagueSettings} from "./context.js";
+import {closedNote, seasonClosed} from "./closed.js";
 import {loadValues} from "./nfl-values.js";
 import {pageFetch} from "./page-fetch.js";
 import {strict, unlessChanged} from "./checked.js";
@@ -25,6 +26,7 @@ import {
 import {replaceEntry} from "./dialog.js";
 import {drawHere, markSaving} from "./here.js";
 import {askedProposal, proposalHref} from "./nav.js";
+import {RIGHT_CLOSED, readRightsRefusal} from "./moves-model.js";
 
 const FLASH_KEY = "fuad.tradesFlash";
 
@@ -87,6 +89,13 @@ export async function drawTrades({context, franchiseId, addHref, teamHref, listH
         standAside();
         return;
     }
+    // on MFL's own page; on the home page drawHere asks before reading it
+    const note = given ? null : await seasonClosed(context, "Moves");
+    if (note) {
+        mount.innerHTML = note;
+        show();
+        return;
+    }
     // on the home page, the proposal the # names (nav.js askedProposal)
     const here = given ? askedProposal(window.location.hash) : null;
     const proposal = !given || here ? readProposal(source, franchiseId) : null;
@@ -96,6 +105,12 @@ export async function drawTrades({context, franchiseId, addHref, teamHref, listH
     if (!page) {
         pageChanged("Trades page");
         standAside();
+        return;
+    }
+    // the teams' trading right taken away
+    if (readRightsRefusal(source, "Trading")) {
+        mount.innerHTML = closedNote(RIGHT_CLOSED.Trading);
+        show();
         return;
     }
     if (asked ? !proposal : !page.partners.length && !page.closed) {
@@ -635,6 +650,7 @@ export function drawTradesHere({context, franchiseId, addHref, teamHref, listHre
             }
         },
         reads: () => tradeReads(context, franchiseId),
+        closed: () => seasonClosed(context, "Moves"),
         draw: ({source, mount, standAside, flash, again, reads}) => drawTrades({context, franchiseId, addHref, teamHref, listHref, source, mount, standAside, flash, again, reads})
     });
 }

@@ -5,7 +5,7 @@
 // meanwhile, as on the first: what the member changed and didn't save goes when they leave. Coming back to the
 // app reads it afresh too, unless they've started on it. A page v2 can't use (MFL changed it, a
 // refusal, logged out since) sends the member to MFL's page itself, where the screen draws as it
-// always has.
+// always has; a season that can't be used (`closed`) isn't read at all.
 
 import {httpStatus} from "../lib/mfl.js";
 import {mflFetch} from "./page-fetch.js";
@@ -38,8 +38,9 @@ export function anchored(doc, base) {
 // each read of it, as the two in turn would cost a round trip or more on a phone. `draw({source, mount,
 // standAside, flash, again, reads})` draws MFL's page `source` into `mount` with those reads;
 // `again(flash)` reads MFL's page afresh after a move and draws it with `flash` (what the move left: its
-// done line, its error).
-export function drawHere({id, on, tap, url, what, draw, reads: started = null, leave = () => {}}) {
+// done line, its error). `closed()`: a note to draw in the screen's place, or null, asked on each
+// arrival before MFL's page or the reads (ui/closed.js).
+export function drawHere({id, on, tap, url, what, draw, reads: started = null, closed = null, leave = () => {}}) {
     const root = document.documentElement;
     const showing = () => root.classList.contains(on);
     const page = typeof url === "function" ? url : () => url;
@@ -104,6 +105,20 @@ export function drawHere({id, on, tap, url, what, draw, reads: started = null, l
         // a # in it (a proposal's counter) is for MFL's page itself, should the view give way to it
         const of = page();
         drawnOf = of;
+        const note = closed ? await closed() : null;
+        if (asked !== latest) {
+            return;
+        }
+        if (note) {
+            reading = false;
+            const mount = fresh();
+            mount.innerHTML = note;
+            current.replaceWith(mount);
+            current = mount;
+            drawn = null;
+            touched = false;
+            return;
+        }
         const reads = started ? started() : null;
         // a read not drawn (a newer one since, MFL's page not one v2 can use) fails unheard
         if (reads) {

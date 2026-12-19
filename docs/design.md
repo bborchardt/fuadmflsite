@@ -321,10 +321,24 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   and logs `[fuad] MFL's … has changed` as an error, which the header's
   devices form counts (Devices), so an MFL change is seen without a member reporting it. A page MFL
   draws in place of the one asked for, for an ordinary reason, is recognised and not logged: Lineup's
-  refusal ("You may not set your lineup at this time because …": the season over, a roster to fix),
-  MFL's refusal when the commissioner has taken a right from the teams ("Franchise Owners Do Not Have
-  Player Add Rights In This League", as on a finished season's site) on Add/Drop, IR or Trades,
-  another team's IR page, MFL's answer to an add made on its own form.
+  refusal ("You may not set your lineup at this time because …": a roster to fix), another team's IR
+  page, MFL's answer to an add made on its own form. MFL's refusal when the commissioner has taken a
+  right from the teams ("Franchise Owners Do Not Have Player Add Rights In This League") on Add/Drop,
+  IR or Trades draws a line in the screen's place instead: "Adds are closed.", "IR is closed.",
+  "Trades are closed." (`ui/closed.js`). Drop can't, as MFL refuses it only once sent (docs/mfl.md:
+  A right taken from the teams).
+- **A season that can't be used says so first** (`ui/closed.js`): on a season the league has renewed
+  from (its league export lists a later one under `history`, `ui/context.js` newerSeason), Lineup
+  and Moves › Add, Drop, IR and Trades are a line, "The 2025 season is over. Moves are made on the
+  2026 site." (Lineup's "Lineups are set"), linking the newest season's home page; and Lineup is "The
+  2026 season is over." once the season's championship week has ended (by the last copy of
+  `seasonFacts`, not waited for, `seasonEnded`; where MFL refuses the lineup, by the day's read, as
+  a browser's first page has no copy yet),
+  while Moves stay open for the offseason's drops and trades. It's asked before MFL's page or the
+  screen's reads (on the home page in `drawHere`), so a finished season's site doesn't read a dozen
+  exports for nothing or draw MFL's refusals. The league export is the one the line under the
+  wordmark reads as the page loads, kept a day, and one that can't be read counts as open. The
+  commissioner's view stays MFL's.
 - **Moves that can't check fall back to MFL's page:** when Add, Drop, IR or Trades can't load what
   its checks need, for any reason (MFL unreachable, MFL asking us to wait, an export changed), the
   member gets MFL's own page, so a move is never held up by v2, with a line above it: "Error loading
@@ -488,8 +502,9 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   - once a season, midweek in the regular season: League › Scores' next week shows each team's
     lineup and projections, as MFL's liveScoring lists starters for the week after
     `liveScoringWeek` (docs/mfl.md). Without them it shows only the pairings, logging nothing
-  - once a season, after the league renews: the finished season's Moves › Add and Trades show no
-    values, and its Rosters and player popup show its copy rather than today's, as its league export
+  - once a season, after the league renews: the finished season's Lineup and Moves show the line
+    sending members on to the new season (`ui/closed.js`), and its Rosters and player popup show its
+    copy of the values rather than today's, as its league export
     lists the new season under `history` (`ui/context.js` laterSeason; FUAD's saved 2025 export
     does). The popup's copy of that export is kept a day, so it can take a day after renewal. The
     daily job's values copy stops then too, and goes by the same `history` (its `year` checked in
@@ -505,6 +520,10 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
     Rookies chip, and with it the new class, as it relies on MFL's rookie mark (docs/mfl.md: Rookies).
     With no mark the chip isn't drawn, with nothing said; marking last year's class, it lists them
     instead
+  - once a season, after the championship week: Lineup shows "The 2026 season is over.", as it goes
+    by the season's end in `seasonFacts`; and once the commissioner takes the teams' add or IR right
+    away, Add or IR shows its line, as it relies on MFL's refusal (docs/mfl.md: A right taken from the
+    teams)
   - once a season, after the championship week's scores are final: League shows the season as over
     (no "If the season ended today" on Winners), as it goes by MFL's `completedWeek` reaching the
     championship week (`ui/league.js` seasonOver)

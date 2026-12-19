@@ -111,6 +111,9 @@ export function pendingWithComments(pendingWaivers, groups) {
     return groups.map((group) => ({...group, comment: comments.get(group.round) || ""}));
 }
 
+// what's said in a move's place when MFL refuses its right (readRightsRefusal), by MFL's name for it
+export const RIGHT_CLOSED = {"Player Add": "Adds are closed.", "Injured Reserve": "IR is closed.", "Trading": "Trades are closed."};
+
 // MFL's page in place of a move's when the commissioner has taken that right from the teams
 // ("Franchise Owners Do Not Have Trading Rights In This League", as on 2025's site once it was over),
 // `right` as MFL names it: its text, or null. Add/Drop keeps its form, the note in its table.

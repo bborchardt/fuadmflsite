@@ -22,6 +22,7 @@ import {topAdds} from "./top-adds.js";
 import {watchList, whenPopupClosed} from "./watch.js";
 import {loadValues} from "./nfl-values.js";
 import {laterSeason, leagueSettings} from "./context.js";
+import {closedNote, seasonClosed} from "./closed.js";
 import {
     addBlock,
     addsClosed,
@@ -40,7 +41,7 @@ import {
     rewriteComment,
     yearsIn
 } from "./add-model.js";
-import {firstLast, readRightsRefusal, surname, teamState} from "./moves-model.js";
+import {RIGHT_CLOSED, firstLast, readRightsRefusal, surname, teamState} from "./moves-model.js";
 import {addFields, readAddPage} from "./add-form.js";
 import {askedPlayer} from "./nav.js";
 import {drawHere, markSaving} from "./here.js";
@@ -166,6 +167,13 @@ export async function drawAdd({context, franchiseId, source = document, mount: g
         standAside();
         return;
     }
+    // on MFL's own page; on the home page drawHere asks before reading it
+    const note = given ? null : await seasonClosed(context, "Moves");
+    if (note) {
+        mount.innerHTML = note;
+        show();
+        return;
+    }
     // MFL's answer to an add made on its own form (docs/mfl.md: Forms) has no form or lists
     if (!given && /Transaction Completed/i.test(document.body.textContent)) {
         standAside();
@@ -173,12 +181,15 @@ export async function drawAdd({context, franchiseId, source = document, mount: g
     }
     // MFL's Add/Drop page itself, should its form name no address to post to
     const page = readAddPage(source, given ? `${window.location.origin}/${context.season}/add_drop?L=${encodeURIComponent(context.leagueId)}` : window.location.href);
-    // not the page v2 knows (MFL changed it, its picker included), or the teams' add right taken away:
-    // MFL's own page, restyled
+    // the teams' add right taken away: a line saying adds are closed; not the page v2 knows (MFL
+    // changed it, its picker included): MFL's own page, restyled
     if (!page) {
-        if (!readRightsRefusal(source, "Player Add")) {
-            pageChanged("Add/Drop page");
+        if (readRightsRefusal(source, "Player Add")) {
+            mount.innerHTML = closedNote(RIGHT_CLOSED["Player Add"]);
+            show();
+            return;
         }
+        pageChanged("Add/Drop page");
         standAside();
         return;
     }
@@ -944,6 +955,7 @@ export function drawAddHere({context, franchiseId}) {
             }
         },
         reads: () => addReads(context, franchiseId),
+        closed: () => seasonClosed(context, "Moves"),
         draw: ({source, mount, standAside, flash, again, reads}) => drawAdd({context, franchiseId, source, mount, standAside, flash, again, reads})
     });
 }
