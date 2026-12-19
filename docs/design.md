@@ -747,8 +747,15 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   next draft's picks are valued by their third of it (Early, Mid, Late) once the order is known (in
   season, Draft's standings, brackets and tanking posts; before the draft, the board), else by round; a draft MFL
   doesn't list yet counts each team's own picks, and one FantasyCalc doesn't value yet its latest
-  draft's values; without MFL's picks, no values show. Drawn without the values, then with them once
-  they're in.
+  draft's values; without MFL's picks, no values show. Working them out waits on the draft order's
+  reads, so a drawing holds their place, laid out as it will be with them (a quiet bar over each
+  figure, the credit's line blank), and fills them in when they're in, nothing on the page moving;
+  where they don't come, dashes take the bars' place. A team's owner (for a member) and record lines
+  are held the same way while they load. The teams' values are kept in the browser for a day
+  (`ui/rosters.js` worthKept, read with the values file kept beside them), so a later visit draws
+  them at once and refreshes them in place; a write on the device outdates them as it does a
+  panel's copy, and a visit that finds the season has no values at all (not one that couldn't reach them)
+  keeps that, so the next holds no place.
 - **League › Power ranks each team's dynasty value** (`ui/dynasty-model.js`), under Starter points by
   position: what its roster is worth under its contracts, an estimate for fun, not explained on the
   page, as MFL's Power score beside it isn't. "Dynasty value by position" draws each team's value by

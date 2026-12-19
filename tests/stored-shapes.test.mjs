@@ -16,6 +16,7 @@ import {RUN_KEY} from "../site/v2/ui/home.js";
 import {readLastRun} from "../site/v2/ui/home-model.js";
 import {valuesKey} from "../site/v2/ui/nfl-values.js";
 import {FORMATS, copyFile} from "../site/v2/ui/nfl-values-model.js";
+import {NO_WORTH, worthKey, worthToKeep} from "../site/v2/ui/team-values-model.js";
 
 const fixture = (name) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8");
 
@@ -69,6 +70,9 @@ const stored = [
     // from before it still reads.
     ["fuad.values.values/v1/sf-half-tep.json", valuesKey(FORMATS["sf-half-tep"].file), hubFile, HUB_OUTLINE],
     ["fuad.values.values-2026-sf-half-tep-v1.json", valuesKey(copyFile("sf-half-tep", 2026)), hubFile, HUB_OUTLINE],
+    // the teams' values Rosters works out, kept for a day (rosters.js worthKept): read back by
+    // team-values-model.js keptWorth, which takes nothing else, but pinned as the rest are
+    ["fuad.rosters.worth.2026", worthKey(2026), () => [worthToKeep({byTeam: new Map([["0001", [393, 253, 206, 192, 158]]]), teams: 10, renewed: false}), NO_WORTH], "{byTeam?: {*: [number]}, none?: boolean, renewed?: boolean, teams?: number}"],
     // a row's fifth string, MFL's rookie mark, came with the key's 2
     ["fuad.playerList2", PLAYERS_KEY, () => [playerRows(JSON.parse(fixture("players-league.json")).players)], "[[string]]"]
 ];

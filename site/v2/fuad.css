@@ -1622,6 +1622,12 @@ body .pagebody .fuad-looks-options button[aria-pressed="true"] { background: var
 
 .fuad-placeholder span { display: block; height: 14px; border-radius: 7px; background: var(--fuad-quiet); }
 
+/* a figure still loading, in the place it will take (rosters-view.js notYet): a bar over a sample
+   figure, unseen, so its line and column measure as the figure's will */
+.fuad-pending { position: relative; color: transparent; }
+
+.fuad-pending::before { content: ""; position: absolute; top: 50%; left: 0; right: 0; height: 0.7em; margin-top: -0.35em; border-radius: 0.35em; background: var(--fuad-quiet); }
+
 .fuad-as-of { margin: 0 0 6px; font-size: 13px; color: var(--fuad-muted); }
 
 .fuad-as-of[hidden] { display: none; }
