@@ -159,6 +159,9 @@ MFL documents little of this.
   `<status>OK</status>` or `<error>`, and a post's line breaks are lost. v2 posts through it only
   what reads the same without them (Home's lengths form and Add's length line, `ui/lengths-form.js`),
   and links to MFL's own post pages for any other post; `salaries` needs the commissioner's cookie.
+  `ir` moves a team's players: `ACTIVATE` (off IR), `DEACTIVATE` (onto it) and `DROP`, each a
+  comma-separated list of player ids; the commissioner names the team with `FRANCHISE_ID` (MFL's API
+  documentation, Dec 2026).
 - **Loading results (the clone, 3 Nov 2026):** Load/Unload Rosters (`csetup?C=LOADROST&FRANCHISE=…`)
   posts to `/<year>/load_rosters` with `L`, `FRANCHISE_ID`, `C=LOADROST` and a `ROSTER` field per
   player: the team's whole roster, anyone left out unloaded. It loads a locked player, keeps the

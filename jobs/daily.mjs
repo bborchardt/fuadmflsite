@@ -23,10 +23,12 @@
 //                               unset only logs them
 //   RFA_SALARIES                "apply" to set the renewal's RFAs (1 year to 0) to $0.01; "log" or
 //                               unset only logs them
+//   IR_ACTIVATIONS              "apply" to move every player on injured reserve to his team's active
+//                               roster once the season is over; "log" or unset only logs them
 //   BACKUP_STARTERS             "apply" to start members' backups for inactive starters (bylaw 16.5);
 //                               "log" only logs them; unset, the chore doesn't run, as a league
 //                               without the rule handles backups itself, if at all.
-//                               Of all five above, any other value is flagged, and its chore only
+//                               Of all six above, any other value is flagged, and its chore only
 //                               logs (backup starters: doesn't run)
 //   MFL_CHECK                   "off" skips the check of what v2 reads from MFL (jobs/mfl-check.mjs)
 //   SAVED_PAGES_DIR             where the check saves MFL's pages, cleaned as the capture bookmark
@@ -56,6 +58,7 @@ import * as contractLengths from "./contract-lengths.mjs";
 import * as backupStarters from "./backup-starters.mjs";
 import * as antiTanking from "./anti-tanking.mjs";
 import * as payouts from "./payouts.mjs";
+import * as irActivations from "./ir-activations.mjs";
 import * as mflCheck from "./mfl-check.mjs";
 import * as franchiseSnapshot from "./franchise-snapshot.mjs";
 import * as valuesCopy from "./values-copy.mjs";
@@ -133,10 +136,10 @@ const pagesData = process.env.PAGES_DATA_URL || (repo
 if (!pagesData) {
     throw new Error("PAGES_DATA_URL must be set outside GitHub Actions");
 }
-const SWITCHES = ["DROP_PENALTIES", "CONTRACT_YEARS", "PAYOUTS", "RFA_SALARIES", "BACKUP_STARTERS"];
+const SWITCHES = ["DROP_PENALTIES", "CONTRACT_YEARS", "PAYOUTS", "RFA_SALARIES", "BACKUP_STARTERS", "IR_ACTIVATIONS"];
 const applies = (name) => !dryRun && process.env[name] === "apply";
 const apply = {dropPenalties: applies("DROP_PENALTIES"), contractYears: applies("CONTRACT_YEARS"), payouts: applies("PAYOUTS"),
-    rfaSalaries: applies("RFA_SALARIES"), backups: applies("BACKUP_STARTERS")};
+    rfaSalaries: applies("RFA_SALARIES"), backups: applies("BACKUP_STARTERS"), irActivations: applies("IR_ACTIVATIONS")};
 // what a switch's value does, for the summary; an unset variable reaches the job as ""
 const switchState = (name) => {
     const value = process.env[name] || "";
@@ -288,6 +291,7 @@ try {
         await chore("Payouts", () => payouts.run(ctx, state, backupsOpenFrom()));
         // after backup starters, as a week's lineups are final once its backups are in
         tankingChanged = Boolean(await chore("Anti-tanking", () => antiTanking.run(ctx, state, backupsOpenFrom())));
+        await chore("IR activations", () => irActivations.run(ctx, state));
         // it writes nothing, so last
         mflChecked = true;
         missedChanged = Boolean((await chore("MFL check", () => mflCheck.run(ctx, state)) || {}).changed);

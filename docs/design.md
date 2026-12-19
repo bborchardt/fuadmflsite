@@ -555,6 +555,13 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
     The reads not given are kept in `league-data`'s `mfl-check-missed.json`, so the next real run
     flags one missed again. Each real run rewrites it, with none when the check didn't run in full
     or at all (no login, a failure), so it's always the run before's; a dry run neither reads nor writes it.
+- **Injured reserve is emptied after the season** (`jobs/ir-activations.mjs`): once the championship
+  week is over (`seasonOver`, as the roster checks end), each run activates every player the rosters
+  export has on IR, through MFL's `ir` import, a team at a time, until the league renews; so the
+  commissioner can take the teams' Injured Reserve right away for the offseason, and a player put on
+  IR before then goes back too. A team it puts past 30 active is only noted in the chore log, as the
+  limit applies again from the next cut-down date and IR salaries already count against the cap. One
+  team's import refused fails the run, the others going ahead; the next run tries it again.
 - **Nothing is reversed automatically.** A team over the cap or 30 players has its drop penalties
   and contract years held, so the commissioner can reverse the move cleanly.
 - **Franchise salaries are snapshotted at the trade deadline,** because MFL reports today's salary
@@ -913,7 +920,8 @@ settings file (docs/settings.md); the numbers below are this league's. A rule ch
   championship week (MFL's last) is over, the same for the daily job. Going over 30
   voids the move, as going over the cap does; under 23 must be fixed but voids nothing.
 - **Injured reserve:** only players the NFL lists on IR (and its variants). One who comes off must
-  move back to the active roster.
+  move back to the active roster. After the championship week the daily job moves everyone back
+  (The daily job).
 - **Anti-tanking:** the daily job checks each regular season week once its games are over, its
   backup starters have gone in and nflverse has its inactive lists (`jobs/anti-tanking.mjs`, after
   backup starters). Each team that lost is checked for a starter on bye, or one who didn't play
