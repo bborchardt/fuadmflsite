@@ -1076,7 +1076,7 @@ settings file (docs/settings.md); the numbers below are this league's. A rule ch
   `divisionWinner`). The
   pot is the accounting's league-wide entries; before they're recorded the prizes show their shares
   without amounts. A team's own entries (a credit carried over, the commissioner's bookkeeping) aren't
-  shown: the panel's heading links MFL's accounting report for the season shown, which has them all, and which v2 draws over as Accounting (`ui/accounting.js`), under League › Winners, from the accounting export: Summary, each team's total, and Detailed, every entry by team, a card a team on desktop, best total first either way. The pot's entries stay Winners'; the commissioner keeps MFL's report. Once the regular season's last week is final (before MFL's current week moves on: docs/mfl.md, Weeks) and for a past season, Standings shows the playoffs as they stand
+  shown: the panel's heading links MFL's accounting report for the season shown, which has them all, and which v2 draws over as Accounting (`ui/accounting.js`), under League › Winners, from the accounting export, the league-wide entries included, which MFL's report leaves out: Summary, the league's and each team's total, and Detailed, every entry by them, a card each on desktop; the league first, then the teams best total first. The commissioner keeps MFL's report. Once the regular season's last week is final (before MFL's current week moves on: docs/mfl.md, Weeks) and for a past season, Standings shows the playoffs as they stand
   (`ui/bracket-model.js`) in place of the seeds: MFL's championship and 3rd place brackets round by
   round, or a `playoffs.rounds` league's rounds ranked on their totals; the seeds show when neither
   can be read.

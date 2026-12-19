@@ -1,7 +1,7 @@
 // League › Winners' Accounting: MFL's accounting report (`accounting_report`), linked from Winners'
-// heading, with v2's page over it, drawn from the accounting export. Summary is each team's total;
-// Detailed every entry, as a list on phones and a card a team on desktop. MFL's report stays under
-// it, for Basic view.
+// heading, with v2's page over it, drawn from the accounting export: the league's entries (which MFL's
+// report leaves out) and each team's. Summary is each one's total; Detailed every entry, as a list on
+// phones and a card each on desktop. MFL's report stays under it, for Basic view.
 
 import {exportUrl, fetchExport} from "../lib/mfl.js";
 import {lenient} from "./checked.js";

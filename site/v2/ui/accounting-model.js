@@ -1,5 +1,5 @@
-// League › Winners' Accounting: every team's entries in MFL's accounting for a season, read from its
-// export. The league-wide entries (franchise 0000) are the pot, which Winners shows.
+// League › Winners' Accounting: every entry in MFL's accounting for a season, read from its export:
+// the league-wide ones (franchise 0000, the pot Winners splits) and each team's.
 
 import {asArray} from "../lib/mfl.js";
 import {cents} from "../lib/payouts.js";
@@ -7,14 +7,16 @@ import {cents} from "../lib/payouts.js";
 // a number MFL gave, else NaN, shown as "—" (lenient's null for one that won't read included)
 const numberOf = (value) => (value === null || value === undefined || value === "" ? NaN : Number(value));
 
-// `names`: the season's teams by id. Each team, with its entries in the order they were made and its
-// credits, debits and total; best total first, a total not known last. A team MFL's accounting names
-// that the season's teams don't is shown by its id.
+// `names`: the season's teams by id. The league (`league: true`) first, then each team, best total
+// first and a total not known last; each with its entries in the order they were made and its credits,
+// debits and total. A team MFL's accounting names that the season's teams don't is shown by its id.
 export function accountRows(accounting, names) {
+    const league = {id: "0000", name: "League", league: true, entries: []};
     const teams = new Map([...names].map(([id, name]) => [id, {id, name, entries: []}]));
+    teams.set("0000", league);
     for (const entry of asArray(accounting && accounting.entry)) {
         const id = entry.franchise_id;
-        if (!id || id === "0000") {
+        if (!id) {
             continue;
         }
         if (!teams.has(id)) {
@@ -32,6 +34,6 @@ export function accountRows(accounting, names) {
         const debit = sum(entries.filter((entry) => entry.amount < 0));
         return {...team, entries, credit, debit, total: cents(credit + debit)};
     });
-    const rank = (row) => (Number.isFinite(row.total) ? row.total : -Infinity);
+    const rank = (row) => (row.league ? Infinity : Number.isFinite(row.total) ? row.total : -Infinity);
     return rows.sort((a, b) => rank(b) - rank(a) || a.name.localeCompare(b.name));
 }
