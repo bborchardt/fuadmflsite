@@ -97,6 +97,9 @@ export function decide({here, versionHere, params, preview, beta, offer, offered
 export const LEAVE_BETA = "data-fuad-leave-beta";
 export const leaveBetaHref = (location) => location.pathname + location.search;
 
+// Classic MFL, as site/start.js reads it: kept in this browser for this league, it runs no version
+export const classicKey = (leagueId) => `fuad.classic.${leagueId}`;
+
 export function withParam(href, name, value) {
     const url = new URL(href);
     url.searchParams.set(name, value);

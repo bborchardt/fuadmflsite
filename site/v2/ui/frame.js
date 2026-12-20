@@ -8,6 +8,7 @@ import {clean, esc, initials} from "./html.js";
 import {testLeagueNote} from "./test-league.js";
 import {sectionTapped} from "./kept.js";
 import {markWrite} from "./store.js";
+import {classicKey, leaveBetaHref} from "../loader.js";
 import {leavesPage, locate, ownHref, pageOf, rebuiltFor, sections, teamLinks} from "./nav.js";
 import {loadContext} from "./context.js";
 import {openDialog} from "./dialog.js";
@@ -63,6 +64,7 @@ function siteMenu(groups) {
                 </ul>
             </div>`).join("")}
             <p class="fuad-muted fuad-menu-none" hidden>No page matches.</p>
+            <p class="fuad-muted fuad-menu-classic">Something not working? <a href="${esc(leaveBetaHref(window.location))}" data-fuad-classic>Switch to Classic MFL on this device</a></p>
         </div>
     </section>`;
 }
@@ -101,6 +103,14 @@ function teamSheet({team, member, setup, logout, become, franchiseId, look, wide
 }
 
 function wireMenu(layer) {
+    // the page afresh, which site/start.js then leaves to MFL
+    layer.querySelector("[data-fuad-classic]").addEventListener("click", () => {
+        try {
+            window.localStorage.setItem(classicKey(window.league_id), "1");
+        } catch (error) {
+            console.error("[fuad] couldn't keep Classic MFL:", error);
+        }
+    });
     const filter = layer.querySelector("input[type=search]");
     const groups = [...layer.querySelectorAll(".fuad-menu-group")];
     const show = (group, open) => {

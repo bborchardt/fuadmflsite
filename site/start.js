@@ -36,6 +36,10 @@ var fuadLoad = window.fuadLoad || (function () {
     var BASE = "https://bborchardt.github.io/fuadmflsite/";
     var root = document.documentElement;
     var stored = function (key) { try { return localStorage.getItem(key); } catch (e) { return null; } };
+    // Classic MFL: a member's choice from v2's site menu, kept in this browser for this league. No
+    // version runs, so it holds however broken one is; its line on MFL's page leads back.
+    var CLASSIC = "fuad.classic." + league;
+    var classic = Boolean(stored(CLASSIC));
     // for the header's cover on the next page: up unless this season runs v1, which draws no cover
     if (season) {
         try { localStorage.setItem("fuad.version." + league + "." + season, MAIN); } catch (e) {}
@@ -60,12 +64,12 @@ var fuadLoad = window.fuadLoad || (function () {
         && (!Array.isArray(offer.teams) || offer.teams.map(team).indexOf(viewer) >= 0);
     var direct = offered && !params.has("fuadBeta") && !params.has("fuadPreview") && !stored("fuad.preview")
         && stored("fuad.beta") === offer.version;
-    var version = !capable ? OLDER_HERE : direct ? offer.version : MAIN;
+    var version = classic ? null : !capable ? OLDER_HERE : direct ? offer.version : MAIN;
 
     // hidden until the version has drawn (it shows the page again), so MFL's page doesn't show first;
     // after 30 seconds, whatever is there shows. v1 draws only its own tabs, so it's hidden only while
     // a choice may hand the page on. The header put the cover up where it may be needed; down here where not.
-    if (version && version !== "v1" || stored("fuad.beta") || stored("fuad.preview") || params.has("fuadBeta") || params.has("fuadPreview")) {
+    if (!classic && (version && version !== "v1" || stored("fuad.beta") || stored("fuad.preview") || params.has("fuadBeta") || params.has("fuadPreview"))) {
         root.classList.add("fuad-cloak");
         setTimeout(function () { root.classList.remove("fuad-cloak"); }, 30000);
     } else {
@@ -85,6 +89,24 @@ var fuadLoad = window.fuadLoad || (function () {
                 var mount = document.getElementById(id);
                 if (mount) { mount.innerHTML = '<div class="fuad-unavailable">League tools are temporarily unavailable. MFL&rsquo;s own pages still work.</div>'; }
             });
+        });
+    };
+    // styled here, as no version's stylesheet loads: MFL's page in whatever skin, at any width
+    var classicLine = function () {
+        whenBody(function () {
+            var line = document.createElement("div");
+            line.id = "fuad-classic";
+            line.style.cssText = "padding: 8px 12px; background: #F2F3F5; color: #24292F; border-bottom: 1px solid #D0D7DE; font: 14px/1.4 -apple-system, system-ui, sans-serif; text-align: center;";
+            line.appendChild(document.createTextNode("You\u2019re using Classic MFL on this device. "));
+            var link = document.createElement("a");
+            link.href = location.pathname + location.search;
+            link.style.cssText = "color: #0969DA; text-decoration: underline; white-space: nowrap;";
+            link.addEventListener("click", function () {
+                try { localStorage.removeItem(CLASSIC); } catch (e) {}
+            });
+            link.textContent = "Back to the league site";
+            line.appendChild(link);
+            document.body.insertBefore(line, document.body.firstChild);
         });
     };
     // the beta didn't load or start: MAIN runs the page, with the bar that leads out of the beta. As
@@ -177,7 +199,7 @@ var fuadLoad = window.fuadLoad || (function () {
     });
     var ran = function () {
         var loader = window.fuadLoader || {};
-        var name = window.fuadVersion ? window.fuadVersion : gaveUp ? "none" : "loading";
+        var name = classic ? "classic" : window.fuadVersion ? window.fuadVersion : gaveUp ? "none" : "loading";
         var fell = loader.mode === "fallback" || (loader.mode === "beta" && !loader.started && window.fuadVersion === MAIN);
         return name + (fell ? "-fallback" : "") + (capable ? "" : "-old");
     };
@@ -222,7 +244,9 @@ var fuadLoad = window.fuadLoad || (function () {
     });
     // written into the page while it's being read, so the stylesheet holds the first paint as a link
     // in the page would; added by script if this runs later, where writing would replace the page
-    if (!version) {
+    if (classic) {
+        classicLine();
+    } else if (!version) {
         unavailable();
     } else if (document.readyState === "loading") {
         document.write('<link id="fuad-css" rel="stylesheet" href="' + BASE + version + '/fuad.css">'

@@ -3,8 +3,8 @@
 ## Purpose and users
 Custom features and a daily chores job for the Fuad Reveiz Fan Club Dynasty League on MFL, which
 other leagues can fork or try.
-Users: ~12 league members on phones (down to 320px, iOS 14.5, Chrome 88), using v2 (beta) or v1
-(frozen); one commissioner who is also the only developer; other leagues' commissioners who fork
+Users: ~12 league members on phones (down to 320px, iOS 14.5, Chrome 88), using v2, or v1 (frozen) on a
+browser older than v2's minimum; one commissioner who is also the only developer; other leagues' commissioners who fork
 the site or try it on a test league (docs/settings.md: Test leagues, Forking); AI agents working
 from AGENTS.md.
 

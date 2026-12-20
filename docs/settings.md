@@ -15,7 +15,7 @@ The daily job asks MFL which season the league is on, then takes that season's f
 runs the version it names, so next season's file can be written before MFL renews the league.
 
 A beta reads a copy of the season's file in its own format, `<season>.<version>.json` beside it (as
-`2026.v2.json`), with no `rules`: its name says the version. A version reads a season's copy for it,
+`2027.v3.json`), with no `rules`: its name says the version. A version reads a season's copy for it,
 else the season's file if it names the version. A season whose file it can do neither with leaves the
 league unlisted to that version, with the defaults and no published data, rather than an older
 season's rules. The job runs a beta when its repository variable `JOB_BETA` names one
@@ -27,7 +27,7 @@ A page and the daily job each go by one season's file throughout. What a page sh
 season (next year's draft order and rookie scale, next season's franchise salaries) is by this
 season's rules until next season's site exists, whose pages go by its own file.
 
-The values below are FUAD's (`settings/48571/2026.v2.json`, v2's copy of 2026's file, which names v1): v2's defaults, with the wordmark, data
+The values below are FUAD's (`settings/48571/2026.json`, which names v2): v2's defaults, with the wordmark, data
 address, backup starters and renumbered franchises its own. Its 2025 site runs v2 (`2025.json`) with
 the same values, kept the same as 2026's by hand, and 2025's rookie scale, which prices the 2026
 draft. 2025's bylaw 8.3.1 takes each first pick from a salary rank, which the 2025 snapshot is too

@@ -1462,6 +1462,12 @@ html.fuad-app { --fuad-home-bar: max(0px, env(safe-area-inset-bottom, 0px) - 6px
 
 .fuad-menu-none { margin: 6px 0 0; font-size: 14px; }
 
+/* last in the drawer, below the pages however few match */
+.fuad-menu-classic { margin: auto 0 0; padding: 12px 0 0; border-top: 1px solid var(--fuad-rule); font-size: 14px; }
+
+/* the link's own line, so its tap area can be tall */
+.fuad-menu-classic a { display: inline-block; padding: 12px 0; margin: -12px 0; }
+
 /* the team sheet: drops from the button */
 .fuad-sheet {
     position: absolute;
