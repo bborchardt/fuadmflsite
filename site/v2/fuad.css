@@ -3666,6 +3666,27 @@ body #fuad-home select {
 
 #fuad-rosters .fuad-find input:focus { border-color: var(--fuad-accent); }
 
+/* Players' download, a quiet icon beside the search box, as tall as the box */
+#fuad-rosters .fuad-find-row { display: flex; align-items: flex-start; gap: 8px; }
+#fuad-rosters .fuad-find-row .fuad-find { flex: 1; min-width: 0; }
+#fuad-rosters .fuad-download {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin: 2px 0 0;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    color: var(--fuad-muted);
+    cursor: pointer;
+}
+#fuad-rosters .fuad-download svg { width: 22px; height: 22px; }
+#fuad-rosters .fuad-download:hover { color: var(--fuad-text); }
+
 #fuad-rosters .fuad-chips-block { display: flex; flex-direction: column; gap: 10px; margin-bottom: 24px; }
 
 #fuad-rosters .fuad-chip-row-group,

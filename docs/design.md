@@ -924,6 +924,18 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   the file is in, only when its season is the one Pts counts (last season's before week 1), and the
   rules are asked for once it's shown (their dashes until then, or if they can't be had); a sort on a
   column not shown sorts as the view starts until it's back.
+- **Rosters › Players downloads its list** as a CSV file (`ui/players-file-model.js`), for members who
+  take rosters and projections into a spreadsheet: a quiet icon beside the search box, labelled with
+  the count ("Download these 855 players"), saves the players listed, in the list's order, so the
+  filters, search and sort choose what's in it. Stats shown saves the Stats table's columns after
+  who each player is (his position, NFL team and team); any other Show saves the desktop's whole
+  table, as a phone's Points, Value and Contract each show only two of its columns. Figures are
+  plain numbers (no $, commas or "yrs") so a spreadsheet sorts and sums them, with a byte order mark
+  so Excel reads a name's accent as written. It's made from what's drawn, asking nothing more of
+  MFL. The file is named for the league, season and week (`fuad-players-2026-week-15.csv`, with
+  `stats-wr` for Stats), so a week's doesn't overwrite another's. Beside the search box rather than
+  in the Show row, as it saves every column whatever Show picks, and the Show row has no room left
+  at 320px.
 - **The hub's page credits each source** (`index.html`, no script), as FantasyCalc's terms ask for
   one link to it anyone can follow without JavaScript or a login.
 
