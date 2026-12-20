@@ -97,6 +97,10 @@ which holds its schedule, secrets, variables and data. It:
   and the chore log says what changed. Left for you: what it flags (a name it can't place, an
   inactive starter who scored);
 - flags rule problems (cap, the roster limit, IR) and anything it can't decide;
+- once the championship week's games are over, moves every player on injured reserve back to his
+  team's active roster, each run until the league renews, so you can turn off the teams' Injured
+  Reserve right for the offseason (After the championship, under Each season). A team it puts past
+  30 active is noted in the chore log, not flagged, as the limit starts again at the cut-down date;
 - checks each regular season week, once its games are over and its backups are in, for a losing
   team's starter on bye or out after being on the injury report the day before his game. Left for
   you: each one found, and each starter who didn't play with no designation on the report the job
@@ -139,7 +143,7 @@ gets it recorded twice.
   | `MFL_LEAGUE_ID` | variable | the league's id |
   | `MFL_HOST` | variable | the league's host, as `https://www44.myfantasyleague.com` |
   | `JOB_BETA` | variable | a version to run in place of the one the season's settings file names, as `v2`: the job's beta, so new code writes to MFL before members move to it. The season MFL is on must have a file that names it or a copy of its file for it (docs/settings.md), or the run fails with a flag saying so. The run's log names the version it ran. A dry run of a past season needs its `version` given while it's set. Unset, the file's version runs |
-  | `DROP_PENALTIES`, `CONTRACT_YEARS`, `PAYOUTS`, `RFA_SALARIES`, `BACKUP_STARTERS` | variable | `apply` to write that chore to MFL; `log` or unset only logs what it would do, each line saying which variable kept it from writing. `BACKUP_STARTERS` is the exception: unset, the chore doesn't run at all, as a league without bylaw 16.5's backups handles them itself. Any other value (`Apply`, `true`) fails the run with a flag naming it, and the chore only logs (backup starters: doesn't run). The run's summary lists what each is set to |
+  | `DROP_PENALTIES`, `CONTRACT_YEARS`, `PAYOUTS`, `RFA_SALARIES`, `BACKUP_STARTERS`, `IR_ACTIVATIONS` | variable | `apply` to write that chore to MFL; `log` or unset only logs what it would do, each line saying which variable kept it from writing. `BACKUP_STARTERS` is the exception: unset, the chore doesn't run at all, as a league without bylaw 16.5's backups handles them itself. Any other value (`Apply`, `true`) fails the run with a flag naming it, and the chore only logs (backup starters: doesn't run). The run's summary lists what each is set to |
 
 - **What it tells you** comes in three kinds, so a failed run always means something broke:
   - **The "Needs the commissioner, <season>" issue** in fuad-league, assigned to you, one a season:
@@ -233,6 +237,14 @@ the calendar from its trade and waiver settings. Without MFL's trade deadline ev
 week 12's kickoff.
 
 **At the trade deadline:** nothing to do. The daily job snapshots each franchise's salaries.
+
+**After the championship:** the first run after the championship week's last game moves every player
+on injured reserve to his team's active roster (with `IR_ACTIVATIONS` at `apply`, which reaches the
+job only once fuad-league's `daily.yml` passes it to the chores as `ir_activations: ${{ vars.IR_ACTIVATIONS }}`;
+the run's summary says what it got). Once its chore log
+says so, turn off the teams' Injured Reserve right in MFL. Turn it back on before next season's week 1.
+If that run fails with "MFL refused moving …", MFL wouldn't take the move from the commissioner: move
+those players off IR yourself on MFL's Injured Reserve page before turning the right off.
 
 **A loss that doesn't count (anti-tanking):** post it on the message board as Commissioner (Become
 Commissioner), in a topic with "tanking" in its subject, one line per loss:

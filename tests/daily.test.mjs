@@ -137,7 +137,7 @@ test("an ordinary day without the login: penalties only logged, nothing posted, 
     // today's NFL injury report, kept for the anti-tanking rule, is in what's committed
     assert.equal(readFileSync(join(result.dataDir, "injuries", "2026", "2026-10-24-0700.json"), "utf8"), keptReport(league().injuries, new Date(MID_SEASON), asArray));
     // what each switch does, as the lines don't say a dry run's "Dry run:" on a real one
-    assert.match(result.summary, /^## Daily chores: OK\n\nChore switches: DROP_PENALTIES log only \(unset\), CONTRACT_YEARS log only \(unset\), PAYOUTS log only \(unset\), RFA_SALARIES log only \(unset\), BACKUP_STARTERS off \(unset\)\.\n\n- DROP_PENALTIES isn't "apply": would charge \$1 to Alpha/);
+    assert.match(result.summary, /^## Daily chores: OK\n\nChore switches: DROP_PENALTIES log only \(unset\), CONTRACT_YEARS log only \(unset\), PAYOUTS log only \(unset\), RFA_SALARIES log only \(unset\), BACKUP_STARTERS off \(unset\), IR_ACTIVATIONS log only \(unset\)\.\n\n- DROP_PENALTIES isn't "apply": would charge \$1 to Alpha/);
     assert.doesNotMatch(result.summary + result.choreLog, /Dry run/);
     assert.doesNotMatch(result.stdout, /::error/);
     // the run's load on MFL, its last line
@@ -153,11 +153,11 @@ test("a switch the job doesn't know fails the run, as a mistyped apply would onl
         "BACKUP_STARTERS is \"true\", which the job doesn't know, so the chore is off. Set it to apply or log, or remove it, in the repository's variables (Settings › Secrets and variables › Actions)."
     ]);
     assert.ok(mistyped.entries.includes("DROP_PENALTIES isn't \"apply\": would charge $1 to Alpha for Joe Mixon (1yrs@1, 10/23), then clear the player's contract."));
-    assert.match(mistyped.summary, /Chore switches: DROP_PENALTIES log only \("Apply"\), CONTRACT_YEARS apply, PAYOUTS log only \("log"\), RFA_SALARIES log only \(unset\), BACKUP_STARTERS off \("true"\)\./);
+    assert.match(mistyped.summary, /Chore switches: DROP_PENALTIES log only \("Apply"\), CONTRACT_YEARS apply, PAYOUTS log only \("log"\), RFA_SALARIES log only \(unset\), BACKUP_STARTERS off \("true"\), IR_ACTIVATIONS log only \(unset\)\./);
     // a dry run says so of every switch
     const dry = run({env: {DRY_RUN: "true", DATA_LEAGUE_ID: "48571", DROP_PENALTIES: "apply", BACKUP_STARTERS: "log"}});
     assert.equal(dry.status, 0, dry.stdout);
-    assert.match(dry.summary, /Chore switches: DROP_PENALTIES apply, .*, BACKUP_STARTERS log only \("log"\); a dry run writes nothing, whatever they say\./);
+    assert.match(dry.summary, /Chore switches: DROP_PENALTIES apply, .*, BACKUP_STARTERS log only \("log"\), IR_ACTIVATIONS log only \(unset\); a dry run writes nothing, whatever they say\./);
     assert.match(dry.stdout, /Dry run: would charge \$1 to Alpha/);
 });
 
@@ -675,6 +675,90 @@ test("payouts: without the login, or with the places recorded, MFL isn't asked f
 });
 
 const DRY = {DRY_RUN: "true", DATA_LEAGUE_ID: "48571"};
+// Alpha has eight on injured reserve, which puts it at 31 once they're back, and Beta one the players
+// export doesn't list, who goes back all the same
+function withIR() {
+    const exports = league();
+    const ir = (id) => ({id, salary: "1", contractYear: "1", status: "INJURED_RESERVE"});
+    exports.rosters.franchise[0].player.push(...Array.from({length: 8}, (_, i) => ir(String(400 + i))));
+    exports.rosters.franchise[1].player.push(ir("499"));
+    // as MFL can keep a name, with a space after it
+    exports.league.franchises.franchise[1].name = "Beta ";
+    exports.players.player.push(...Array.from({length: 8}, (_, i) => ({id: String(400 + i), name: `Hurt, A${i}`, position: "RB", team: "BUF"})));
+    return exports;
+}
+const SEASON_OVER = "2027-01-09T12:00:00Z";
+const irEntries = (result) => result.entries.filter((entry) => /off IR|IR activations/.test(entry));
+const irImports = (result) => imports(result).filter((data) => data.TYPE === "ir");
+
+test("IR activations: once the championship week is over, every player on IR goes back to his team's active roster", () => {
+    const alpha = "A0 Hurt, A1 Hurt, A2 Hurt, A3 Hurt, A4 Hurt, A5 Hurt, A6 Hurt, A7 Hurt";
+    const over = " Alpha now has 31 active players; it must be at 30 by next season's cut-down date.";
+    // before the championship week's last game is over (4 Jan 2027), nothing
+    const inSeason = run({scenario: {exports: withIR()}, env: {...LOGIN, IR_ACTIVATIONS: "apply"}, now: "2027-01-03T12:00:00Z"});
+    assert.equal(inSeason.status, 0, inSeason.stdout);
+    assert.deepEqual(irEntries(inSeason), []);
+    assert.deepEqual(irImports(inSeason), []);
+    assert.match(inSeason.stdout, /The season isn't over; players on injured reserve are activated once the championship week is\./);
+
+    const logged = run({scenario: {exports: withIR()}, env: LOGIN, now: SEASON_OVER});
+    assert.equal(logged.status, 0, logged.stdout);
+    assert.deepEqual(irEntries(logged), [
+        `IR_ACTIVATIONS isn't "apply": would move ${alpha} off IR for Alpha.${over}`,
+        "IR_ACTIVATIONS isn't \"apply\": would move 499 off IR for Beta."
+    ]);
+    assert.deepEqual(irImports(logged), []);
+    // nothing for the commissioner: the roster limit is off until the cut-down date
+    assert.deepEqual(logged.commissioner.items.filter((item) => /injured reserve|active players/.test(item.text)), []);
+
+    const applied = run({scenario: {exports: withIR()}, env: {...LOGIN, IR_ACTIVATIONS: "apply"}, now: SEASON_OVER});
+    assert.equal(applied.status, 0, applied.stdout);
+    assert.deepEqual(irImports(applied), [
+        {TYPE: "ir", L: "48571", FRANCHISE_ID: "0001", ACTIVATE: "400,401,402,403,404,405,406,407"},
+        {TYPE: "ir", L: "48571", FRANCHISE_ID: "0002", ACTIVATE: "499"}
+    ]);
+    assert.deepEqual(irEntries(applied), [
+        `Moved ${alpha} off IR for Alpha.${over}`,
+        "Moved 499 off IR for Beta."
+    ]);
+
+    // once the league has renewed, before its week 1, nothing
+    const renewed = run({scenario: {seasons: [2025, 2026, 2027], exports: withIR()}, env: {...LOGIN, IR_ACTIVATIONS: "apply"}, now: "2027-04-01T12:00:00Z"});
+    assert.match(renewed.stdout, /Working on the 2027 league site/);
+    assert.deepEqual(irImports(renewed), []);
+    assert.match(renewed.stdout, /The season isn't over; players on injured reserve are activated once the championship week is\./);
+    // nor when the season's phase can't be told
+    const unknown = run({scenario: {exports: withIR(), nflSchedule: 500}, env: {...LOGIN, IR_ACTIVATIONS: "apply"}, now: SEASON_OVER});
+    assert.equal(unknown.status, 1);
+    assert.deepEqual(irImports(unknown), []);
+
+    // with no one on IR, nothing is sent
+    const none = run({env: {...LOGIN, IR_ACTIVATIONS: "apply"}, now: SEASON_OVER});
+    assert.equal(none.status, 0, none.stdout);
+    assert.deepEqual(irImports(none), []);
+    assert.match(none.stdout, /No team has a player on injured reserve\./);
+});
+
+test("IR activations: one team's refusal leaves the others, and fails the run; without the login none are sent; a dry run sends none", () => {
+    const refused = run({scenario: {exports: withIR(), importError: ["Invalid player"]}, env: {...LOGIN, IR_ACTIVATIONS: "apply"}, now: SEASON_OVER});
+    assert.equal(refused.status, 1);
+    assert.deepEqual(irImports(refused).map((data) => data.FRANCHISE_ID), ["0001", "0002"]);
+    assert.deepEqual(irEntries(refused), [
+        "Moved 499 off IR for Beta.",
+        "IR activations: MFL refused moving Alpha's A0 Hurt, A1 Hurt, A2 Hurt, A3 Hurt, A4 Hurt, A5 Hurt, A6 Hurt, A7 Hurt off IR (Invalid player). The next run tries again."
+    ]);
+
+    const anonymous = run({scenario: {exports: withIR()}, env: {IR_ACTIVATIONS: "apply"}, now: SEASON_OVER});
+    assert.equal(anonymous.status, 1);
+    assert.deepEqual(irImports(anonymous), []);
+    assert.ok(anonymous.entries.includes("IR activations: 9 player(s) on injured reserve are waiting to be activated, but the job isn't logged in, so none were."), anonymous.entries.join("\n"));
+
+    const dry = run({scenario: {exports: withIR()}, env: {...DRY, ...LOGIN, IR_ACTIVATIONS: "apply"}, now: SEASON_OVER});
+    assert.equal(dry.status, 0, dry.stdout);
+    assert.deepEqual(irImports(dry), []);
+    assert.match(dry.summary, /Dry run: would move 499 off IR for Beta\./);
+});
+
 const ALL_APPLY = {DROP_PENALTIES: "apply", CONTRACT_YEARS: "apply", PAYOUTS: "apply"};
 
 test("a dry run writes nothing, with every chore set to apply and work for each", () => {

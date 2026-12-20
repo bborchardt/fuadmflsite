@@ -24,7 +24,7 @@ export function teamNameIn(built, id) {
 
 // `run`: the run's log and flags (run-log.mjs). `config`: what the run is for and may do, as daily.mjs
 // read it from the environment: {dryRun, now, season, host, leagueId, dataDir, dataIsThisLeagues,
-// loggedIn, version, apply: {dropPenalties, contractYears, payouts, rfaSalaries, backups}, backupsOff,
+// loggedIn, version, apply: {dropPenalties, contractYears, payouts, rfaSalaries, backups, irActivations}, backupsOff,
 // userAgent, repo, repoName, pagesData, savedPagesDir, savePages, dataLeagueId, checkOff}
 export function choreContext({lib, session, run, config}) {
     const {dryRun, season, host, leagueId, savedPagesDir, savePages, dataLeagueId} = config;

@@ -579,6 +579,12 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
     The reads not given are kept in `league-data`'s `mfl-check-missed.json`, so the next real run
     flags one missed again. Each real run rewrites it, with none when the check didn't run in full
     or at all (no login, a failure), so it's always the run before's; a dry run neither reads nor writes it.
+- **Injured reserve is emptied after the season** (`jobs/ir-activations.mjs`; what it does:
+  docs/commissioner.md, The daily job), from the end the roster checks go by (`seasonOver`), so the
+  commissioner can take the teams' Injured Reserve right away for the offseason. It runs each day
+  rather than once, so a player put on IR before the right is off goes back too. A team past 30 is
+  only noted, not flagged, as the limit is off until the next cut-down date (2.5) and IR salaries
+  already count against the cap. It goes a team at a time, so one team's refusal leaves the others.
 - **Nothing is reversed automatically.** A team over the cap or 30 players has its drop penalties
   and contract years held, so the commissioner can reverse the move cleanly.
 - **Franchise salaries are snapshotted at the trade deadline,** because MFL reports today's salary
@@ -949,7 +955,8 @@ settings file (docs/settings.md); the numbers below are this league's. A rule ch
   championship week (MFL's last) is over, the same for the daily job. Going over 30
   voids the move, as going over the cap does; under 23 must be fixed but voids nothing.
 - **Injured reserve:** only players the NFL lists on IR (and its variants). One who comes off must
-  move back to the active roster.
+  move back to the active roster. After the championship week the daily job moves everyone back
+  (The daily job).
 - **Anti-tanking:** the daily job checks each regular season week once its games are over, its
   backup starters have gone in and nflverse has its inactive lists (`jobs/anti-tanking.mjs`, after
   backup starters). Each team that lost is checked for a starter on bye, or one who didn't play

@@ -44,6 +44,9 @@ on:
       backup_starters:
         type: string
         default: ""
+      ir_activations:
+        type: string
+        default: ""
       data_repository:
         description: "A dry run's league-data from this repository (owner/name), when not the calling one's"
         type: string
@@ -202,6 +205,7 @@ jobs:
           PAYOUTS: ${{ inputs.payouts }}
           RFA_SALARIES: ${{ inputs.rfa_salaries }}
           BACKUP_STARTERS: ${{ inputs.backup_starters }}
+          IR_ACTIVATIONS: ${{ inputs.ir_activations }}
           SAVE_PAGES: ${{ inputs.dry_run == true && inputs.save_pages == true && 'true' || 'false' }}
           SAVED_PAGES_DIR: ${{ runner.temp }}/saved-pages
           PAGES_DATA_URL: ${{ inputs.pages_data }}
