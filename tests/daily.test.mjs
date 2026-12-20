@@ -759,6 +759,31 @@ test("IR activations: one team's refusal leaves the others, and fails the run; w
     assert.match(dry.summary, /Dry run: would move 499 off IR for Beta\./);
 });
 
+test("IR activations: a run activates no more than a quarter of the league's rostered players; past that none are, and the run fails", () => {
+    // withIR has 9 of 55 on IR; 7 more on IR and 2 more active make 16 of 64, a quarter
+    const atCap = withIR();
+    const player = (id, status) => ({id: String(id), salary: "1", contractYear: "1", status});
+    atCap.rosters.franchise[1].player.push(...[490, 491, 492, 493, 494, 495, 496].map((id) => player(id, "INJURED_RESERVE")), player(480, "ROSTER"), player(481, "ROSTER"));
+    const applied = run({scenario: {exports: atCap}, env: {...LOGIN, IR_ACTIVATIONS: "apply"}, now: SEASON_OVER});
+    assert.equal(applied.status, 0, applied.stdout);
+    assert.deepEqual(irImports(applied).map((data) => data.FRANCHISE_ID), ["0001", "0002"]);
+
+    const overCap = structuredClone(atCap);
+    overCap.rosters.franchise[1].player.push(player(497, "INJURED_RESERVE"));
+    const refused = run({scenario: {exports: overCap}, env: {...LOGIN, IR_ACTIVATIONS: "apply"}, now: SEASON_OVER});
+    assert.equal(refused.status, 1);
+    assert.deepEqual(irImports(refused), []);
+    const flag = "IR activations: 17 of the league's 65 rostered players are listed on injured reserve, more than the quarter expected, so none were activated. "
+        + "Check MFL's rosters and move them off IR on MFL's Injured Reserve page by hand.";
+    assert.deepEqual(irEntries(refused), [flag]);
+    assert.match(refused.summary, /^## Daily chores: Needs attention/);
+    assert.match(refused.stdout, /::error title=Daily chores need attention::.*17 of the league's 65 rostered players/);
+    // a dry run refuses as a run that applies would
+    const dry = run({scenario: {exports: overCap}, env: {...DRY, ...LOGIN, IR_ACTIVATIONS: "apply"}, now: SEASON_OVER});
+    assert.equal(dry.status, 1);
+    assert.ok(dry.stdout.includes(flag), dry.stdout);
+});
+
 const ALL_APPLY = {DROP_PENALTIES: "apply", CONTRACT_YEARS: "apply", PAYOUTS: "apply"};
 
 test("a dry run writes nothing, with every chore set to apply and work for each", () => {

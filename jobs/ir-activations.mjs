@@ -16,8 +16,11 @@ export function irActivations({rosters, asArray}) {
     }).filter((team) => team.playerIds.length);
 }
 
+// more than this share of the league's rostered players on IR is a misread rosters export, not a season
+export const MAX_IR_SHARE = 0.25;
+
 export async function run(ctx, {built, rosters, playerNames}) {
-    const {lib, loggedIn, log, choreLog, wouldPrefix, mflImport} = ctx;
+    const {lib, loggedIn, dryRun, log, choreLog, wouldPrefix, mflImport} = ctx;
     const {asArray, displayName} = lib.mfl;
     const {ROSTER_MAX} = lib.rules;
     // league-state.mjs sets seasonOver to null when the season's phase can't be told, and flags it
@@ -29,6 +32,12 @@ export async function run(ctx, {built, rosters, playerNames}) {
     if (!teams.length) {
         log("No team has a player on injured reserve.");
         return;
+    }
+    const total = teams.reduce((sum, team) => sum + team.playerIds.length, 0);
+    const rostered = asArray((rosters || {}).franchise).reduce((sum, team) => sum + asArray(team.player).length, 0);
+    if ((ctx.apply.irActivations || dryRun) && total > rostered * MAX_IR_SHARE) {
+        throw new Error(`${total} of the league's ${rostered} rostered players are listed on injured reserve, more than the quarter expected, `
+            + "so none were activated. Check MFL's rosters and move them off IR on MFL's Injured Reserve page by hand.");
     }
     const name = (id) => {
         const player = playerNames.get(id);
@@ -50,7 +59,7 @@ export async function run(ctx, {built, rosters, playerNames}) {
         return;
     }
     if (!loggedIn) {
-        throw new Error(`${teams.reduce((total, team) => total + team.playerIds.length, 0)} player(s) on injured reserve are waiting to be activated, but the job isn't logged in, so none were.`);
+        throw new Error(`${total} player(s) on injured reserve are waiting to be activated, but the job isn't logged in, so none were.`);
     }
     // one team's refusal leaves the others to go ahead
     const failed = [];
