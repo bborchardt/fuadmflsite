@@ -16,8 +16,17 @@ export function irActivations({rosters, asArray}) {
     }).filter((team) => team.playerIds.length);
 }
 
-export async function run(ctx, {built, rosters, playerNames}) {
-    const {lib, loggedIn, log, choreLog, wouldPrefix, mflImport} = ctx;
+// The most MFL lets be on injured reserve: the league's teams times the IR slots each has (`injuredReserve`
+// in the league export), counted from the league export, not the rosters a misread would be in; null
+// when that export doesn't say.
+export function irBound({league, asArray}) {
+    const {injuredReserve, franchises} = league || {};
+    const teams = asArray((franchises || {}).franchise).length;
+    return /^\d+$/.test(String(injuredReserve)) && teams ? {teams, slots: Number(injuredReserve), bound: teams * Number(injuredReserve)} : null;
+}
+
+export async function run(ctx, {built, league, rosters, playerNames}) {
+    const {lib, loggedIn, dryRun, log, choreLog, wouldPrefix, mflImport} = ctx;
     const {asArray, displayName} = lib.mfl;
     const {ROSTER_MAX} = lib.rules;
     // league-state.mjs sets seasonOver to null when the season's phase can't be told, and flags it
@@ -29,6 +38,19 @@ export async function run(ctx, {built, rosters, playerNames}) {
     if (!teams.length) {
         log("No team has a player on injured reserve.");
         return;
+    }
+    // more than MFL allows means the rosters (or the league export) were misread: write nothing
+    const total = teams.reduce((sum, team) => sum + team.playerIds.length, 0);
+    if (ctx.apply.irActivations || dryRun) {
+        const limit = irBound({league, asArray});
+        if (!limit) {
+            throw new Error(`${total} player(s) on injured reserve are waiting to be activated, but MFL's league export doesn't say how many `
+                + "IR slots a team has, so none were. Check MFL's rosters and move them off IR on MFL's Injured Reserve page by hand.");
+        }
+        if (total > limit.bound) {
+            throw new Error(`${total} players are listed on injured reserve, more than the ${limit.bound} MFL allows `
+                + `(${limit.teams} teams, ${limit.slots} IR slots each), so none were activated. Check MFL's rosters and move them off IR on MFL's Injured Reserve page by hand.`);
+        }
     }
     const name = (id) => {
         const player = playerNames.get(id);
@@ -50,7 +72,7 @@ export async function run(ctx, {built, rosters, playerNames}) {
         return;
     }
     if (!loggedIn) {
-        throw new Error(`${teams.reduce((total, team) => total + team.playerIds.length, 0)} player(s) on injured reserve are waiting to be activated, but the job isn't logged in, so none were.`);
+        throw new Error(`${total} player(s) on injured reserve are waiting to be activated, but the job isn't logged in, so none were.`);
     }
     // one team's refusal leaves the others to go ahead
     const failed = [];

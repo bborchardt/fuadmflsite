@@ -33,7 +33,7 @@ function league({alphaSalary = 100} = {}) {
     const rosters = {franchise: [{id: "0001", player: roster("A", 100)}, {id: "0002", player: roster("B", 200)}]};
     return {
         players: {player: players},
-        league: {lastRegularSeasonWeek: "14", endWeek: "17", franchises: {franchise: [{id: "0001", name: "Alpha"}, {id: "0002", name: "Beta"}]}},
+        league: {lastRegularSeasonWeek: "14", endWeek: "17", injuredReserve: "25", franchises: {franchise: [{id: "0001", name: "Alpha"}, {id: "0002", name: "Beta"}]}},
         rosters,
         salaryAdjustments: {},
         transactions: {transaction: [
@@ -757,6 +757,39 @@ test("IR activations: one team's refusal leaves the others, and fails the run; w
     assert.equal(dry.status, 0, dry.stdout);
     assert.deepEqual(irImports(dry), []);
     assert.match(dry.summary, /Dry run: would move 499 off IR for Beta\./);
+});
+
+test("IR activations: no more than the league's teams times its IR slots are activated in a run; past that, or without the slots, none are, and the run fails", () => {
+    // 2 teams of 5 slots allow 10; withIR has 9 on IR
+    const atCap = withIR();
+    atCap.league.injuredReserve = "5";
+    atCap.rosters.franchise[1].player.push({id: "498", salary: "1", contractYear: "1", status: "INJURED_RESERVE"});
+    const applied = run({scenario: {exports: atCap}, env: {...LOGIN, IR_ACTIVATIONS: "apply"}, now: SEASON_OVER});
+    assert.equal(applied.status, 0, applied.stdout);
+    assert.deepEqual(irImports(applied).map((data) => data.ACTIVATE), ["400,401,402,403,404,405,406,407", "499,498"]);
+
+    const overCap = structuredClone(atCap);
+    overCap.rosters.franchise[1].player.push({id: "497", salary: "1", contractYear: "1", status: "INJURED_RESERVE"});
+    const refused = run({scenario: {exports: overCap}, env: {...LOGIN, IR_ACTIVATIONS: "apply"}, now: SEASON_OVER});
+    assert.equal(refused.status, 1);
+    assert.deepEqual(irImports(refused), []);
+    const flag = "IR activations: 11 players are listed on injured reserve, more than the 10 MFL allows (2 teams, 5 IR slots each), so none were activated. "
+        + "Check MFL's rosters and move them off IR on MFL's Injured Reserve page by hand.";
+    assert.deepEqual(irEntries(refused), [flag]);
+    assert.match(refused.summary, /^## Daily chores: Needs attention/);
+    assert.match(refused.stdout, /::error title=Daily chores need attention::.*11 players are listed on injured reserve/);
+    // a dry run refuses as a run that applies would
+    const dry = run({scenario: {exports: overCap}, env: {...DRY, ...LOGIN, IR_ACTIVATIONS: "apply"}, now: SEASON_OVER});
+    assert.equal(dry.status, 1);
+    assert.ok(dry.stdout.includes(flag), dry.stdout);
+
+    const unsaid = withIR();
+    delete unsaid.league.injuredReserve;
+    const unknown = run({scenario: {exports: unsaid}, env: {...LOGIN, IR_ACTIVATIONS: "apply"}, now: SEASON_OVER});
+    assert.equal(unknown.status, 1);
+    assert.deepEqual(irImports(unknown), []);
+    assert.deepEqual(irEntries(unknown), ["IR activations: 9 player(s) on injured reserve are waiting to be activated, but MFL's league export doesn't say how many "
+        + "IR slots a team has, so none were. Check MFL's rosters and move them off IR on MFL's Injured Reserve page by hand."]);
 });
 
 const ALL_APPLY = {DROP_PENALTIES: "apply", CONTRACT_YEARS: "apply", PAYOUTS: "apply"};

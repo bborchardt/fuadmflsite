@@ -602,6 +602,10 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   rather than once, so a player put on IR before the right is off goes back too. A team past 30 is
   only noted, not flagged, as the limit is off until the next cut-down date (2.5) and IR salaries
   already count against the cap. It goes a team at a time, so one team's refusal leaves the others.
+  Its per-run cap is the most MFL allows on IR: the league's teams times its IR slots, both from the
+  league export rather than the rosters a misread would be in. Past that, or when the export doesn't
+  give the slots, it moves no one and fails the run. The cap catches a misread roster, not a wrong
+  end of season, whose players on IR are all within it.
 - **Nothing is reversed automatically.** A team over the cap or 30 players has its drop penalties
   and contract years held, so the commissioner can reverse the move cleanly.
 - **Franchise salaries are snapshotted at the trade deadline,** because MFL reports today's salary
