@@ -14,6 +14,9 @@ import {statsColumns} from "./nfl-usage-model.js";
 
 const pts = (value) => figure(value, 1);
 
+// Players' download, beside the search box; its label (the count) is set as the list is drawn (rosters.js)
+const DOWNLOAD_ICON = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>';
+
 // `reserve`, while the values aren't in: "loading" while they're on their way, "none" once they
 // won't come. Their columns and rows are drawn all the same, so nothing moves when they're in: a quiet
 // bar in a value's place while it loads, over `sample`, unseen, so its line and column measure as a
@@ -459,7 +462,7 @@ export function playersFrame({columns, phoneKeys, values, stats}, text) {
     const tableClass = `fuad-table fuad-player-table${values && !stats ? " fuad-valued" : ""}${stats ? " fuad-stats-table" : ""}`;
     return `
 <section class="fuad-panel fuad-players">
-    <label class="fuad-find"><span class="fuad-hidden">Find a player</span><input type="search" placeholder="Find a player" autocomplete="off" value="${esc(text)}"></label>
+    <div class="fuad-find-row"><label class="fuad-find"><span class="fuad-hidden">Find a player</span><input type="search" placeholder="Find a player" autocomplete="off" value="${esc(text)}"></label><button type="button" class="fuad-download">${DOWNLOAD_ICON}</button></div>
     <div class="fuad-chips-block"></div>
     <div class="fuad-players-block"><div class="fuad-players-head" aria-hidden="true" data-follows><table class="${tableClass}"><thead>${heads.replace(/<button /g, '<button tabindex="-1" ')}</thead></table></div>
     <div class="fuad-table-scroll fuad-players-scroll${stats ? " fuad-stats-scroll" : ""}"><table class="${tableClass}">

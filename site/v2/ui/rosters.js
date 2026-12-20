@@ -24,6 +24,8 @@ import {NO_WORTH, keptWorth, teamValues, worthKey, worthToKeep} from "./team-val
 import {teamValueLoads} from "./team-values.js";
 import {keptSeasonValues, seasonValues, valuesMissing, valuesShown} from "./nfl-values.js";
 import {loadUsage, seasonFigures, statsPosition} from "./nfl-usage.js";
+import siteSettings from "../lib/settings.js";
+import {downloadLabel, playersCsv, playersFileName} from "./players-file-model.js";
 import {draftMarkup, fillOwners, historyMarkup, ownersOf, picksPanels, playerChips, playerLayout, playerRows, playersFrame, teamMarkup, teamsMarkup} from "./rosters-view.js";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -56,6 +58,17 @@ function routeOf(hash) {
 // ---- The section ----
 
 // a toggle (a round, a tag's tile, the rookie scale) and what it opens, its word saying which
+// a file the page made, saved as a download: on an iPhone, Safari asks first and keeps it in Files
+function saveFile(name, text) {
+    const url = URL.createObjectURL(new Blob([text], {type: "text/csv;charset=utf-8"}));
+    const link = Object.assign(document.createElement("a"), {href: url, download: name});
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    // after the browser has started the download, which reads the blob
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
 function setOpen(toggle, open) {
     toggle.setAttribute("aria-expanded", String(open));
     document.getElementById(toggle.getAttribute("aria-controls")).hidden = !open;
@@ -615,6 +628,8 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                     let tbody = null;
                     let chips = null;
                     let none = null;
+                    // the players listed, as the download saves them
+                    let listedNow = [];
                     const redraw = () => {
                         const key = sortKey();
                         const direction = key === state.sort ? state.direction : FIRST_DIRECTION[key];
@@ -622,6 +637,11 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                             wide: wide.matches, shown: shownAs(), note: Boolean(layout.stats) && layout.stats.set === "All" && state.positions.length !== 1});
                         const shown = sortPlayers(filterPlayers(listed, {...state, viewer, watched: state.watching ? watched : null}), key, direction);
                         tbody.innerHTML = playerRows(shown, layout, {before, viewer, sorted: key});
+                        listedNow = shown;
+                        const download = body.querySelector(".fuad-download");
+                        download.setAttribute("aria-label", downloadLabel(shown.length));
+                        download.title = downloadLabel(shown.length);
+                        download.disabled = shown.length === 0;
                         none.hidden = shown.length > 0;
                         none.querySelector("button").hidden = !(state.positions.length || state.years.length || state.owners.length || state.watching || state.rookies);
                         body.querySelectorAll(".fuad-sort").forEach((button) => {
@@ -770,6 +790,12 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                         body.querySelector("input").addEventListener("change", () => {
                             clearTimeout(typing);
                             keep();
+                        });
+                        // Stats' columns as shown; any other Show the desktop's whole table (players-file-model.js)
+                        body.querySelector(".fuad-download").addEventListener("click", () => {
+                            const saving = layout.stats ? layout : playerLayout({before, season, values, show: "contract"});
+                            const week = Number(window.liveScoringWeek) || 1;
+                            saveFile(playersFileName({wordmark: siteSettings.wordmark, season, week, before, set: layout.stats ? layout.stats.set : null}), playersCsv(listedNow, saving));
                         });
                         redraw();
                     };
