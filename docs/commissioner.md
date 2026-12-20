@@ -190,14 +190,17 @@ NFL data).
 The header sends a Google Form of yours rows saying which browsers members use and what errors they
 hit (docs/design.md: Devices). Its responses sheet is the record; nothing reads it but you.
 
-- **Setting it up (once):** a new Google Form with six Short answer questions, named Team, Ran,
-  Browser, Screen, Errors and Page, with no sign-in and no emails collected. From its ⋮ menu, Get
+- **Setting it up (once):** a new Google Form with seven Short answer questions, named Team, Ran,
+  Browser, Screen, Errors, Page and Timing, with no sign-in and no emails collected. From its ⋮ menu, Get
   pre-filled link: type each question's own name as its answer, Get link, and put the form id and
-  each `entry.` number into the header's `DEVICES` and `FIELDS` through a pull request.
+  each `entry.` number into `DEVICES` and `FIELDS` in `site/start.js` through a pull request.
 - **Reading it, once a season and before a version becomes the default:** Ran says which version each team
   runs, so whether the league has moved to the beta; the oldest iOS in Browser (an iPhone's reads
   `iPhone OS 15_8`) says how far back the hand checks need to go; any row with Errors is a bug to look
-  into; `-old` in Ran is a member below the minimum, getting v1. Your own browsers send rows
+  into; `-old` in Ran is a member below the minimum, getting v1. Timing says how long the screen
+  took on that phone (docs/design.md: Devices says what each part means). Before and after a change
+  meant to speed the site up, compare the middle (median) shown and ready of the day's first rows,
+  iPhones and Android apart. Your own browsers send rows
   too, as 0000 or the team you Become, so loading a league page shows the wiring works.
 
 ## Each season

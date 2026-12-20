@@ -149,7 +149,97 @@ var fuadLoad = window.fuadLoad || (function () {
     // Only this league's, and not with storage blocked, which couldn't tell the day's rows were sent.
     // The team is as MFL gives it: the commissioner's 0000, or the team their Become views as.
     var DEVICES = "https://docs.google.com/forms/d/e/1FAIpQLSfwQQTKkvZSWjmZN9b3iW4sm5Nqofd6_5HADLUGcTiwPfAcuw/formResponse";
-    var FIELDS = {team: "entry.1422535318", ran: "entry.888647309", browser: "entry.1496348607", screen: "entry.522083357", errors: "entry.1958694095", page: "entry.1906909294"};
+    var FIELDS = {team: "entry.1422535318", ran: "entry.888647309", browser: "entry.1496348607", screen: "entry.522083357", errors: "entry.1958694095", page: "entry.1906909294", timing: "entry.1956205945"};
+    // Timing: how long the member waited, in seconds from the page being asked for. "shown" when the
+    // cover came down on a version's screen, "ready" when that screen had nothing left loading (no
+    // placeholder, held figure or busy panel showing), "page" when MFL's page had arrived, so MFL's
+    // slowness is told from the site's; "moved" how far the screen shifted between shown and ready,
+    // and the connection, where the browser reports them (Chrome). docs/design.md: Devices
+    var timing = {view: null, shown: null, ready: null, shifts: [], onReady: null};
+    var since = function () { return window.performance && performance.now ? performance.now() : null; };
+    var seconds = function (ms) { return (ms / 1000).toFixed(1) + "s"; };
+    // v2's view on the home page (#league-scores, #moves-trades/0002), else the page (lineup,
+    // options); not MFL's own home page tab (#0)
+    var viewName = function () {
+        var view = /^#([a-z][\w-]*)/i.exec(location.hash);
+        return view ? view[1] : location.pathname.replace(/\/+$/, "").split("/")[2] || "";
+    };
+    var loading = function () {
+        var held = document.querySelectorAll('.fuad-placeholder, .fuad-pending, [aria-busy="true"]');
+        for (var i = 0; i < held.length; i++) {
+            if (held[i].getClientRects().length) { return true; }
+        }
+        return false;
+    };
+    var watchReady = function () {
+        var check = function () {
+            if (timing.ready !== null) { return; }
+            if (!loading()) {
+                timing.ready = since();
+                if (timing.onReady) { timing.onReady(); }
+            } else if (since() < 30000) {
+                setTimeout(check, 200);
+            }
+        };
+        check();
+    };
+    var covered = root.classList.contains("fuad-cloak");
+    if (covered && since() !== null && window.MutationObserver) {
+        var cover = new MutationObserver(function () {
+            if (!root.classList.contains("fuad-cloak")) {
+                cover.disconnect();
+                if (!gaveUp && window.fuadVersion) {
+                    timing.shown = since();
+                    timing.view = viewName();
+                    watchReady();
+                }
+            }
+        });
+        cover.observe(root, {attributes: true, attributeFilter: ["class"]});
+    }
+    try {
+        // eslint-disable-next-line compat/compat -- Chrome's alone; elsewhere no "moved"
+        if (window.PerformanceObserver && (PerformanceObserver.supportedEntryTypes || []).indexOf("layout-shift") >= 0) {
+            // eslint-disable-next-line compat/compat -- as above
+            new PerformanceObserver(function (list) {
+                list.getEntries().forEach(function (entry) {
+                    if (!entry.hadRecentInput) { timing.shifts.push([entry.startTime, entry.value]); }
+                });
+            }).observe({type: "layout-shift", buffered: true});
+        }
+    } catch (e) {}
+    var pageArrived = function () {
+        var entry = performance.getEntriesByType ? performance.getEntriesByType("navigation")[0] : null;
+        if (entry && entry.responseEnd) { return entry.responseEnd; }
+        // eslint-disable-next-line compat/compat -- the fallback for Safari 14, where the entry isn't
+        var old = performance.timing;
+        return old && old.responseEnd ? old.responseEnd - old.navigationStart : null;
+    };
+    var timingLine = function () {
+        try {
+            var parts = [timing.view || viewName()];
+            if (timing.shown !== null) {
+                parts.push("shown " + (timing.shown >= 29900 ? "30s+" : seconds(timing.shown)));
+                if (timing.ready !== null) { parts.push("ready " + seconds(timing.ready)); }
+            }
+            var page = pageArrived();
+            if (page) { parts.push("page " + seconds(page)); }
+            if (timing.shown !== null && window.PerformanceObserver && (PerformanceObserver.supportedEntryTypes || []).indexOf("layout-shift") >= 0) {
+                var end = timing.ready !== null ? timing.ready : since();
+                var moved = 0;
+                timing.shifts.forEach(function (shift) {
+                    if (shift[0] >= timing.shown && shift[0] <= end) { moved += shift[1]; }
+                });
+                parts.push("moved " + moved.toFixed(2));
+            }
+            // eslint-disable-next-line compat/compat -- Chrome's alone; elsewhere no connection
+            var connection = navigator.connection && navigator.connection.effectiveType;
+            if (connection) { parts.push(connection); }
+            return parts.join(" \u00b7 ");
+        } catch (e) {
+            return "";
+        }
+    };
     var errors = {};
     var noted = 0;
     var noteError = function (what) {
@@ -200,14 +290,26 @@ var fuadLoad = window.fuadLoad || (function () {
             body.set(FIELDS.screen, screen.width + "x" + screen.height + " @" + (window.devicePixelRatio || 1) + ", window " + window.innerWidth + (app ? ", app" : ""));
             body.set(FIELDS.errors, labels.map(function (label) { return label + " x" + errors[label]; }).join("; "));
             body.set(FIELDS.page, location.pathname + (params.get("O") ? "?O=" + params.get("O") : ""));
+            body.set(FIELDS.timing, timingLine());
             errors = {};
             noted = 0;
             // keepalive: a member moving on to another page mustn't cancel it
             fetch(DEVICES, {method: "POST", mode: "no-cors", keepalive: true, body: body})["catch"](function () {});
         } catch (e) {}
     };
-    // once the page has settled, and as it's left, for errors after that
-    setTimeout(report, 15000);
+    // once the page has settled, and as it's left, for errors after that: after 15 seconds, or where a
+    // covered screen is still loading then, once it's ready, at most 30 seconds in, so its row has
+    // its Timing
+    setTimeout(function () {
+        if (!covered || timing.ready !== null || timing.shown === null && gaveUp) {
+            report();
+            return;
+        }
+        var sent = false;
+        var once = function () { if (!sent) { sent = true; report(); } };
+        timing.onReady = once;
+        setTimeout(once, Math.max(0, 30000 - (since() || 0)));
+    }, 15000);
     window.addEventListener("pagehide", report);
     document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") { report(); } });
 
