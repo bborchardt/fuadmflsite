@@ -142,7 +142,7 @@ export const OWNER_CHIPS = ["All", "Mine", "Other teams", "Free agents"];
 // on phones, so the Owner row has room for the Watching star
 const SHORT_CHIPS = {"Other teams": "Others", "Free agents": "FAs"};
 
-// `extra`: more chips at the row's end (the Watching star after the owners)
+// `extra`: more chips at the row's end (the Rookies chip, then the Watching star)
 export function chipRow(label, names, chosen, key, extra = "") {
     return `<div class="fuad-chip-row-group" role="group" aria-label="${esc(label)}">${names.map((name) => {
         const on = name === "All" ? !chosen.length : chosen.includes(name);
@@ -534,7 +534,7 @@ export function playerChips(state, {positions, yearChips, viewer, watched, rooki
     const rookie = rookies || state.rookies ? `<button type="button" class="fuad-filter" aria-pressed="${Boolean(state.rookies)}" data-chip="rookies" data-value="Rookies">Rookies</button>` : "";
     return chipRow("Position", ["All", ...positions], state.positions, "positions")
         + chipRow("Years left", yearChips, state.years, "years")
-        + chipRow("Owner", viewer ? OWNER_CHIPS : OWNER_CHIPS.filter((name) => name !== "Mine"), state.owners, "owners", star + rookie)
+        + chipRow("Owner", viewer ? OWNER_CHIPS : OWNER_CHIPS.filter((name) => name !== "Mine"), state.owners, "owners", rookie + star)
         + show;
 }
 
