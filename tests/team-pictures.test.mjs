@@ -45,7 +45,7 @@ test("lists show the job's still for a team with an icon; the team's page the up
     // no logo: the icon at every width, as uploaded
     const beta = teamPicturesMarkup("0002");
     assert.equal(beta.banner, "");
-    assert.match(beta.icon, /^<span class="fuad-team-pic fuad-team-pic-xl" aria-hidden="true"><img src="https:\/\/i\.example\/beta\.gif"/);
+    assert.match(beta.icon, /^<span class="fuad-team-pic fuad-team-pic-xl" aria-hidden="true" data-fuad-initials="B"><img src="https:\/\/i\.example\/beta\.gif"/);
     assert.deepEqual(teamPicturesMarkup("0003"), {banner: "", icon: ""});
 });
 
@@ -62,7 +62,7 @@ test("a team's initials: its name's first two words, a leading The out of a long
     }
 });
 
-test("a list's picture that won't load leaves the team's initials; a logo that won't, the icon; a still that won't, the upload", () => {
+test("an icon that won't load leaves the team's initials; a logo that won't, the icon; a still that won't, the upload", () => {
     const {document} = parseHTML("<html><body><div id='list'></div><div id='team'></div><div id='post'></div></body></html>");
     useTeamPictures({dataBase: DATA, database, doc: document});
     // a picture's error doesn't bubble, which the page's capturing listener catches
@@ -81,6 +81,8 @@ test("a list's picture that won't load leaves the team's initials; a logo that w
     assert.ok(!pic.hasAttribute("data-fuad-initials"));
     assert.match(document.getElementById("list").textContent, /Alpha/);
 
+    // on a team's page a logo gives way to the icon, and an icon to the initials in its circle, so the
+    // name and Propose a trade stay put
     const {banner, icon} = teamPicturesMarkup("0001");
     document.getElementById("team").innerHTML = `${banner}<div class="fuad-team-head">${icon}<h2>Alpha</h2></div>`;
     fail(document.querySelector("#team .fuad-team-banner img"));
@@ -88,6 +90,10 @@ test("a list's picture that won't load leaves the team's initials; a logo that w
     const big = document.querySelector("#team .fuad-team-pic-xl");
     assert.equal(big.classList.contains("fuad-phone-only"), false);
     assert.ok(!big.querySelector("source"));
+    fail(big.querySelector("img"));
+    assert.ok(document.querySelector("#team .fuad-team-pic-xl") === big);
+    assert.ok(big.classList.contains("fuad-team-initials"));
+    assert.equal(big.textContent, "A");
 
     document.getElementById("post").innerHTML = `<span class="fuad-post-avatar"><img src="${DATA}icons/0002.webp" data-fuad-upload="https://i.example/beta.gif"></span>`;
     fail(document.querySelector("#post img"));

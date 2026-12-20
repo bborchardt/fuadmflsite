@@ -3506,6 +3506,8 @@ body #fuad-home select {
 
 #fuad-rosters .fuad-team-pic-xl { width: 56px; height: 56px; margin: 0; vertical-align: middle; }
 
+#fuad-rosters .fuad-team-pic-xl.fuad-team-initials { font-size: 20px; }
+
 #fuad-rosters .fuad-team-banner { flex: none; height: 110px; max-width: 260px; border-radius: 8px; overflow: hidden; }
 
 #fuad-rosters .fuad-team-banner img { display: block; height: 100%; width: auto; max-width: 100%; object-fit: contain; }
