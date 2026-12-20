@@ -143,10 +143,12 @@ export function teamLinks(teams) {
     return (id) => (teams.includes("#") ? `${teams}/${encodeURIComponent(id)}` : `${teams}&F=${encodeURIComponent(id)}`);
 }
 
-// v2's page for a link to MFL's page that one of v2's views draws in its place (the site menu's
-// Standings, a team's roster in MFL's reports), so a page goes by one name only; null for any other,
-// and for one with more in its address (a week, a sort), which v2's view may not show
-export function ownHref(all, href, {origin, season, leagueId, franchiseId, teamHref}) {
+// v2's page for a link to MFL's page that one of v2's views draws in its place (a team's roster in
+// MFL's reports, the site menu's Add/Drops), so a page goes by one name only; null for any other,
+// and for one with more in its address (a week, a sort), which v2's view may not show. The site
+// menu's (`menu`) reports stay MFL's, so its Printer Friendly Page prints them: only a screen that
+// writes leads to v2's, where a move goes through v2's checks.
+export function ownHref(all, href, {origin, season, leagueId, franchiseId, teamHref, menu = false}) {
     let url;
     try {
         url = new URL(href);
@@ -160,7 +162,7 @@ export function ownHref(all, href, {origin, season, leagueId, franchiseId, teamH
     }
     const team = params.get("F");
     if (team !== null) {
-        return url.pathname === `/${season}/options` && ["01", "07"].includes(params.get("O")) && /^\d{4}$/.test(team) && team !== "0000"
+        return !menu && url.pathname === `/${season}/options` && ["01", "07"].includes(params.get("O")) && /^\d{4}$/.test(team) && team !== "0000"
             ? teamHref(team) : null;
     }
     // a view v2 draws, not a login page or MFL's page itself; Home's pages (All moves, Rules) and a
@@ -171,7 +173,7 @@ export function ownHref(all, href, {origin, season, leagueId, franchiseId, teamH
     }
     const found = locate(all, page, franchiseId);
     const view = found && found.view;
-    return view && !view.login && view.href.includes("/home/") ? view.href : null;
+    return view && !view.login && view.href.includes("/home/") && (!menu || found.section.name === "Moves") ? view.href : null;
 }
 
 // whether following `href` loads another page, rather than changing this one's #

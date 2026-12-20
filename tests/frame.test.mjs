@@ -181,6 +181,21 @@ test("a link to MFL's page that a v2 view draws instead leads to the view", () =
     assert.equal(member(`${base}/accounting_report?L=48571`), null);
     // logged out, Lineup's page is v2's login page: MFL's own login screen stays MFL's
     assert.equal(own(`${base}/lineup?L=48571`, null), null);
+    // the site menu's reports stay MFL's, so its Printer Friendly Page prints them; its screens that
+    // write still lead to v2's
+    const menu = (href, franchiseId = "0001") => ownHref(sections({base, leagueId: "48571", franchiseId, rebuilt: rebuiltFor(franchiseId)}), href, {
+        origin: "https://www44.myfantasyleague.com", season: 2026, leagueId: "48571", franchiseId, teamHref: teamLinks(`${home}#rosters-teams`), menu: true
+    });
+    for (const franchiseId of ["0001", "0000", null]) {
+        for (const href of [`${base}/ajax_ls?L=48571`, `${base}/options?L=48571&O=22`, `${base}/standings?L=48571`, `${base}/options?L=48571&O=101`,
+            `${base}/options?L=48571&O=07`, `${base}/options?L=48571&O=17`, `${base}/options?L=48571&O=07&F=0004`]) {
+            assert.equal(menu(href, franchiseId), null, `${href} as ${franchiseId}`);
+        }
+    }
+    assert.equal(menu(`${base}/add_drop?L=48571`), `${home}#moves-add`);
+    assert.equal(menu(`${base}/options?L=48571&O=257`), `${home}#moves-drop`);
+    assert.equal(menu(`${base}/options?L=48571&O=05`), `${home}#moves-trades`);
+    assert.equal(menu(`${base}/options?L=48571&O=18`), `${home}#moves-ir`);
 });
 
 test("a view that couldn't load offers MFL's page it replaces as Basic view, which the site's links would otherwise lead back from", () => {

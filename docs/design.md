@@ -19,11 +19,20 @@ cost in plain view.
   not from members telling us.
 - **One navigation layer:** v2's five sections (Home, Lineup, League, Moves, Rosters) replace the
   custom tabs rather than adding to them; whatever they leave out stays reachable from MFL's own
-  menu, inside v2's site menu (☰). A link there or in MFL's pages to a page one of v2's views draws
-  instead (Live Scoring, Weekly Results, Standings, Power Rank, Rosters, Draft Results, a team's
-  page) leads to the view, so a page goes by one name; MFL's pages that show more than the view
-  (Fantasy Schedule, Future Draft Picks) stay MFL's, under no section. v1 keeps the custom tabs as
-  members know them.
+  menu, inside v2's site menu (☰). A link in MFL's pages to a page one of v2's views draws instead
+  (Live Scoring, Weekly Results, Standings, Power Rank, Rosters, Draft Results, a team's page) leads
+  to the view, so a page goes by one name; MFL's pages that show more than the view (Fantasy
+  Schedule, Future Draft Picks) stay MFL's, under no section. v1 keeps the custom tabs as members
+  know them.
+- **The site menu is MFL's site:** its reports (Live Scoring, Weekly Results, Standings, Power Rank,
+  Rosters, Draft Results) open MFL's own page in v2's frame, not v2's view (`menu` in `ownHref`,
+  `ui/nav.js`), so its Printer Friendly Page prints MFL's page; from a view drawn on the home page
+  it would print the home page (mfl.md: Layout). Members print from it to take rosters, standings
+  and projections into a spreadsheet. Its screens that write
+  (Add/Drops, Drop Players, Trades, Injured Reserve) still lead to v2's, so a move goes through
+  v2's checks; MFL's page for one is what v2 falls back to. The same page reached from a section is
+  v2's view: a report can be in both places, the section's for reading and the menu's for MFL's
+  version of it.
 - **One Back, the browser's:** a page reached by a link (a team's page, All moves, the message board)
   lights the section and view it lives under, which leads up; a section's link always opens its
   first view. A page gets a link of its own only up to a parent the sections can't
@@ -370,7 +379,7 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   around. A move made there that breaks the league's rules is the daily job's to flag, its
   penalties and contract years held.
 - **Views v2 rebuilds offer MFL's page when they fail:** Scores, Standings, Power, Teams, a team and
-  Draft replace MFL's page (MFL's links to it open v2's, `ui/frame.js`), so one that can't load
+  Draft replace MFL's page (MFL's links to it, but the site menu's, open v2's, `ui/frame.js`), so one that can't load
   would leave no way to it. Its "Couldn't load standings." has Basic view beside Retry, a link to
   the MFL page it replaces (`basicHref` in `ui/nav.js`) that the link rewriting leaves be, and is
   logged as an error. A panel showing a copy kept from before only warns.

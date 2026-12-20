@@ -437,6 +437,9 @@ Each is an ordinary page form, posted from the logged-in browser.
 - **Responsive View and Full width, live** (the clone, 16 Nov 2026): with Responsive View off, v2's
   pages had the viewport tag and `link#responsive` back and nothing past a phone's width; with Full
   width on, every page was `body.full-width` and v2's column the window's.
+- **Printer Friendly Page** (the menu's Help) is the page's own address with `PRINTER=1`, served
+  plain: no nav bar, skin or header, so no v2. On the home page that's the home page's modules,
+  whatever # it's at (FUAD's Rosters and Standings, logged out, 20 Dec 2026).
 - **MFL's app** doesn't run home page messages, so none of this code.
 
 ## GitHub
