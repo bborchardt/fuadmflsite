@@ -5,6 +5,14 @@ Why the league site and the daily job work the way they do. MFL's own behavior i
 
 ## Goals
 
+The site is for about a dozen league members checking in on their phones, and it should be a
+pleasure to use. That is the test every change faces. Speed matters a great deal, but it is one
+part of how the site feels, alongside screens that are calm, clear and predictable. A screen should
+appear the way it will stay: nothing jumps as the rest of it arrives, and nothing slides out from
+under a finger. A change that makes the site faster but feels worse to use is not an improvement.
+When a gain is large enough to be worth some cost, that is the commissioner's choice, made with the
+cost in plain view.
+
 - Works well in a **phone browser**; members can't be assumed to use an app.
 - **Stable on every device members use** (Devices, below): a bug or an older browser costs a member a
   feature at most, never the page, and what members' browsers run is known from what they report,

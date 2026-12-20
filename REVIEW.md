@@ -11,10 +11,11 @@ from AGENTS.md.
 ## Priorities
 1. Never write wrong data to MFL (dry run by default, chores off until `apply`, per-run caps).
 2. Members' pages keep working on old devices; a bug costs a feature, never the page.
-3. Outside changes at MFL are caught before members hit them.
-4. Keep the load on MFL low (it throttles by machine).
-5. Simplicity for one maintainer.
-6. Other leagues can use it through settings alone, without a code change.
+3. Members find the site a pleasure to use; speed is part of that, never traded against it unasked.
+4. Outside changes at MFL are caught before members hit them.
+5. Keep the load on MFL low (it throttles by machine).
+6. Simplicity for one maintainer.
+7. Other leagues can use it through settings alone, without a code change.
 
 ## Human interfaces
 - Member UI: sentence case, plain league terms. A failed move reads "Couldn't <verb> <player>:
@@ -90,6 +91,8 @@ from AGENTS.md.
   `noteError`).
 
 ## Performance
+Speed serves a pleasant site and is weighed against it.
+
 - Hot paths: the first view of Lineup and Home on an old iPhone on a slow connection, the direct
   path (v2 as the main version) first.
 - Most important: the number of requests to MFL, guarded in CI by requests.py against the base
