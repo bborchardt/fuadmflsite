@@ -731,7 +731,12 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   starts afresh each visit, as Add writes. Add also has % Added after Pos: MFL's most added across
   its leagues (`topAdds`, docs/mfl.md), each sortable, a dash for a player it doesn't list, those
   after when sorted by it; on a phone, Proj's side of Show pairs it with the projection. It's asked
-  as Add opens and kept 3 hours, and the list doesn't wait for it. Trades shows each player's two and each pick's one, with no
+  as Add opens and kept 3 hours, and the list doesn't wait for it. Players, Add and a Trades proposal
+  ask for the values' file (Players for the usage stats too, both lists for the watch list) beside
+  MFL's reads (Trades' list once it has an offer made to the member), and
+  draw once they're in, waiting at most a second past MFL's answer (`ui/panel.js` atMost), so the
+  columns and chips they add are there from the first drawing rather than moving the list when they
+  arrive; one later than that is drawn in when it comes. Trades shows each player's two and each pick's one, with no
   totals. A proposal's sides add Redraft and Dynasty after Salary from 1024px; narrower, each side
   shows two headed columns, Years and Salary or with Show the two values (starting afresh, as Trades
   writes), since a line of both under each name was busy. An offer to the member and the phone's
@@ -771,8 +776,15 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   next draft's picks are valued by their third of it (Early, Mid, Late) once the order is known (in
   season, Draft's standings, brackets and tanking posts; before the draft, the board), else by round; a draft MFL
   doesn't list yet counts each team's own picks, and one FantasyCalc doesn't value yet its latest
-  draft's values; without MFL's picks, no values show. Drawn without the values, then with them once
-  they're in.
+  draft's values; without MFL's picks, no values show. Working them out waits on the draft order's
+  reads, so a drawing holds their place, laid out as it will be with them (a quiet bar over each
+  figure, the credit's line blank), and fills them in when they're in, nothing on the page moving;
+  where they don't come, dashes take the bars' place. A team's owner (for a member) and record lines
+  are held the same way while they load. The teams' values are kept in the browser for a day
+  (`ui/rosters.js` worthKept, read with the values file kept beside them), so a later visit draws
+  them at once and refreshes them in place; a write on the device outdates them as it does a
+  panel's copy, and a visit that finds the season has no values at all (not one that couldn't reach them)
+  keeps that, so the next holds no place.
 - **League › Power ranks each team's dynasty value** (`ui/dynasty-model.js`), under Starter points by
   position: what its roster is worth under its contracts, an estimate for fun, not explained on the
   page, as MFL's Power score beside it isn't. "Dynasty value by position" draws each team's value by

@@ -75,3 +75,34 @@ export function teamValues(values, {players, held, season, seasons}) {
     }
     return out;
 }
+
+// The teams' values as Rosters keeps them in the browser (rosters.js), so a later visit draws them at
+// once, in the place they'll stay, while they're worked out again: each team's dollars by season, the
+// team count, and whether they're from a season's copy of the values (`renewed`), whose kept file
+// the drawing reads them with. `none`: the league has no values to show, so none is reserved for.
+// a guest's apart, as its draft order leaves out the board's tanking posts, which a guest can't read
+export const worthKey = (season, {guest = false} = {}) => `fuad.rosters.worth.${season}${guest ? ".guest" : ""}`;
+
+export function worthToKeep({byTeam, teams, renewed}) {
+    return {byTeam: Object.fromEntries(byTeam), teams, renewed: Boolean(renewed)};
+}
+
+export const NO_WORTH = {none: true};
+
+// what worthToKeep kept, for `seasons` seasons: {byTeam: Map, teams, renewed}, NO_WORTH, or null for
+// anything else (kept by another version, or for another number of seasons)
+export function keptWorth(value, seasons) {
+    if (!value || typeof value !== "object") {
+        return null;
+    }
+    if (value.none === true) {
+        return NO_WORTH;
+    }
+    const {byTeam, teams, renewed} = value;
+    if (!byTeam || typeof byTeam !== "object" || Array.isArray(byTeam) || !Number.isInteger(teams) || typeof renewed !== "boolean") {
+        return null;
+    }
+    const entries = Object.entries(byTeam);
+    const whole = (list) => Array.isArray(list) && list.length === seasons && list.every(Number.isFinite);
+    return entries.length && entries.every(([, list]) => whole(list)) ? {byTeam: new Map(entries), teams, renewed} : null;
+}

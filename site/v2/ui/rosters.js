@@ -6,8 +6,8 @@ import {keepHere, keptHere, onSectionTap} from "./kept.js";
 import {onBack} from "./back.js";
 import {leagueRules, listProjection, weekFeed} from "./projections.js";
 import {API_BASE, asArray, exportSection, exportUrl, fetchExport, numberOf} from "../lib/mfl.js";
-import {drawPanel} from "./panel.js";
-import {cached} from "./store.js";
+import {atMost, drawPanel} from "./panel.js";
+import {beforeWrite, cached, save, saved} from "./store.js";
 import {lenient} from "./checked.js";
 import {pageFetch} from "./page-fetch.js";
 import {lineupPositions} from "../lib/rules.js";
@@ -20,14 +20,18 @@ import {
     FIRST_DIRECTION, SEASONS_SHOWN, boardPicksOf, byeWeeks, draftBoard, filterPlayers, pickNumbers, picksOf, playerPool, withStats, withValues, pointsById,
     sortPlayers, teamSheets
 } from "./rosters-model.js";
-import {teamValues} from "./team-values-model.js";
+import {NO_WORTH, keptWorth, teamValues, worthKey, worthToKeep} from "./team-values-model.js";
 import {teamValueLoads} from "./team-values.js";
-import {seasonValues} from "./nfl-values.js";
+import {keptSeasonValues, seasonValues, valuesMissing, valuesShown} from "./nfl-values.js";
 import {loadUsage, seasonFigures, statsPosition} from "./nfl-usage.js";
 import {draftMarkup, fillOwners, historyMarkup, ownersOf, picksPanels, playerChips, playerLayout, playerRows, playersFrame, teamMarkup, teamsMarkup} from "./rosters-view.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 const MINUTE = 60 * 1000;
+// the teams' values kept (rosters.js worthKept): shown until a write on this device as a 2-minute
+// copy is, for a day at most, as the values change daily
+const WORTH_AGE = 2 * MINUTE;
+const WORTH_KEPT = DAY;
 
 // Players' table and a desktop's scrollbar, each moved sideways to the other's place: the scroll event
 // one sends back a frame later is passed over, as followed it would set the table back to where it was,
@@ -66,6 +70,7 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
     const viewer = franchiseId && franchiseId !== "0000" ? franchiseId : null;
     const host = window.location.origin;
     const season = context.season;
+    const WORTH_KEY = worthKey(season, {guest: !franchiseId});
     const base = `${host}/${season}`;
     const nav = sections({base, leagueId: context.leagueId, franchiseId, rebuilt: rebuiltFor(franchiseId)});
     const moves = nav.find((section) => section.name === "Moves").views;
@@ -145,20 +150,33 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
     });
 
     // Each team's value by season (team-values-model.js) and the values it's from, or null while there
-    // are none to show, asked again by the next drawing then; not part of what the panels save
+    // are none to show, asked again by the next drawing then. Kept in the browser apart from the
+    // panels' copies (worthKept), as working them out waits on the draft order's reads, which the
+    // panels don't.
     let worthLoading = null;
     renewed.push(() => {
         worthLoading = null;
     });
+    // the last worked out on this page, and when it was asked for, which a write since outdates
+    let worthNow = null;
     const teamWorth = () => {
-        worthLoading = worthLoading || league().then(async ({built}) => {
+        const asked = Date.now();
+        worthLoading = worthLoading || league().then(async ({built, settings}) => {
             const teamIds = [...built.franchises.values()].map((team) => team.franchiseId);
             const found = await valuesAndPicks({teamIds, seasons: SEASONS_SHOWN});
             if (!found) {
+                // none to show at all: the next visit holds no place for them. Values that couldn't
+                // be had just now (GitHub down) are asked for again, their place held.
+                if (valuesMissing(season, laterSeason(settings, season))) {
+                    save(WORTH_KEY, NO_WORTH, WORTH_KEPT, asked);
+                }
                 return null;
             }
             const players = built.rosteredPlayers.map((player) => ({id: player.playerId, team: player.franchise.franchiseId, years: player.years}));
-            return {values: found.values, teams: teamIds.length, byTeam: teamValues(found.values, {players, held: found.held, season, seasons: SEASONS_SHOWN})};
+            const worth = {values: found.values, teams: teamIds.length, byTeam: teamValues(found.values, {players, held: found.held, season, seasons: SEASONS_SHOWN})};
+            save(WORTH_KEY, worthToKeep({...worth, renewed: laterSeason(settings, season)}), WORTH_KEPT, asked);
+            worthNow = {worth, asked};
+            return worth;
         }).then((worth) => {
             if (!worth) {
                 worthLoading = null;
@@ -170,6 +188,43 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
             return null;
         });
         return worthLoading;
+    };
+    // The teams' values a drawing starts with: those worked out on this page, else those kept from an
+    // earlier visit (with the values file kept beside them) while no write on this device has
+    // outdated them, as the panels' copies are; NO_WORTH where the last visit found none to show;
+    // else null, the drawing holding their place until teamWorth answers (worthStart).
+    const worthKept = () => {
+        if (worthNow && !beforeWrite(worthNow.asked, WORTH_AGE)) {
+            return worthNow.worth;
+        }
+        const entry = saved(WORTH_KEY);
+        const kept = entry && Date.now() - entry.storedAt < WORTH_KEPT && !beforeWrite(entry.storedAt, WORTH_AGE) ? keptWorth(entry.value, SEASONS_SHOWN) : null;
+        if (!kept || kept === NO_WORTH) {
+            return kept;
+        }
+        const values = keptSeasonValues(season, kept.renewed);
+        return values ? {values, teams: kept.teams, byTeam: kept.byTeam} : null;
+    };
+    // what a drawing starts with: the values (worthKept), or `reserve`, the place it holds for them
+    // (rosters-view.js notYet): "loading" while they may come, none where there are none to show
+    const worthStart = () => {
+        const kept = worthKept();
+        const worth = kept && kept !== NO_WORTH ? kept : null;
+        return {worth, reserve: !worth && kept !== NO_WORTH && valuesShown() ? "loading" : null};
+    };
+    // the values teamWorth works out, for a drawing that `current()` says is still shown: `drawn`
+    // draws it again with them or, once they won't come, with dashes in the place it held
+    const worthIn = (shown, current, drawn) => {
+        teamWorth().then((found) => {
+            if (!current()) {
+                return;
+            }
+            if (found) {
+                drawn({worth: found, reserve: null});
+            } else if (!shown.worth && shown.reserve) {
+                drawn({worth: null, reserve: "none"});
+            }
+        });
     };
 
     const root = document.createElement("main");
@@ -270,20 +325,25 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                 const drawing = {};
                 body.fuadDrawing = drawing;
                 const ours = () => body.fuadDrawing === drawing && Boolean(body.querySelector(".fuad-team-head"));
-                let worth = null;
+                // the values kept, or their place held, until they're in (worthStart)
+                let {worth, reserve} = worthStart();
+                const start = {worth, reserve};
                 const draw = () => {
-                    body.innerHTML = teamMarkup({sheet, picks, live, own, fromTeams, tradeHref: fromTeams && viewer && !own ? actions.trade(teamId) : null, season, worth, show});
+                    // the record's lines held for it: its own, and the viewer's against it on another team's page
+                    body.innerHTML = teamMarkup({sheet, picks, live, own, fromTeams, tradeHref: fromTeams && viewer && !own ? actions.trade(teamId) : null, season, worth, reserve, show,
+                        owners: Boolean(franchiseId), historyLines: viewer && !own ? 2 : 1});
                     showOwners(body);
+                    // none to show (a new team, a failed read) gives up the lines held
                     history.then((markup) => {
                         const line = body.querySelector("[data-history]");
-                        if (markup && line && body.fuadDrawing === drawing) {
-                            line.innerHTML = markup;
+                        if (line && body.fuadDrawing === drawing) {
+                            line.innerHTML = markup || "";
                         }
                     });
                     numbered.then((years) => {
                         const mountPicks = body.querySelector(".fuad-picks-mount");
                         if (years && mountPicks && body.fuadDrawing === drawing) {
-                            mountPicks.innerHTML = picksPanels(years, {nextYear: season + 1, live, values: worth && worth.values, teams: worth ? worth.teams : 0});
+                            mountPicks.innerHTML = picksPanels(years, {nextYear: season + 1, live, values: worth && worth.values, reserve, teams: worth ? worth.teams : 0});
                         }
                     });
                 };
@@ -293,11 +353,9 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                     }
                 };
                 draw();
-                teamWorth().then((found) => {
-                    if (found && ours()) {
-                        worth = found;
-                        draw();
-                    }
+                worthIn(start, ours, (next) => {
+                    ({worth, reserve} = next);
+                    draw();
                 });
                 body.onclick = (event) => {
                     const choice = event.target.closest("[data-show]");
@@ -329,20 +387,18 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                 load: async () => (await sheets()).map((sheet) => ({id: sheet.id, name: sheet.name, capUsed: sheet.capUsed, tight: sheet.tight, picksLine: sheet.picksLine, picksYear: sheet.picksYear, active: sheet.active, ir: sheet.ir, seasons: sheet.seasons})),
                 render: (list, body) => {
                     mount.classList.remove("fuad-panel");
-                    // with the values once they're in, as they're loaded apart from the list
+                    // with the values kept, or their place held, until they're in, as they're loaded
+                    // apart from the list
                     const drawing = {};
                     body.fuadDrawing = drawing;
-                    const draw = (worth) => {
-                        body.innerHTML = teamsMarkup(list, {viewer, season, worth});
+                    const draw = ({worth, reserve}) => {
+                        body.innerHTML = teamsMarkup(list, {viewer, season, worth, reserve, owners: Boolean(franchiseId)});
                         showOwners(body);
                     };
-                    draw(null);
+                    const start = worthStart();
+                    draw(start);
                     // not over a refresh's placeholders or failure, which drew since
-                    teamWorth().then((worth) => {
-                        if (worth && body.fuadDrawing === drawing && body.querySelector(".fuad-teams")) {
-                            draw(worth);
-                        }
-                    });
+                    worthIn(start, () => body.fuadDrawing === drawing && Boolean(body.querySelector(".fuad-teams")), draw);
                 }
             });
         },
@@ -409,8 +465,9 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
             // the member's watch list (watch.js) for the Watching chip; a star in the player popup changes it
             let watched = null;
             let redrawn = () => {};
+            let watching = null;
             if (viewer) {
-                watchList(context).then((list) => {
+                watching = watchList(context).then((list) => {
                     watched = list;
                     redrawn();
                 }, (error) => console.warn("[fuad] couldn't load the watch list:", error));
@@ -420,8 +477,8 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                     }
                 });
             }
-            // the players' values, today's or the season's copy (ui/nfl-values.js): the list draws
-            // without them and again once they're in
+            // the players' values, today's or the season's copy (ui/nfl-values.js): the list waits a
+            // moment for them (atMost), else draws without them and again once they're in
             let values = null;
             let valuesIn = () => {};
             // asked as the list draws, and again by a later draw while there are none (the league not
@@ -498,6 +555,13 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
             drawPanel(mount, {
                 what: "players", rows: 12, refreshes,
                 load: async () => {
+                    // the values, the stats and the watch list asked beside MFL's reads, so the list draws
+                    // with them (atMost) rather than moving when they're in: a chip or columns added
+                    askValues();
+                    const sideways = Promise.all([asking, beforeSeason().then((before) => {
+                        askStats(before ? season - 1 : season);
+                        return askingStats;
+                    }), watching]);
                     // the week's projections, as Scores has them (ui/projections.js); MFL's own for a player
                     // the feed has none of, as on Lineup and Add
                     const week = Number(window.liveScoringWeek) || 1;
@@ -505,6 +569,7 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                         league(), extras(), beforeSeason(), beforeSeason().then((before) => (before ? null : weekFeed(context, week))),
                         exp("projectedScores", {W: week}, {unknown: true})
                     ]);
+                    await atMost(sideways);
                     const projections = new Map(asArray(projected && projected.playerScore).map((entry) => [entry.id, numberOf(entry.score)]));
                     if (feed) {
                         for (const [id, player] of built.players) {

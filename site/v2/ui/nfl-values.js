@@ -142,3 +142,29 @@ export function seasonValues(season, renewed, fetchImpl = fetchFile, format = se
     }
     return copies.get(file);
 }
+
+// A season's values as kept in the browser, however old, read at once without asking for them, or
+// null where none are kept: for a drawing made before seasonValues answers (Rosters' teams, from
+// what they kept), which its answer then replaces
+export function keptSeasonValues(season, renewed, format = settings.tradeValues) {
+    if (!known(format) || (renewed && !dataBase)) {
+        return null;
+    }
+    const entry = saved(valuesKey(renewed ? copyFile(format, season) : FORMATS[format].file));
+    const read = entry && entry.value && !entry.value.missing ? readValues(entry.value) : null;
+    if (!read) {
+        return null;
+    }
+    const named = {...read, format: FORMATS[format].name};
+    return renewed ? withoutTrends(named) : named;
+}
+
+// whether a season has no values to show at all, as against values that couldn't be had just now: a
+// league without a format, a renewed season without the league's data, or a copy known not to exist
+export function valuesMissing(season, renewed, format = settings.tradeValues) {
+    if (!known(format) || (renewed && !dataBase)) {
+        return true;
+    }
+    const entry = renewed ? saved(valuesKey(copyFile(format, season))) : null;
+    return Boolean(entry && entry.value && entry.value.missing);
+}

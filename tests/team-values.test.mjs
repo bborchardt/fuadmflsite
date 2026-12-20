@@ -3,7 +3,7 @@
 
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {heldPicks, teamValues} from "../site/v2/ui/team-values-model.js";
+import {NO_WORTH, heldPicks, keptWorth, teamValues, worthToKeep} from "../site/v2/ui/team-values-model.js";
 import {pickValue, readValues} from "../site/v2/ui/nfl-values-model.js";
 import {capPanel, picksPanels, rosterTable, teamsMarkup} from "../site/v2/ui/rosters-view.js";
 import {SALARY_CAP} from "../site/v2/lib/rules.js";
@@ -118,4 +118,48 @@ test("a team's page with values: the season boxes, the roster's two values with 
     assert.match(picks, /<span class="fuad-pick-value fuad-muted"><\/span><span class="fuad-meta fuad-pick-note">Traded to Beta<\/span>/);
     assert.match(picks, /<span>Round<\/span><span><\/span><span class="fuad-pick-value">Value<\/span>/);
     assert.match(picks, /<span class="fuad-pick-value fuad-muted">—<\/span>/);
+});
+
+// what each drawing's numbers are, in order, so one holding the values' place can be held to the
+// one with them: the same rows and columns, only their figures differing
+const cells = (html) => html.replace(/\$\d+|\d{1,3}(?:,\d{3})+|\d+|—|<span class="fuad-pending" aria-hidden="true">[^<]*<\/span>/g, "#").replace(/ fuad-muted/g, "");
+
+test("Teams and a team's page hold the values' place while they load, then dashes once they won't come", () => {
+    const list = [{id: "a", name: "Alpha", capUsed: 244, tight: false, picksLine: "5", picksYear: 2027, active: 30, ir: 2,
+        seasons: [2026, 2027, 2028, 2029, 2030].map((season, k) => ({season, used: [244, 50, 29, 24, 9][k], tight: k === 0}))}];
+    const worth = {values, teams: 1, byTeam: new Map([["a", [393, 253, 206, 192, 158]]])};
+    const shown = teamsMarkup(list, {viewer: "a", season: 2026, worth});
+    const loading = teamsMarkup(list, {viewer: "a", season: 2026, reserve: "loading"});
+    assert.match(loading, /<span class="fuad-season-label">Value<\/span><span class="fuad-season-value fuad-muted"><span class="fuad-pending" aria-hidden="true">[^<]*<\/span><\/span>/);
+    assert.match(loading, /<th scope="row" class="fuad-row-label">Value<\/th><td class="fuad-num fuad-muted"><span class="fuad-pending"/);
+    // the credit's line held, blank
+    assert.match(loading, /<p class="fuad-meta fuad-values-credit" aria-hidden="true">&nbsp;<\/p>/);
+    assert.equal(cells(loading).replace(/<p class="fuad-meta fuad-values-credit".*?<\/p>/s, ""), cells(shown).replace(/<p class="fuad-meta fuad-values-credit".*?<\/p>/s, ""));
+    const none = teamsMarkup(list, {viewer: "a", season: 2026, reserve: "none"});
+    assert.match(none, /<td class="fuad-num fuad-muted">—<\/td>/);
+    assert.doesNotMatch(none, /fuad-pending/);
+
+    const sheet = {capUsed: 293, tight: true, salaries: 291, penaltyTotal: 2, active: 30, ir: 2, penalties: [],
+        seasons: [{season: 2026, used: 293, tight: true}, {season: 2027, used: 21, tight: false}],
+        groups: [{position: "QB", salary: 68, players: [{id: "1", name: "Lamar Jackson", nfl: "BAL", bye: 13, points: 74.4, salary: 68, years: 1}]}]};
+    assert.equal(cells(capPanel(sheet, null, {reserve: "loading"})), cells(capPanel(sheet, [237, 181])));
+    for (const show of ["contract", "value"]) {
+        assert.equal(cells(rosterTable(sheet, {cut: true, reserve: "loading", show})), cells(rosterTable(sheet, {cut: true, values, show})));
+    }
+    const years = [{year: 2027, rows: [{round: 1, number: "1.02", note: "", traded: false}, {round: 2, number: "", note: "Traded to Beta", traded: true}]}];
+    assert.equal(cells(picksPanels(years, {nextYear: 2027, live: true, reserve: "loading"})), cells(picksPanels(years, {nextYear: 2027, live: true, values, teams: 10})));
+});
+
+test("the teams' values kept in the browser read back as worked out, and anything else as none kept", () => {
+    const byTeam = new Map([["0001", [393, 253, 206, 192, 158]], ["0002", [1, 2, 3, 4, 5]]]);
+    const kept = JSON.parse(JSON.stringify(worthToKeep({byTeam, teams: 2, renewed: false, values})));
+    assert.deepEqual(keptWorth(kept, 5), {byTeam, teams: 2, renewed: false});
+    assert.equal(keptWorth(JSON.parse(JSON.stringify(NO_WORTH)), 5), NO_WORTH);
+    // kept for another number of seasons, or by another version
+    assert.equal(keptWorth(kept, 4), null);
+    assert.equal(keptWorth({...kept, byTeam: {"0001": [1, 2, "3", 4, 5]}}, 5), null);
+    assert.equal(keptWorth({...kept, renewed: undefined}, 5), null);
+    assert.equal(keptWorth({byTeam: {}, teams: 0, renewed: false}, 5), null);
+    assert.equal(keptWorth(null, 5), null);
+    assert.equal(keptWorth([], 5), null);
 });
