@@ -932,11 +932,21 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   table, as a phone's Points, Value and Contract each show only two of its columns. Figures are
   plain numbers (no $, commas or "yrs") so a spreadsheet sorts and sums them, with a byte order mark
   so Excel reads a name's accent as written; a name starting with =, +, - or @ (a team's, which a
-  member types) gets a leading quote, so a spreadsheet keeps it as text rather than running it. It's made from what's drawn, asking nothing more of
-  MFL. The file is named for the league, season and week (`fuad-players-2026-week-15.csv`, with
+  member types) gets a leading quote, so a spreadsheet keeps it as text rather than running it. It's
+  made from what's drawn, asking nothing more of MFL. The file is named for the league, season and week (`fuad-players-2026-week-15.csv`, with
   `stats-wr` for Stats), so a week's doesn't overwrite another's. Beside the search box rather than
   in the Show row, as it saves every column whatever Show picks, and the Show row has no room left
   at 320px.
+- **Draft, All moves and Accounting download what they show** the same way (`ui/csv.js`,
+  `ui/downloads-model.js`), the icon at the right of the board's heading, the page's heading and the
+  Summary/Detailed toggles. Draft saves a row a pick: after the draft, who was taken and his salary
+  now; before it, the pick's team, the team it came from and the lowest and highest the scale pays
+  there. All moves saves the moves its team and kind list, a row a move: its day, kind, team and the
+  sentence the page shows, as a trade or a bid with a drop doesn't fit one column a player. The
+  filters are in the file's name (`fuad-moves-trades-golden-ratio-2026.csv`). Accounting saves
+  Summary's totals or Detailed's entries, whichever shows, debits negative. A date is the league's
+  day, written 2026-12-16 so a spreadsheet reads it as one. Rosters › Teams has none: its figures
+  are on each team's page, and a member hasn't asked.
 - **The hub's page credits each source** (`index.html`, no script), as FantasyCalc's terms ask for
   one link to it anyone can follow without JavaScript or a login.
 

@@ -10,6 +10,9 @@ import {drawPanel, pageChanged} from "./panel.js";
 import {keepHere, keptHere} from "./kept.js";
 import {accountRows} from "./accounting-model.js";
 import {detailedMarkup, summaryMarkup} from "./accounting-view.js";
+import {downloadButton, fileName, saveFile} from "./csv.js";
+import {accountingCsv, accountingLabel} from "./downloads-model.js";
+import siteSettings from "../lib/settings.js";
 
 const MINUTE = 60 * 1000;
 const MODES = ["summary", "detailed"];
@@ -42,13 +45,24 @@ export function drawAccounting({context, franchiseId, teamHref}) {
     // Summary or Detailed, as Back left it (ui/kept.js); any other way here starts on Summary
     const kept = keptHere("accounting");
     let mode = kept && MODES.includes(kept.mode) ? kept.mode : "summary";
+    let drawn = [];
     const show = () => {
         mount.querySelectorAll("[data-mode]").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.mode === mode)));
+        const download = mount.querySelector(".fuad-download");
+        if (download) {
+            download.setAttribute("aria-label", accountingLabel(mode));
+            download.title = accountingLabel(mode);
+        }
         mount.querySelectorAll("[data-shows]").forEach((part) => {
             part.hidden = part.dataset.shows !== mode;
         });
     };
     mount.addEventListener("click", (event) => {
+        // the view shown: Summary's totals or Detailed's entries
+        if (event.target.closest(".fuad-download")) {
+            saveFile(fileName(siteSettings.wordmark, "accounting", mode === "detailed" ? "detailed" : "", context.season), accountingCsv(drawn, mode));
+            return;
+        }
         const button = event.target.closest("[data-mode]");
         if (button) {
             mode = button.dataset.mode;
@@ -70,9 +84,10 @@ export function drawAccounting({context, franchiseId, teamHref}) {
         },
         render: (rows, part) => {
             const shown = {viewer, teamHref};
-            part.innerHTML = `<div class="fuad-bar-toggles fuad-account-modes" role="group" aria-label="Report">
+            drawn = rows;
+            part.innerHTML = `<div class="fuad-account-bar"><div class="fuad-bar-toggles fuad-account-modes" role="group" aria-label="Report">
                     <button type="button" class="fuad-toggle" data-mode="summary">Summary</button><button type="button" class="fuad-toggle" data-mode="detailed">Detailed</button>
-                </div>
+                </div>${rows.length ? downloadButton(accountingLabel(mode)) : ""}</div>
                 ${rows.length ? `<div data-shows="summary">${summaryMarkup(rows, shown)}</div><div data-shows="detailed">${detailedMarkup(rows, shown)}</div>`
                     : '<p class="fuad-muted fuad-empty">No teams.</p>'}`;
             show();
