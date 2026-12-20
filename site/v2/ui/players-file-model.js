@@ -5,16 +5,19 @@
 
 const known = (value) => typeof value === "number" && Number.isFinite(value);
 const plain = (value, digits = 0) => (known(value) ? value.toFixed(digits) : "");
+// a name a member typed (a team's), which a spreadsheet would run as a formula if it starts with one
+// of these, kept as text by a leading quote; figures aren't, so "+1.5" stays a number
+const text = (value) => (/^[=+\-@\t\r]/.test(value) ? `'${value}` : value);
 const years = (player) => (player.fa ? "" : player.rfa ? "RFA" : player.years > 0 ? String(player.years) : player.lengthDue ? "length due" : "RFA");
 
 // each column's heading and cell, by the table's key; `layout` is playerLayout's (rosters-view.js)
 function columnsOf(layout) {
     const lead = [
-        ["Player", (player) => player.name],
-        ["Position", (player) => player.position],
-        ["NFL team", (player) => player.nfl]
+        ["Player", (player) => text(player.name)],
+        ["Position", (player) => text(player.position)],
+        ["NFL team", (player) => text(player.nfl)]
     ];
-    const team = ["Team", (player) => (player.fa ? "Free agent" : player.ownerName)];
+    const team = ["Team", (player) => (player.fa ? "Free agent" : text(player.ownerName))];
     const label = (key) => (layout.columns.find(([each]) => each === key) || [])[1];
     const has = (key) => layout.columns.some(([each]) => each === key);
     const projected = has("projected") ? [["Proj", (player) => plain(player.projected, 1)]] : [];

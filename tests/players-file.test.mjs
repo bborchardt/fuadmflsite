@@ -38,6 +38,17 @@ test("a name or team with a comma or quote is quoted, its quotes doubled", () =>
     assert.equal(row, "\"Jones, \"\"Mac\"\"\",RB,SFO,8,\"Smith, Inc.\",70,2,24.8,281.9");
 });
 
+test("a name a spreadsheet would run as a formula is kept as text; figures stay numbers", () => {
+    for (const start of ["=", "+", "-", "@"]) {
+        const odd = {...owned, ownerName: `${start}HYPERLINK("https://example.com","x")`, name: `${start}1+1`};
+        const [, row] = lines(playersCsv([odd], playerLayout({before: false, season: 2026, show: "contract"})));
+        assert.ok(row.startsWith(`'${start}1+1,`), row);
+        assert.ok(row.includes(`"'${start}HYPERLINK(""https://example.com"",""x"")"`), row);
+    }
+    const [, plainRow] = lines(playersCsv([owned], playerLayout({before: false, season: 2026, show: "contract"})));
+    assert.equal(plainRow, "Christian McCaffrey,RB,SFO,8,The Fighting Injured Reserves!,70,2,24.8,281.9");
+});
+
 test("Stats shown: the Stats table's columns after who the player is, as the table writes them", () => {
     const stats = {season: 2026, players: new Map()};
     const layout = playerLayout({before: false, season: 2026, show: "stats", stats, positions: ["WR"]});

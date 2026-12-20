@@ -931,7 +931,8 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   who each player is (his position, NFL team and team); any other Show saves the desktop's whole
   table, as a phone's Points, Value and Contract each show only two of its columns. Figures are
   plain numbers (no $, commas or "yrs") so a spreadsheet sorts and sums them, with a byte order mark
-  so Excel reads a name's accent as written. It's made from what's drawn, asking nothing more of
+  so Excel reads a name's accent as written; a name starting with =, +, - or @ (a team's, which a
+  member types) gets a leading quote, so a spreadsheet keeps it as text rather than running it. It's made from what's drawn, asking nothing more of
   MFL. The file is named for the league, season and week (`fuad-players-2026-week-15.csv`, with
   `stats-wr` for Stats), so a week's doesn't overwrite another's. Beside the search box rather than
   in the Show row, as it saves every column whatever Show picks, and the Show row has no room left
