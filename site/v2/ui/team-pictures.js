@@ -4,7 +4,8 @@
 // this page has, so a past season's site shows the icons it had; where there's none (one the job
 // hasn't made, or can't) the upload shows. A team with no icon, or one that won't load, has its
 // initials in the icon's place, so a list's names line up. A team's own page shows the upload itself,
-// the logo on desktop; there, a picture that doesn't load leaves the name alone.
+// the logo on desktop; there a logo that won't load gives way to the icon, and an icon that won't to the
+// initials, in its circle, so the name and Propose a trade stay where they are.
 
 import {esc} from "./html.js";
 import {stillFile} from "../../icon-still.js";
@@ -33,22 +34,20 @@ export function useTeamPictures({dataBase, database = window.franchiseDatabase, 
         if (!spot || /^data:/.test(image.currentSrc || "")) {
             return;
         }
-        // a list's icon that won't load gives way to the team's initials
-        const letters = spot.getAttribute("data-fuad-initials");
-        if (letters) {
-            spot.removeAttribute("data-fuad-initials");
+        // an icon that won't load gives way to the team's initials, in its place; its box stays, empty,
+        // for a team whose name has none
+        if (spot.classList.contains("fuad-team-pic")) {
             spot.classList.add("fuad-team-initials");
-            spot.textContent = letters;
+            spot.textContent = spot.getAttribute("data-fuad-initials") || "";
+            spot.removeAttribute("data-fuad-initials");
             return;
         }
         // a logo that won't load gives way to the icon
-        if (spot.classList.contains("fuad-team-banner")) {
-            const icon = spot.parentNode && spot.parentNode.querySelector(".fuad-team-pic-xl");
-            if (icon) {
-                icon.classList.remove("fuad-phone-only");
-                // the browser picks the icon again once its stand-in is gone
-                icon.querySelectorAll("source").forEach((source) => source.remove());
-            }
+        const icon = spot.parentNode && spot.parentNode.querySelector(".fuad-team-pic-xl");
+        if (icon) {
+            icon.classList.remove("fuad-phone-only");
+            // the browser picks the icon again once its stand-in is gone
+            icon.querySelectorAll("source").forEach((source) => source.remove());
         }
         spot.remove();
     }, true);
@@ -100,9 +99,10 @@ const only = (media, url) => `<picture><source media="${media === DESKTOP ? PHON
 
 // a team's page: the icon as uploaded, moving if it moves, and on desktop the logo above, if any
 export function teamPicturesMarkup(team) {
-    const {icon, logo} = pictureOf(team);
+    const {icon, logo, name} = pictureOf(team);
+    const letters = initials(name);
     const banner = logo ? `<div class="fuad-team-banner fuad-desktop-only" aria-hidden="true">${only(DESKTOP, logo)}</div>` : "";
     const big = !icon ? ""
-        : `<span class="fuad-team-pic fuad-team-pic-xl${logo ? " fuad-phone-only" : ""}" aria-hidden="true">${logo ? only(PHONE, icon) : `<img src="${esc(icon)}" alt="" decoding="async">`}</span>`;
+        : `<span class="fuad-team-pic fuad-team-pic-xl${logo ? " fuad-phone-only" : ""}" aria-hidden="true"${letters ? ` data-fuad-initials="${esc(letters)}"` : ""}>${logo ? only(PHONE, icon) : `<img src="${esc(icon)}" alt="" decoding="async">`}</span>`;
     return {banner, icon: big};
 }
