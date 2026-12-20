@@ -101,8 +101,10 @@ var fuadLoad = window.fuadLoad || (function () {
             var link = document.createElement("a");
             link.href = location.pathname + location.search;
             link.style.cssText = "color: #0969DA; text-decoration: underline; white-space: nowrap;";
-            link.addEventListener("click", function () {
-                try { localStorage.removeItem(CLASSIC); } catch (e) {}
+            link.addEventListener("click", function (event) {
+                if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && event.button === 0) {
+                    try { localStorage.removeItem(CLASSIC); } catch (e) {}
+                }
             });
             link.textContent = "Back to the league site";
             line.appendChild(link);

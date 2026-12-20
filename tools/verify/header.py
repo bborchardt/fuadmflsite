@@ -91,6 +91,9 @@ CASES = {
     "classic beta": (LINEUP, {"main": "v2", "offer": "v3", "beta": "v3", "classic": True}, {"ran": None, "requested": [], "cloaked": False, "classic": True}),
     "classic old browser": (LINEUP, {"old": True, "classic": True}, {"ran": None, "requested": [], "classic": True}),
     "classic back": (HOME, {"main": "v2", "offer": False, "classic": True, "then": "back"}, {"ran": None, "classic": True, "then": {"ran": "v2", "requested": ["v2"], "classic": False, "kept": None}}),
+    # opened in another tab, the choice isn't made under this one
+    "classic back elsewhere": (HOME, {"main": "v2", "offer": False, "classic": True, "then": "back-elsewhere"}, {"ran": None, "classic": True, "then": {"kept": "1"}}),
+    "classic menu elsewhere": (HOME, {"main": "v2", "offer": False, "then": "menu-elsewhere"}, {"ran": "v2", "classic": False, "then": {"kept": None}}),
     "classic from menu": (HOME + "#league-standings", {"main": "v2", "offer": False, "then": "menu"}, {"ran": "v2", "classic": False, "then": {"ran": None, "requested": [], "classic": True, "kept": "1"}}),
     "v2 main 404":(HOME, {"main": "v2", "offer": False, "fail": ("v2", "404")}, {"ran": None, "requested": ["v2"], "cloaked": False, "note": True}),
     # the beta and the version it falls back to both fail
@@ -198,7 +201,8 @@ def run(browser, site, name):
     if given.get("beta"):
         context.add_init_script(f"if (!sessionStorage.getItem('h.set')) {{ sessionStorage.setItem('h.set', '1'); localStorage.setItem('fuad.beta', '{given['beta']}'); }}")
     if given.get("classic"):
-        context.add_init_script(f"if (!sessionStorage.getItem('h.classic')) {{ sessionStorage.setItem('h.classic', '1'); localStorage.setItem('fuad.classic.{LEAGUE}', '1'); }}")
+        # once in the browser, as another tab opened from the page mustn't set it again
+        context.add_init_script(f"if (!localStorage.getItem('h.classic')) {{ localStorage.setItem('h.classic', '1'); localStorage.setItem('fuad.classic.{LEAGUE}', '1'); }}")
     if given.get("old") == "where":
         context.add_init_script("""(() => { const select = Document.prototype.querySelector;
             Document.prototype.querySelector = function (selector) {
@@ -331,7 +335,16 @@ def run(browser, site, name):
         left["requested"] = requested[before:]
     # Classic MFL's way back, or v2's menu to it: the page that follows
     then = None
-    if given.get("then"):
+    if given.get("then", "").endswith("-elsewhere"):
+        modifier = "Meta" if browser.browser_type.name == "webkit" else "Control"
+        if given["then"] == "back-elsewhere":
+            page.click("#fuad-classic a", modifiers=[modifier], timeout=5000)
+        else:
+            page.click(".fuad-menu-button", timeout=5000)
+            page.click("[data-fuad-classic]", modifiers=[modifier], timeout=5000)
+        page.wait_for_timeout(1000)
+        got["then"] = page.evaluate(f"() => ({{kept: localStorage.getItem('fuad.classic.{LEAGUE}')}})")
+    elif given.get("then"):
         before = len(requested)
         try:
             with page.expect_navigation(wait_until="load", timeout=10000):

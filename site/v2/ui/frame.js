@@ -103,8 +103,12 @@ function teamSheet({team, member, setup, logout, become, franchiseId, look, wide
 }
 
 function wireMenu(layer) {
-    // the page afresh, which site/start.js then leaves to MFL
-    layer.querySelector("[data-fuad-classic]").addEventListener("click", () => {
+    // the page afresh, which site/start.js then leaves to MFL; not when it opens in another tab or
+    // window, which would leave this one on v2 with the choice made under it
+    layer.querySelector("[data-fuad-classic]").addEventListener("click", (event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+            return;
+        }
         try {
             window.localStorage.setItem(classicKey(window.league_id), "1");
         } catch (error) {
