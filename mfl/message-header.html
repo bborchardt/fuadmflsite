@@ -4,7 +4,7 @@
     // (docs/settings.md); change the beta here, then paste the header into MFL
     // (docs/commissioner.md: Betas and versions).
     window.fuadVersions = {
-        beta: "v2",      // offered as the beta; null for none
+        beta: null,      // offered as the beta; null for none
         // betaTeams: ["0001"],         // only these teams are offered the beta; "guest" = logged out
         // betaFeedback: "https://...", // a board thread the beta links to for comments
     };
@@ -19,14 +19,15 @@
     // what has come, so waiting for the script below showed MFL's page first. Up wherever a version
     // other than v1 may run, as far as can be told before the script below (site/start.js) decides,
     // which takes it down where none does: the version this season ran the last time this browser was
-    // here, which start.js saves, else up. A browser below the minimum (no WeakRef) runs v1 or MFL's own
-    // pages. A second copy of the header (docs/mfl.md: Layout) leaves it to the first.
+    // here, which start.js saves, else up; never on Classic MFL, which runs none. A browser below the
+    // minimum (no WeakRef) runs v1 or MFL's own pages. A second copy of the header (docs/mfl.md: Layout) leaves it to the first.
     if (!window.fuadLoad) {
         (function () {
             var root = document.documentElement;
             var stored = function (key) { try { return localStorage.getItem(key); } catch (e) { return null; } };
             var season = (/^\/(\d{4})\//.exec(location.pathname) || [])[1] || window.year;
             var main = stored("fuad.version." + window.league_id + "." + season);
+            if (stored("fuad.classic." + window.league_id)) { return; }
             if ((main === "v1" || typeof WeakRef !== "function") && !stored("fuad.beta") && !stored("fuad.preview") && !/[?&]fuad(Beta|Preview)=/.test(location.search)) {
                 return;
             }

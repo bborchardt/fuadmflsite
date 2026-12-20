@@ -19,7 +19,7 @@ import time
 from pathlib import Path
 from urllib.parse import parse_qs
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Error as PlaywrightError, sync_playwright
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from screens import HOST, INIT, LEAGUE, NOW, REPO, Mfl, Site, build_working_copy  # noqa: E402
@@ -85,7 +85,17 @@ CASES = {
     # after v2 is promoted: the default v2 and no beta
     "v2 main": (LINEUP, {"main": "v2", "offer": False}, {"ran": "v2", "requested": ["v2"], "beta": None, "cloaked": False}),
     "v2 main home": (HOME, {"main": "v2", "offer": False}, {"ran": "v2", "requested": ["v2"], "beta": None, "cloaked": False}),
-    "v2 main 404": (HOME, {"main": "v2", "offer": False, "fail": ("v2", "404")}, {"ran": None, "requested": ["v2"], "cloaked": False, "note": True}),
+    # Classic MFL, chosen in this browser: no version, no cover, its line on MFL's page, however the
+    # season's version or a beta stands; its link back to the season's version, and v2's menu to it
+    "classic": (LINEUP, {"main": "v2", "offer": False, "classic": True}, {"ran": None, "requested": [], "cloaked": False, "classic": True, "note": False}),
+    "classic beta": (LINEUP, {"main": "v2", "offer": "v3", "beta": "v3", "classic": True}, {"ran": None, "requested": [], "cloaked": False, "classic": True}),
+    "classic old browser": (LINEUP, {"old": True, "classic": True}, {"ran": None, "requested": [], "classic": True}),
+    "classic back": (HOME, {"main": "v2", "offer": False, "classic": True, "then": "back"}, {"ran": None, "classic": True, "then": {"ran": "v2", "requested": ["v2"], "classic": False, "kept": None}}),
+    # opened in another tab, the choice isn't made under this one
+    "classic back elsewhere": (HOME, {"main": "v2", "offer": False, "classic": True, "then": "back-elsewhere"}, {"ran": None, "classic": True, "then": {"kept": "1"}}),
+    "classic menu elsewhere": (HOME, {"main": "v2", "offer": False, "then": "menu-elsewhere"}, {"ran": "v2", "classic": False, "then": {"kept": None}}),
+    "classic from menu": (HOME + "#league-standings", {"main": "v2", "offer": False, "then": "menu"}, {"ran": "v2", "classic": False, "then": {"ran": None, "requested": [], "classic": True, "kept": "1"}}),
+    "v2 main 404":(HOME, {"main": "v2", "offer": False, "fail": ("v2", "404")}, {"ran": None, "requested": ["v2"], "cloaked": False, "note": True}),
     # the beta and the version it falls back to both fail
     "both broken": (HOME, {"beta": "v2", "fail": ("v2", "syntax"), "fail2": ("v1", "syntax")},
                     {"ran": None, "requested": ["v2", "v1"], "cloaked": False, "note": True}),
@@ -190,6 +200,9 @@ def run(browser, site, name):
     }; requestAnimationFrame(frame); })();""")
     if given.get("beta"):
         context.add_init_script(f"if (!sessionStorage.getItem('h.set')) {{ sessionStorage.setItem('h.set', '1'); localStorage.setItem('fuad.beta', '{given['beta']}'); }}")
+    if given.get("classic"):
+        # once in the browser, as another tab opened from the page mustn't set it again
+        context.add_init_script(f"if (!localStorage.getItem('h.classic')) {{ localStorage.setItem('h.classic', '1'); localStorage.setItem('fuad.classic.{LEAGUE}', '1'); }}")
     if given.get("old") == "where":
         context.add_init_script("""(() => { const select = Document.prototype.querySelector;
             Document.prototype.querySelector = function (selector) {
@@ -293,6 +306,7 @@ def run(browser, site, name):
             inBeta: document.documentElement.classList.contains('fuad-beta'),
             bars: document.querySelectorAll('#fuad-preview').length,
             bare: Boolean(window.__bare),
+            classic: Boolean(document.getElementById('fuad-classic')),
         };
     }""")
     # the page left (the header's report, then any errors after it), with errors logged as v1's and v2's
@@ -319,6 +333,34 @@ def run(browser, site, name):
         page.wait_for_timeout(3000)
         left = page.evaluate("() => ({beta: localStorage.getItem('fuad.beta'), ran: window.fuadVersion || null})")
         left["requested"] = requested[before:]
+    # Classic MFL's way back, or v2's menu to it: the page that follows
+    then = None
+    if given.get("then", "").endswith("-elsewhere"):
+        modifier = "Meta" if browser.browser_type.name == "webkit" else "Control"
+        if given["then"] == "back-elsewhere":
+            page.click("#fuad-classic a", modifiers=[modifier], timeout=5000)
+        else:
+            page.click(".fuad-menu-button", timeout=5000)
+            page.click("[data-fuad-classic]", modifiers=[modifier], timeout=5000)
+        page.wait_for_timeout(1000)
+        got["then"] = page.evaluate(f"() => ({{kept: localStorage.getItem('fuad.classic.{LEAGUE}')}})")
+    elif given.get("then"):
+        before = len(requested)
+        try:
+            with page.expect_navigation(wait_until="load", timeout=10000):
+                if given["then"] == "back":
+                    page.click("#fuad-classic a", timeout=5000)
+                else:
+                    page.click(".fuad-menu-button", timeout=5000)
+                    page.click("[data-fuad-classic]", timeout=5000)
+        except PlaywrightError as error:
+            got["then"] = {"error": str(error).splitlines()[0]}
+    if given.get("then") and "then" not in got:
+        page.wait_for_timeout(3000)
+        then = page.evaluate(f"""() => ({{ran: window.fuadVersion || null, classic: Boolean(document.getElementById('fuad-classic')),
+            kept: localStorage.getItem('fuad.classic.{LEAGUE}'), cloaked: document.documentElement.classList.contains('fuad-cloak')}})""")
+        then["requested"] = requested[before:]
+        got["then"] = then
     context.close()
     problems = []
     # the clone's pages report nothing
@@ -332,6 +374,12 @@ def run(browser, site, name):
         if key == "bar" and want != "hidden":
             if not have or want not in have:
                 problems.append(f"bar {have!r}, wanted {want!r}")
+        elif key == "then":
+            for k, v in want.items():
+                if (have or {}).get(k) != v:
+                    problems.append(f"then {k} {(have or {}).get(k)!r}, wanted {v!r}")
+            if have and have.get("cloaked"):
+                problems.append("then cloaked")
         elif key == "devices":
             # each row's named fields; a value starting "~" is a prefix
             fits = len(have) == len(want) and all(
@@ -349,7 +397,7 @@ def run(browser, site, name):
     # for a version other than v1 loaded first
     choosing = bool(given.get("beta")) or "fuadBeta=" in url
     first = expected.get("requested", got["requested"])[:1]
-    should = choosing or (bool(first) and first[0] != "v1") or not (given.get("known") == "v1" or given.get("old"))
+    should = not given.get("classic") and (choosing or (bool(first) and first[0] != "v1") or not (given.get("known") == "v1" or given.get("old")))
     if got["covered"] != should:
         problems.append(f"covered {got['covered']}, wanted {should}")
     # the deliberate syntax error

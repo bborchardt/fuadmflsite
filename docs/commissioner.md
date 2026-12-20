@@ -14,9 +14,8 @@ The site reaches members through MFL home page messages. Their text lives in `mf
 | `message-commish.html` | The Commish tab's message | v1 only |
 | `message-links.html` | The Links tab's message | v1 only |
 
-v2 draws everything from the header and ignores the three tabs. They stay while v1 is in use: on 2026's
-site, anyone outside the beta, or falling back from it, gets v1. The 2025 site runs v2, so it needs only
-the header. Once v1 is retired, the three tab messages can be
+v2 draws everything from the header and ignores the three tabs. They stay while v1 is in use: the
+2025 and 2026 sites run v2, but a browser older than v2's minimum gets v1. Once v1 is retired, the three tab messages can be
 deleted from MFL.
 
 MFL copies the messages forward when the league renews, so a message needs pasting only when a pull
@@ -64,6 +63,14 @@ names no version is offered to no one.
   leagues' version, to it too. Past seasons keep the version their files name.
 - **Retire v1:** remove FUAD from `OLDER` in `site/start.js`. A browser older than the minimum then
   gets MFL's own pages with the unavailable note, instead of v1.
+- **Classic MFL, for one member:** at the bottom of v2's site menu, "Something not working? Switch to
+  Classic MFL on this device" gives that browser MFL's own pages, with no version running, and a line
+  at the top of each page: "You're using Classic MFL on this device. Back to the league site". It's
+  kept in that browser only, so a member's other devices, and on an iPhone Safari and the home screen
+  app, each choose for themselves. The devices form's Ran says `classic` for those rows.
+- **Classic MFL, for everyone:** delete the header message in MFL (League › Setup › Messages Setup).
+  No version runs anywhere from the next page on, and members aren't told why, so a board post helps.
+  To bring the site back, paste `mfl/message-header.html` from `master` again.
 - MFL's app doesn't run home page messages, so members using it see MFL's own pages, whichever version.
 
 ## The daily job

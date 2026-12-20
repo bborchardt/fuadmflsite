@@ -253,7 +253,7 @@ Items marked *(to do)* are the plan, not yet built.
 - **The minimum moves on what members' browsers report, never on a guess.** The header sends the
   commissioner's devices form a row from each browser: the day's first, then one for each page with
   errors, at most 20 a day. A row is the team (`guest` logged out), what ran (`v1`, `v2`, `-fallback`
-  when a beta couldn't start, `-old` below the minimum, `none` when no version could, `loading` when
+  when a beta couldn't start, `-old` below the minimum, `none` when no version could, `classic` on Classic MFL, `loading` when
   the page was left first), the user agent, the screen and window widths and whether it's the home
   screen app, the page, and the errors v1's and v2's code logged (`[fuad] couldn't draw Home: …`) or
   threw, each counted. It comes from the header so that a browser no version runs on is counted too.
@@ -915,6 +915,12 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   the beta drawn by `start.js`, so the way back never depends on the beta's code. When the season's
   own version can't, members get MFL's own pages, not an older version, which would likely fail the
   same way (Pages down, MFL changed) and cost another download.
+- Classic MFL, a member's way out when a version misbehaves, is read by `start.js` (`fuad.classic.<league>`),
+  not by any version: with it no version runs at all, so it holds however broken one is, and the line
+  leading back is `start.js`'s, styled inline as no version's stylesheet loads. v2's site menu sets it,
+  the one place it's offered, out of the way on a site that works. It's per browser, as the site keeps
+  nothing per member, and it fits: a version tends to break on one kind of device. The header puts up
+  no cover for it. For the whole league at once, the commissioner deletes the header message.
 - League Alerts is the toggle both ways: it invites members to the beta, and in the beta it leads
   back to the classic site. A beta can hide the bar while it runs well, so v2 does, and shows it once
   anything fails, including a home page whose League Alerts couldn't be drawn.
