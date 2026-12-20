@@ -1,10 +1,12 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {accountingCsv, accountingLabel, draftCsv, movesCsv, movesLabel} from "../site/v2/ui/downloads-model.js";
-import {csvText, downloadButton, fileName} from "../site/v2/ui/csv.js";
+import {accountingCsv, accountingLabel} from "../site/v2/ui/accounting-model.js";
+import {movesCsv, movesLabel} from "../site/v2/ui/all-moves-model.js";
+import {csvText, fileName} from "../site/v2/ui/csv-model.js";
+import {downloadButton} from "../site/v2/ui/csv.js";
 import {isoDate} from "../site/v2/ui/format.js";
 import {POSITIONS} from "../site/v2/lib/rules.js";
-import {scaleAt} from "../site/v2/ui/rosters-model.js";
+import {draftCsv, scaleAt} from "../site/v2/ui/rosters-model.js";
 
 const lines = (text) => text.replace(/^\ufeff/, "").split("\r\n");
 const pick = (round, slot, overall, extra = {}) => ({overall, number: `${round}.${slot}`, team: "0003", teamName: "The Obliterators", original: "0003", from: "", player: null, salary: null, ...extra});

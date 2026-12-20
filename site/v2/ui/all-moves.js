@@ -16,8 +16,9 @@ import {moveRows} from "./move-rows.js";
 import {playerList} from "./player-list.js";
 import {playerIdOf, readBidRun, runPlayers} from "./bids-model.js";
 import {plural, yearsText as lengthText, clock, dayText} from "./format.js";
-import {downloadButton, fileName, saveFile} from "./csv.js";
-import {movesCsv, movesLabel} from "./downloads-model.js";
+import {downloadButton, saveFile} from "./csv.js";
+import {fileName} from "./csv-model.js";
+import {movesCsv, movesLabel} from "./all-moves-model.js";
 import siteSettings from "../lib/settings.js";
 
 const KINDS = [["All", null], ["Adds", "Add"], ["Drops", "Drop"], ["Bids", "Bid"], ["Trades", "Trade"], ["IR", "IR"]];

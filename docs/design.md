@@ -937,8 +937,8 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   `stats-wr` for Stats), so a week's doesn't overwrite another's. Beside the search box rather than
   in the Show row, as it saves every column whatever Show picks, and the Show row has no room left
   at 320px.
-- **Draft, All moves and Accounting download what they show** the same way (`ui/csv.js`,
-  `ui/downloads-model.js`), the icon at the right of the board's heading, the page's heading and the
+- **Draft, All moves and Accounting download what they show** the same way (`ui/csv-model.js`,
+  `ui/csv.js`), the icon at the right of the board's heading, the page's heading and the
   Summary/Detailed toggles. Draft saves a row a pick: after the draft, who was taken and his salary
   now; before it, the pick's team, the team it came from and the lowest and highest the scale pays
   there. All moves saves the moves its team and kind list, a row a move: its day, kind, team and the

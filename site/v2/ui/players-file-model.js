@@ -1,8 +1,8 @@
 // Rosters › Players' download: the players listed, in the list's order, as a CSV file a spreadsheet
 // opens. Stats shown gives the Stats table's columns; any other Show the desktop's whole table, as a
-// phone's Points, Value and Contract each show only two of its columns (ui/csv.js: its figures).
+// phone's Points, Value and Contract each show only two of its columns (ui/csv-model.js: its figures).
 
-import {asText as text, csvText, fileName, known, plain} from "./csv.js";
+import {asText as text, csvText, fileName, known, plain} from "./csv-model.js";
 
 const years = (player) => (player.fa ? "" : player.rfa ? "RFA" : player.years > 0 ? String(player.years) : player.lengthDue ? "length due" : "RFA");
 

@@ -3,6 +3,8 @@
 
 import {asArray} from "../lib/mfl.js";
 import {cents} from "../lib/payouts.js";
+import {asText, csvText, known, plain} from "./csv-model.js";
+import {isoDate} from "./format.js";
 
 // a number MFL gave, else NaN, shown as "—" (lenient's null for one that won't read included)
 const numberOf = (value) => (value === null || value === undefined || value === "" ? NaN : Number(value));
@@ -37,3 +39,17 @@ export function accountRows(accounting, names) {
     const rank = (row) => (row.league ? Infinity : Number.isFinite(row.total) ? row.total : -Infinity);
     return rows.sort((a, b) => rank(b) - rank(a) || a.name.localeCompare(b.name));
 }
+
+// the download (ui/csv-model.js) of what's shown of accountRows' `rows`: Summary, each one's totals;
+// Detailed, every entry, a debit negative
+export function accountingCsv(rows, mode) {
+    const money = (value) => plain(value, 2);
+    if (mode === "detailed") {
+        return csvText([["Team", "Date", "Description", "Amount"],
+            ...rows.flatMap((row) => row.entries.map((entry) => [asText(row.name), known(entry.at) ? isoDate(entry.at) : "", asText(entry.description), money(entry.amount)]))]);
+    }
+    return csvText([["Team", "Entries", "Credits", "Debits", "Total"],
+        ...rows.map((row) => [asText(row.name), row.entries.length, money(row.credit), money(row.debit), money(row.total)])]);
+}
+
+export const accountingLabel = (mode) => (mode === "detailed" ? "Download every entry" : "Download the summary");

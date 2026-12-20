@@ -697,8 +697,11 @@ body .pagebody .fuad-download {
 .fuad-download:disabled,
 body .pagebody .fuad-download:disabled { opacity: 0.4; cursor: default; }
 @media (hover: hover) {
+    /* disabled too, which MFL's button hover would paint the accent */
+    .fuad-download:hover,
+    body .pagebody .fuad-download:hover { background: none; box-shadow: none; color: var(--fuad-muted); }
     .fuad-download:not(:disabled):hover,
-    body .pagebody .fuad-download:not(:disabled):hover { background: none; color: var(--fuad-text); }
+    body .pagebody .fuad-download:not(:disabled):hover { color: var(--fuad-text); }
 }
 /* at a heading's right: All moves' page head (over MFL's buttons' margin, as above), Draft's board */
 body .fuad-page-head .fuad-download { margin-left: auto; }

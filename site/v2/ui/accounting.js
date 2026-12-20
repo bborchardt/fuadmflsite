@@ -8,10 +8,10 @@ import {lenient} from "./checked.js";
 import {pageFetch} from "./page-fetch.js";
 import {drawPanel, pageChanged} from "./panel.js";
 import {keepHere, keptHere} from "./kept.js";
-import {accountRows} from "./accounting-model.js";
+import {accountRows, accountingCsv, accountingLabel} from "./accounting-model.js";
 import {detailedMarkup, summaryMarkup} from "./accounting-view.js";
-import {downloadButton, fileName, saveFile} from "./csv.js";
-import {accountingCsv, accountingLabel} from "./downloads-model.js";
+import {downloadButton, saveFile} from "./csv.js";
+import {fileName} from "./csv-model.js";
 import siteSettings from "../lib/settings.js";
 
 const MINUTE = 60 * 1000;

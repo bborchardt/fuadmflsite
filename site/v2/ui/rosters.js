@@ -18,7 +18,7 @@ import {careers, champions, series} from "./history.js";
 import {watchList, whenPopupClosed} from "./watch.js";
 import {
     FIRST_DIRECTION, SEASONS_SHOWN, boardPicksOf, byeWeeks, draftBoard, filterPlayers, pickNumbers, picksOf, playerPool, withStats, withValues, pointsById,
-    sortPlayers, teamSheets
+    sortPlayers, teamSheets, draftCsv
 } from "./rosters-model.js";
 import {NO_WORTH, keptWorth, teamValues, worthKey, worthToKeep} from "./team-values-model.js";
 import {teamValueLoads} from "./team-values.js";
@@ -26,8 +26,8 @@ import {keptSeasonValues, seasonValues, valuesMissing, valuesShown} from "./nfl-
 import {loadUsage, seasonFigures, statsPosition} from "./nfl-usage.js";
 import siteSettings from "../lib/settings.js";
 import {downloadLabel, playersCsv, playersFileName} from "./players-file-model.js";
-import {fileName, saveFile} from "./csv.js";
-import {draftCsv} from "./downloads-model.js";
+import {saveFile} from "./csv.js";
+import {fileName} from "./csv-model.js";
 import {draftMarkup, fillOwners, historyMarkup, ownersOf, picksPanels, playerChips, playerLayout, playerRows, playersFrame, teamMarkup, teamsMarkup} from "./rosters-view.js";
 
 const DAY = 24 * 60 * 60 * 1000;

@@ -9,6 +9,7 @@ import settings from "../lib/settings.js";
 import {byAllPlay} from "./league-model.js";
 import {pct, recordText} from "../lib/payouts.js";
 import {STATS_DIRECTION} from "./nfl-usage-model.js";
+import {asText, csvText, plain} from "./csv-model.js";
 
 export const SEASONS_SHOWN = 5;
 
@@ -446,3 +447,21 @@ export function boardSummary(teamId, board) {
 }
 
 export const drafted = (board) => board.some((round) => round.picks.some((pick) => pick.player));
+
+// Draft's download (ui/csv-model.js), a row a pick of `board` (draftBoard's). Before the draft, each
+// pick's team, the team it came from and what the scale pays there (`baselines`: rules.js
+// rookieBaselines; null, not known); after it, who was taken and their salary now
+export function draftCsv(board, {before, baselines}) {
+    const picks = board.flatMap((round) => round.picks.map((pick) => ({round: round.round, pick})));
+    if (before && !drafted(board)) {
+        return csvText([["Round", "Pick", "Overall", "Team", "From", "Salary low", "Salary high"],
+            ...picks.map(({round, pick}) => {
+                const values = baselines ? scaleAt(pick.overall, baselines) : [];
+                return [round, pick.number, pick.overall, asText(pick.teamName), asText(pick.from),
+                    values.length ? Math.min(...values) : "", values.length ? Math.max(...values) : ""];
+            })]);
+    }
+    return csvText([["Round", "Pick", "Overall", "Team", "Player", "Position", "Salary"],
+        ...picks.map(({round, pick}) => [round, pick.number, pick.overall, asText(pick.teamName),
+            pick.player ? asText(pick.player.name) : "", pick.player ? asText(pick.player.position) : "", plain(pick.salary)])]);
+}
