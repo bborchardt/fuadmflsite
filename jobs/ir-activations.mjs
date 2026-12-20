@@ -16,16 +16,10 @@ export function irActivations({rosters, asArray}) {
     }).filter((team) => team.playerIds.length);
 }
 
-// The most MFL lets be on injured reserve: the league's teams times the IR slots each has (`injuredReserve`
-// in the league export), counted from the league export, not the rosters a misread would be in; null
-// when that export doesn't say.
-export function irBound({league, asArray}) {
-    const {injuredReserve, franchises} = league || {};
-    const teams = asArray((franchises || {}).franchise).length;
-    return /^\d+$/.test(String(injuredReserve)) && teams ? {teams, slots: Number(injuredReserve), bound: teams * Number(injuredReserve)} : null;
-}
+// more than this share of the league's rostered players on IR is a misread rosters export, not a season
+export const MAX_IR_SHARE = 0.25;
 
-export async function run(ctx, {built, league, rosters, playerNames}) {
+export async function run(ctx, {built, rosters, playerNames}) {
     const {lib, loggedIn, dryRun, log, choreLog, wouldPrefix, mflImport} = ctx;
     const {asArray, displayName} = lib.mfl;
     const {ROSTER_MAX} = lib.rules;
@@ -39,18 +33,11 @@ export async function run(ctx, {built, league, rosters, playerNames}) {
         log("No team has a player on injured reserve.");
         return;
     }
-    // more than MFL allows means the rosters (or the league export) were misread: write nothing
     const total = teams.reduce((sum, team) => sum + team.playerIds.length, 0);
-    if (ctx.apply.irActivations || dryRun) {
-        const limit = irBound({league, asArray});
-        if (!limit) {
-            throw new Error(`${total} player(s) on injured reserve are waiting to be activated, but MFL's league export doesn't say how many `
-                + "IR slots a team has, so none were. Check MFL's rosters and move them off IR on MFL's Injured Reserve page by hand.");
-        }
-        if (total > limit.bound) {
-            throw new Error(`${total} players are listed on injured reserve, more than the ${limit.bound} MFL allows `
-                + `(${limit.teams} teams, ${limit.slots} IR slots each), so none were activated. Check MFL's rosters and move them off IR on MFL's Injured Reserve page by hand.`);
-        }
+    const rostered = asArray((rosters || {}).franchise).reduce((sum, team) => sum + asArray(team.player).length, 0);
+    if ((ctx.apply.irActivations || dryRun) && total > rostered * MAX_IR_SHARE) {
+        throw new Error(`${total} of the league's ${rostered} rostered players are listed on injured reserve, more than the quarter expected, `
+            + "so none were activated. Check MFL's rosters and move them off IR on MFL's Injured Reserve page by hand.");
     }
     const name = (id) => {
         const player = playerNames.get(id);
