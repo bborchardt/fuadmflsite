@@ -2518,6 +2518,13 @@ body #fuad-home select {
 .fuad-league-on body .pagebody > :not(#fuad-league),
 .fuad-rosters-on body .pagebody > :not(#fuad-rosters) { display: none !important; }
 
+/* League › Winners' Accounting (ui/accounting.js): v2's page over MFL's accounting report */
+.fuad-accounting-on #fuad-league { display: block; }
+
+.fuad-accounting-on body .pagebody > :not(#fuad-league) { display: none !important; }
+
+.fuad-accounting-on body .pagebody { overflow: visible; }
+
 /* a page that needs a login, logged out (ui/frame.js): one line in its place */
 #fuad-login-page {
     display: none;
@@ -3352,6 +3359,25 @@ body #fuad-home select {
     /* ol: over the shared room around highlighted rows, further down */
     #fuad-league ol.fuad-champions > li { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 2px; margin: 0; padding: 10px 12px; border: 0; border-radius: 12px; background: var(--fuad-page); line-height: 1.25; overflow-wrap: anywhere; }
     #fuad-league ol.fuad-champions > li.fuad-row-mine { background: var(--fuad-quiet); }
+}
+
+/* Accounting: Summary and Detailed; Detailed's entries listed under each team on phones, a card a team
+   on desktop, in columns */
+#fuad-league .fuad-account-modes { margin: 0 0 12px; }
+
+#fuad-league .fuad-account-entry { display: flex; align-items: center; gap: 12px; padding: 6px 0 6px 16px; }
+
+#fuad-league .fuad-account-entry .fuad-row-text { display: flex; flex-direction: column; min-width: 0; }
+
+#fuad-league .fuad-account-amount { margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+@media (min-width: 48.01em) {
+    #fuad-league .fuad-account-cards { column-count: 3; column-gap: 12px; padding-top: 4px; }
+    #fuad-league .fuad-account-card { break-inside: avoid; margin: 0 0 12px; padding: 12px 14px; border-radius: 12px; background: var(--fuad-page); }
+    #fuad-league .fuad-account-card.fuad-row-mine { background: var(--fuad-quiet); }
+    #fuad-league .fuad-account-card-head { display: flex; align-items: baseline; gap: 12px; padding-bottom: 6px; }
+    #fuad-league .fuad-account-card-head .fuad-won-total { margin-left: auto; }
+    #fuad-league .fuad-account-card .fuad-account-entry { padding: 6px 0; border-top: 1px solid var(--fuad-rule); }
 }
 
 /* the team pages' all-time record, and the viewer's against the team */

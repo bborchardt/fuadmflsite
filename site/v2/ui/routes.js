@@ -10,6 +10,9 @@
 // `shownAgain` (ui/back.js): "reload", loaded again once it's 2 minutes old if the member hasn't
 // tapped or typed on it; "as left", one MFL's form may have answered (a POST, which loading again
 // would send again).
+//
+// `under`: a page of its own under the view, which lights the view, rather than the view's own page,
+// so the site's links to it aren't led to the view (nav.js ownHref).
 
 import {forget} from "./store.js";
 import {boardPageKey, boardPanelKey} from "./home-feeds.js";
@@ -39,6 +42,10 @@ export const ROUTES = [
     {name: "All bids", shownAgain: "reload", view: "Home", match: {paths: ["processed_waivers"], options: ["76"]}, on: "fuad-all-bids-on",
         load: () => import("./all-moves.js"),
         draw: (screen, {context, franchiseId, teamHref}) => screen.drawAllBids({context, franchiseId, teamHref})},
+    // League › Winners' Accounting: MFL's accounting report
+    {name: "Accounting", shownAgain: "reload", view: "League/Winners", match: {paths: ["accounting_report"]}, under: true, on: "fuad-accounting-on", members: true,
+        load: () => import("./accounting.js"),
+        draw: (screen, {context, franchiseId, teamHref}) => screen.drawAccounting({context, franchiseId, teamHref})},
     // League Rules and League Settings: one Rules page over either
     {name: "Rules", shownAgain: "reload", view: "Home", match: {options: ["09", "26"]}, on: "fuad-rules-on", members: true,
         load: () => import("./rules.js"),

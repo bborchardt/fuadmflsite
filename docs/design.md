@@ -24,7 +24,7 @@ Why the league site and the daily job work the way they do. MFL's own behavior i
   an iPhone's edge swipe included.
 - **Back returns to a view as it was left; any other way to it starts it afresh** (`ui/kept.js`:
   Scores' week, Season and Best; Players' filters, search and sort; Draft's open rounds; All moves'
-  filters), as a browser has it: a section's link, a view's tab, the menu or a link starts it afresh,
+  filters; Accounting's Summary or Detailed), as a browser has it: a section's link, a view's tab, the menu or a link starts it afresh,
   and Back returns to it as it was left, from its own history entry, even after another page. The
   frame's own Back and Refresh make it feel like a browser, so it keeps a browser's rule, the one
   members know from MFL's pages, rather than an app's, where each tab keeps its state however it's
@@ -451,7 +451,8 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   without the field that says which it is (an id, a team, or a rule's own `keys`: a draft pick's
   round, number and player), fails as "Couldn't load", even where the
   panel goes without the export when MFL can't give it (Winners' accounting, whose absence reads as
-  no pot yet). Either is logged
+  no pot yet). Accounting shows an entry without a time MFL gives as a number with no date, and one
+  without an amount as "—", its team's total "—" too. Either is logged
   once a page, naming the first item and field. A panel's saved copy keeps NaN as not known
   (`ui/store.js`), where JSON would make it null, which reads as none.
 - **A member's own home page** is a viewer of its own in `pages.py` (`member-custom`: every module MFL
@@ -482,6 +483,10 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
     reads every export with the rules the job read it by (`lib/shapes.js`), so a change that stops
     reading an earlier stage's MFL page, or a rule that turns down an export MFL gave then, fails. The other saved pages stay as they are, for the tests of what
     a screen draws
+  - at the next season stage's saved pages: MFL's accounting report (`accounting_report`), which
+    Accounting draws over and which no saved page has yet, taken with the capture bookmark for each
+    viewer and added to `pages.py`'s EXPECTED; until then, by hand on the live site, that the page
+    still has its `.pagebody` and `franchiseDatabase` (without it, "Couldn't load", logged) and Accounting takes it
   - once a season, in week 2, for a league with MFL's own weekly high score credit on: the daily
     job's log records no "Most Points Week 1", as it counts MFL's "Credit for week 1 high score of …"
     as paid; MFL renaming that entry would have the job pay the week again
@@ -1090,7 +1095,7 @@ settings file (docs/settings.md); the numbers below are this league's. A rule ch
   `divisionWinner`). The
   pot is the accounting's league-wide entries; before they're recorded the prizes show their shares
   without amounts. A team's own entries (a credit carried over, the commissioner's bookkeeping) aren't
-  shown: the panel's heading links MFL's accounting report for the season shown, which has them all. Once the regular season's last week is final (before MFL's current week moves on: docs/mfl.md, Weeks) and for a past season, Standings shows the playoffs as they stand
+  shown: the panel's heading links MFL's accounting report for the season shown, which has them all, and which v2 draws over as Accounting (`ui/accounting.js`), under League › Winners, from the accounting export, the league-wide entries included, which MFL's report leaves out: Summary, the league's and each team's total, and Detailed, every entry by them, a card each on desktop; the league first, then the teams best total first. The commissioner keeps MFL's report. Once the regular season's last week is final (before MFL's current week moves on: docs/mfl.md, Weeks) and for a past season, Standings shows the playoffs as they stand
   (`ui/bracket-model.js`) in place of the seeds: MFL's championship and 3rd place brackets round by
   round, or a `playoffs.rounds` league's rounds ranked on their totals; the seeds show when neither
   can be read.

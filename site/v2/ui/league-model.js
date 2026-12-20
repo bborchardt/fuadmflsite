@@ -3,7 +3,7 @@
 // score cards. No drawing here, so each can be checked against saved exports.
 
 import {asArray, mflProgram, numberOf} from "../lib/mfl.js";
-import {figure} from "./format.js";
+import {figure, ledger} from "./format.js";
 import {text} from "./html.js";
 import {GAME_SECONDS, SIMULATIONS, advanceChances, scoreStats, statLine, winProbability} from "./live-scoring.js";
 import {
@@ -234,9 +234,6 @@ export function positionPoints(weeklyResults, positions, names, order) {
     })).sort((a, b) => Number(Number.isFinite(b.total)) - Number(Number.isFinite(a.total)) || b.total - a.total);
 }
 
-// Winners' ledger: always to the cent, thousands separated ("$1,234.50", "−$15.00"); "—" not known
-export const ledger = (value) => (typeof value !== "number" || !Number.isFinite(value) ? "—"
-    : `${value < 0 ? "−" : ""}$${Math.abs(value).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}`);
 
 // League › Winners: each team's winnings so far, best first, and the playoff prizes. `standingRows`
 // the standings' teams in MFL's order, `divisionWinners` the first of each division's; the places
