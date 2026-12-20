@@ -264,11 +264,20 @@ Items marked *(to do)* are the plan, not yet built.
   when a beta couldn't start, `-old` below the minimum, `none` when no version could, `loading` when
   the page was left first), the user agent, the screen and window widths and whether it's the home
   screen app, the page, and the errors v1's and v2's code logged (`[fuad] couldn't draw Home: …`) or
-  threw, each counted. It comes from the header so that a browser no version runs on is counted too.
-  It's this league's only. The team is as MFL gives it, so the commissioner's rows say 0000, or the
+  threw, each counted, and how long the member waited (Timing, below). It comes from the header so
+  that a browser no version runs on is counted too. It's this league's only. The team is as MFL gives it, so the commissioner's rows say 0000, or the
   team their Become views as: the device and errors are theirs either way. The rows are read once a
   season: a minimum nobody is near doesn't earn the slow checks (below), and an error in them is a
   bug no member had to report.
+- **How long members wait is measured on their phones** (Timing, in the same row): the view, when
+  the cover came down on it (shown), when it had nothing left loading (ready: no placeholder, held
+  figure or busy panel showing), when MFL's page arrived (page), so MFL's slowness is told from the
+  site's, and, where the browser reports them (Chrome), how far the screen moved between shown and
+  ready and the connection, e.g. `home · shown 3.6s · ready 6.0s · page 1.9s · moved 0.02 · 4g`.
+  A day's first row waits for its screen to be ready, up to 30 seconds in, so it has them; one sent
+  sooner, as the page is left, has what was known. It's how a change meant to make the site faster
+  is seen to on members' phones, by the medians of each browser's first row of the day, before and
+  after: a dozen members on their own networks tell a second or more, and `speed.py` the rest.
 - **Below the minimum, the page still works:** a browser without `WeakRef` (Safari 14.1, Chrome 84 and
   Firefox 79 brought it, each with all of ES2020 and flex `gap`) or without `:where()` (Chrome 88) gets
   v1 (`OLDER` in `site/start.js`, FUAD's only), with no beta offered. The header and `start.js` are

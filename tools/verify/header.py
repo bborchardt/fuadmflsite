@@ -100,8 +100,10 @@ CASES = {
     "old browser no older": (HOME, {"old": True, "main": "v2", "offer": False, "older": None},
                              {"ran": None, "requested": [], "cloaked": False, "note": True}),
     # the devices form's rows (the header's report): a day's first, then one more for a page with errors
-    "device row": (LINEUP, {"listed": True}, {"ran": "v1", "devices": [{"team": "0001", "ran": "v1", "errors": "", "page": "/2026/lineup"}]}),
-    "device row beta": (LINEUP, {"listed": True, "beta": "v2"}, {"ran": "v2", "devices": [{"team": "0001", "ran": "v2", "errors": ""}]}),
+    "device row": (LINEUP, {"listed": True}, {"ran": "v1", "devices": [{"team": "0001", "ran": "v1", "errors": "", "page": "/2026/lineup", "timing": "~lineup"}]}),
+    # Timing: v2's screen shown, as the cover came down. Playwright's clock takes the browser's
+    # navigation timing away, so no "page" here
+    "device row beta": (LINEUP, {"listed": True, "beta": "v2"}, {"ran": "v2", "devices": [{"team": "0001", "ran": "v2", "errors": "", "timing": "~lineup \u00b7 shown "}]}),
     "device row guest": (LINEUP, {"listed": True, "team": "guest", "teams": ["guest"]}, {"ran": "v1", "devices": [{"team": "guest", "ran": "v1"}]}),
     "device row old": (LINEUP, {"listed": True, "old": True}, {"ran": "v1", "devices": [{"ran": "v1-old"}]}),
     "device row none": (HOME, {"listed": True, "fail": ("v1", "404")}, {"ran": None, "note": True, "devices": [{"ran": "none"}]}),
