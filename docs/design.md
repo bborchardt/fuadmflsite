@@ -555,13 +555,12 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
     The reads not given are kept in `league-data`'s `mfl-check-missed.json`, so the next real run
     flags one missed again. Each real run rewrites it, with none when the check didn't run in full
     or at all (no login, a failure), so it's always the run before's; a dry run neither reads nor writes it.
-- **Injured reserve is emptied after the season** (`jobs/ir-activations.mjs`): once the championship
-  week is over (`seasonOver`, as the roster checks end), each run activates every player the rosters
-  export has on IR, through MFL's `ir` import, a team at a time, until the league renews; so the
-  commissioner can take the teams' Injured Reserve right away for the offseason, and a player put on
-  IR before then goes back too. A team it puts past 30 active is only noted in the chore log, as the
-  limit applies again from the next cut-down date and IR salaries already count against the cap. One
-  team's import refused fails the run, the others going ahead; the next run tries it again.
+- **Injured reserve is emptied after the season** (`jobs/ir-activations.mjs`; what it does:
+  docs/commissioner.md, The daily job), from the end the roster checks go by (`seasonOver`), so the
+  commissioner can take the teams' Injured Reserve right away for the offseason. It runs each day
+  rather than once, so a player put on IR before the right is off goes back too. A team past 30 is
+  only noted, not flagged, as the limit is off until the next cut-down date (2.5) and IR salaries
+  already count against the cap. It goes a team at a time, so one team's refusal leaves the others.
 - **Nothing is reversed automatically.** A team over the cap or 30 players has its drop penalties
   and contract years held, so the commissioner can reverse the move cleanly.
 - **Franchise salaries are snapshotted at the trade deadline,** because MFL reports today's salary

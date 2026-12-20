@@ -239,8 +239,12 @@ week 12's kickoff.
 **At the trade deadline:** nothing to do. The daily job snapshots each franchise's salaries.
 
 **After the championship:** the first run after the championship week's last game moves every player
-on injured reserve to his team's active roster (with `IR_ACTIVATIONS` at `apply`). Once its chore log
+on injured reserve to his team's active roster (with `IR_ACTIVATIONS` at `apply`, which reaches the
+job only once fuad-league's `daily.yml` passes it to the chores as `ir_activations: ${{ vars.IR_ACTIVATIONS }}`;
+the run's summary says what it got). Once its chore log
 says so, turn off the teams' Injured Reserve right in MFL. Turn it back on before next season's week 1.
+If that run fails with "MFL refused moving …", MFL wouldn't take the move from the commissioner: move
+those players off IR yourself on MFL's Injured Reserve page before turning the right off.
 
 **A loss that doesn't count (anti-tanking):** post it on the message board as Commissioner (Become
 Commissioner), in a topic with "tanking" in its subject, one line per loss:
