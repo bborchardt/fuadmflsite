@@ -371,13 +371,13 @@ export function drawFrame({context, watchBack = () => {}}) {
     toOwnPages(all, {origin: window.location.origin, season, leagueId, franchiseId, teamHref});
 }
 
-// MFL's links to a page one of v2's views draws instead (the site menu's, MFL's own reports', the
-// message board's posters) lead to v2's, set as the link is used, so a new tab or a copied link gets it too
+// MFL's links to a page one of v2's views draws instead (MFL's own reports', the message board's
+// posters, the site menu's screens that write: ownHref) lead to v2's, set as the link is used, so a new tab or a copied link gets it too
 function toOwnPages(all, options) {
     ["click", "auxclick", "contextmenu"].forEach((type) => document.addEventListener(type, (event) => {
         const link = event.target.closest && event.target.closest("a[href]");
         // Basic view, offered when a view couldn't load, is MFL's page on purpose (panel.js failedMarkup)
-        const href = link && !link.hasAttribute("data-fuad-basic") && ownHref(all, link.href, options);
+        const href = link && !link.hasAttribute("data-fuad-basic") && ownHref(all, link.href, {...options, menu: Boolean(link.closest(".fuad-menu-layer"))});
         if (href) {
             link.href = href;
         }
