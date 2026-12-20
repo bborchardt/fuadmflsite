@@ -722,6 +722,16 @@ test("IR activations: once the championship week is over, every player on IR goe
         "Moved 499 off IR for Beta."
     ]);
 
+    // once the league has renewed, before its week 1, nothing
+    const renewed = run({scenario: {seasons: [2025, 2026, 2027], exports: withIR()}, env: {...LOGIN, IR_ACTIVATIONS: "apply"}, now: "2027-04-01T12:00:00Z"});
+    assert.match(renewed.stdout, /Working on the 2027 league site/);
+    assert.deepEqual(irImports(renewed), []);
+    assert.match(renewed.stdout, /The season isn't over; players on injured reserve are activated once the championship week is\./);
+    // nor when the season's phase can't be told
+    const unknown = run({scenario: {exports: withIR(), nflSchedule: 500}, env: {...LOGIN, IR_ACTIVATIONS: "apply"}, now: SEASON_OVER});
+    assert.equal(unknown.status, 1);
+    assert.deepEqual(irImports(unknown), []);
+
     // with no one on IR, nothing is sent
     const none = run({env: {...LOGIN, IR_ACTIVATIONS: "apply"}, now: SEASON_OVER});
     assert.equal(none.status, 0, none.stdout);
