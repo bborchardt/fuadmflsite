@@ -152,8 +152,11 @@ from AGENTS.md.
   ask it for contracts, usage stats and values, each once a page and only as the view needs them.
   Rosters › Players asks for the usage stats as it draws, to know whether to offer Stats. While the
   hub is down, or a file isn't as the source writes it (logged), each view leaves that part out, or
-  draws from the copy it kept, and is otherwise unaffected. (docs/design.md: NFL data;
-  ui/nfl-contracts.js, ui/nfl-usage.js, ui/nfl-values.js, ui/team-values.js)
+  draws from the copy it kept, and is otherwise unaffected, but for Rosters › Players, Moves › Add and
+  Trades (a proposal, or an offer made to the member), which wait at most a second past MFL's answer
+  for the hub's files before drawing without them, so what they add doesn't move the list when it
+  comes. (docs/design.md: NFL data;
+  ui/nfl-contracts.js, ui/nfl-usage.js, ui/nfl-values.js, ui/team-values.js, ui/panel.js atMost)
 - The NFL data hub's sources (nflverse's contracts, play-by-play and other usage files, ffverse's
   expected stats, DynastyProcess's player IDs, FantasyCalc's values): its run reads each once a
   morning, for every league. While one is down, or not as the run reads it, the run fails (emailing
