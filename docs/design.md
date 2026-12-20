@@ -276,8 +276,8 @@ Items marked *(to do)* are the plan, not yet built.
   ready and the connection, e.g. `home · shown 3.6s · ready 6.0s · page 1.9s · moved 0.02 · 4g`.
   A day's first row waits for its screen to be ready, up to 30 seconds in, so it has them; one sent
   sooner, as the page is left, has what was known. It's how a change meant to make the site faster
-  is seen to on members' phones, by the medians of each browser's first row of the day, before and
-  after: a dozen members on their own networks tell a second or more, and `speed.py` the rest.
+  is seen to work on members' phones (docs/commissioner.md: The devices form): a dozen members on
+  their own networks tell a second or more, and `speed.py` the rest.
 - **Below the minimum, the page still works:** a browser without `WeakRef` (Safari 14.1, Chrome 84 and
   Firefox 79 brought it, each with all of ES2020 and flex `gap`) or without `:where()` (Chrome 88) gets
   v1 (`OLDER` in `site/start.js`, FUAD's only), with no beta offered. The header and `start.js` are

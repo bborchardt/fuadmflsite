@@ -198,10 +198,9 @@ hit (docs/design.md: Devices). Its responses sheet is the record; nothing reads 
   runs, so whether the league has moved to the beta; the oldest iOS in Browser (an iPhone's reads
   `iPhone OS 15_8`) says how far back the hand checks need to go; any row with Errors is a bug to look
   into; `-old` in Ran is a member below the minimum, getting v1. Timing says how long the screen
-  took on that phone (`home · shown 3.6s · ready 6.0s · page 1.9s`): shown is when the site appeared,
-  ready when it had its data, page how long MFL took to send its page. Before and after a change
-  meant to speed the site up, compare the middle (median) shown and ready of each team's first row of
-  the day, iPhones and Android apart. Your own browsers send rows
+  took on that phone (docs/design.md: Devices says what each part means). Before and after a change
+  meant to speed the site up, compare the middle (median) shown and ready of the day's first rows,
+  iPhones and Android apart. Your own browsers send rows
   too, as 0000 or the team you Become, so loading a league page shows the wiring works.
 
 ## Each season
