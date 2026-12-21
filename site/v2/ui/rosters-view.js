@@ -3,6 +3,7 @@
 
 import {FRANCHISE_PLAYER_COUNT, POSITIONS, ROOKIE_RANKED, ROSTER_MAX, SALARY_CAP, franchiseSalary, rookieBaselines, rookieSalary} from "../lib/rules.js";
 import {esc} from "./html.js";
+import {downloadButton} from "./csv.js";
 import {STAR} from "./watch.js";
 import {historyLine, titles, versusLine} from "./history-model.js";
 import {drafted, scalePicks, scaleRange, scaleText} from "./rosters-model.js";
@@ -13,9 +14,6 @@ import {pickValue} from "./nfl-values-model.js";
 import {statsColumns} from "./nfl-usage-model.js";
 
 const pts = (value) => figure(value, 1);
-
-// Players' download, beside the search box; its label (the count) is set as the list is drawn (rosters.js)
-const DOWNLOAD_ICON = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>';
 
 // `reserve`, while the values aren't in: "loading" while they're on their way, "none" once they
 // won't come. Their columns and rows are drawn all the same, so nothing moves when they're in: a quiet
@@ -202,7 +200,7 @@ export function orderPanel(order, year, {final}) {
 // `baselines` (rules.js rookieBaselines) null: the scale isn't known, so a pick shows none
 export function boardPanel(board, {year, viewer, before, open, baselines}) {
     return `<section class="fuad-panel" aria-labelledby="fuad-board">
-        <h2 class="fuad-panel-heading" id="fuad-board">${year} rookie draft</h2>
+        <div class="fuad-panel-head fuad-head-download"><h2 class="fuad-panel-heading" id="fuad-board">${year} rookie draft</h2>${downloadButton(`Download the ${year} draft`)}</div>
         <div class="fuad-rounds" style="--fuad-picks: ${Math.max(0, ...board.map((round) => round.picks.length))}">${board.map((round) => `<div class="fuad-round">
             <button type="button" class="fuad-round-toggle" aria-expanded="${open(round.round)}" aria-controls="fuad-round-${round.round}"><span>Round ${round.round}</span><span class="fuad-meta" aria-hidden="true">${open(round.round) ? "Hide" : "Show"}</span></button>
             <ul class="fuad-rows fuad-board-picks" id="fuad-round-${round.round}"${open(round.round) ? "" : " hidden"}>${round.picks.map((pick) => `<li class="${pick.team === viewer ? "fuad-row-mine" : ""}">
@@ -462,7 +460,7 @@ export function playersFrame({columns, phoneKeys, values, stats}, text) {
     const tableClass = `fuad-table fuad-player-table${values && !stats ? " fuad-valued" : ""}${stats ? " fuad-stats-table" : ""}`;
     return `
 <section class="fuad-panel fuad-players">
-    <div class="fuad-find-row"><label class="fuad-find"><span class="fuad-hidden">Find a player</span><input type="search" placeholder="Find a player" autocomplete="off" value="${esc(text)}"></label><button type="button" class="fuad-download">${DOWNLOAD_ICON}</button></div>
+    <div class="fuad-find-row"><label class="fuad-find"><span class="fuad-hidden">Find a player</span><input type="search" placeholder="Find a player" autocomplete="off" value="${esc(text)}"></label>${downloadButton("Download these players")}</div>
     <div class="fuad-chips-block"></div>
     <div class="fuad-players-block"><div class="fuad-players-head" aria-hidden="true" data-follows><table class="${tableClass}"><thead>${heads.replace(/<button /g, '<button tabindex="-1" ')}</thead></table></div>
     <div class="fuad-table-scroll fuad-players-scroll${stats ? " fuad-stats-scroll" : ""}"><table class="${tableClass}">

@@ -41,6 +41,12 @@ export const dayText = (seconds) => new Date(seconds * 1000).toLocaleDateString(
 export const ledger = (value) => (typeof value !== "number" || !Number.isFinite(value) ? "—"
     : `${value < 0 ? "−" : ""}$${Math.abs(value).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}`);
 
+// "2026-10-08", the league's day, as a spreadsheet reads a date
+export function isoDate(seconds) {
+    const parts = new Intl.DateTimeFormat("en-US", {year: "numeric", month: "2-digit", day: "2-digit", timeZone: TIME_ZONE}).formatToParts(new Date(seconds * 1000));
+    const part = (type) => parts.find((each) => each.type === type).value;
+    return `${part("year")}-${part("month")}-${part("day")}`;
+}
 // "Oct 8"
 export const dateText = (seconds) => new Date(seconds * 1000).toLocaleDateString("en-US", {month: "short", day: "numeric", timeZone: TIME_ZONE});
 // "7:42 p.m.", or "7:42 p.m. CT" where the device's clock differs

@@ -10,7 +10,7 @@ import {atMost, drawPanel} from "./panel.js";
 import {beforeWrite, cached, save, saved} from "./store.js";
 import {lenient} from "./checked.js";
 import {pageFetch} from "./page-fetch.js";
-import {lineupPositions} from "../lib/rules.js";
+import {lineupPositions, rookieBaselines} from "../lib/rules.js";
 import {beforeWeek1, laterSeason} from "./context.js";
 import {basicHref, playerHref, proposalHref, rebuiltFor, sections} from "./nav.js";
 import {franchiseView} from "./franchise-salaries.js";
@@ -18,7 +18,7 @@ import {careers, champions, series} from "./history.js";
 import {watchList, whenPopupClosed} from "./watch.js";
 import {
     FIRST_DIRECTION, SEASONS_SHOWN, boardPicksOf, byeWeeks, draftBoard, filterPlayers, pickNumbers, picksOf, playerPool, withStats, withValues, pointsById,
-    sortPlayers, teamSheets
+    sortPlayers, teamSheets, draftCsv
 } from "./rosters-model.js";
 import {NO_WORTH, keptWorth, teamValues, worthKey, worthToKeep} from "./team-values-model.js";
 import {teamValueLoads} from "./team-values.js";
@@ -26,6 +26,8 @@ import {keptSeasonValues, seasonValues, valuesMissing, valuesShown} from "./nfl-
 import {loadUsage, seasonFigures, statsPosition} from "./nfl-usage.js";
 import siteSettings from "../lib/settings.js";
 import {downloadLabel, playersCsv, playersFileName} from "./players-file-model.js";
+import {saveFile} from "./csv.js";
+import {fileName} from "./csv-model.js";
 import {draftMarkup, fillOwners, historyMarkup, ownersOf, picksPanels, playerChips, playerLayout, playerRows, playersFrame, teamMarkup, teamsMarkup} from "./rosters-view.js";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -58,17 +60,6 @@ function routeOf(hash) {
 // ---- The section ----
 
 // a toggle (a round, a tag's tile, the rookie scale) and what it opens, its word saying which
-// a file the page made, saved as a download: on an iPhone, Safari asks first and keeps it in Files
-function saveFile(name, text) {
-    const url = URL.createObjectURL(new Blob([text], {type: "text/csv;charset=utf-8"}));
-    const link = Object.assign(document.createElement("a"), {href: url, download: name});
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    // after the browser has started the download, which reads the blob
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
-}
-
 function setOpen(toggle, open) {
     toggle.setAttribute("aria-expanded", String(open));
     document.getElementById(toggle.getAttribute("aria-controls")).hidden = !open;
@@ -1011,6 +1002,9 @@ export function drawRosters({context, franchiseId, dataBase, league: pageLeague}
                     // wider shows them all
                     const phone = window.matchMedia && window.matchMedia("(max-width: 57em)").matches;
                     body.innerHTML = draftMarkup({board, before, tags, order: ordered, viewer, season, phone});
+                    body.querySelector("#fuad-board").parentElement.querySelector(".fuad-download").addEventListener("click", () => {
+                        saveFile(fileName(siteSettings.wordmark, "draft", season), draftCsv(board, {before, baselines: rookieBaselines(tags ? tags.topSalaries : null)}));
+                    });
                     first = openRounds();
                     showRounds();
                 }

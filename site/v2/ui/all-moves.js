@@ -16,6 +16,10 @@ import {moveRows} from "./move-rows.js";
 import {playerList} from "./player-list.js";
 import {playerIdOf, readBidRun, runPlayers} from "./bids-model.js";
 import {plural, yearsText as lengthText, clock, dayText} from "./format.js";
+import {downloadButton, saveFile} from "./csv.js";
+import {fileName} from "./csv-model.js";
+import {movesCsv, movesLabel} from "./all-moves-model.js";
+import siteSettings from "../lib/settings.js";
 
 const KINDS = [["All", null], ["Adds", "Add"], ["Drops", "Drop"], ["Bids", "Bid"], ["Trades", "Trade"], ["IR", "IR"]];
 const CHEVRON_DOWN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>';
@@ -49,9 +53,10 @@ function mountOn(id, className) {
     return mount;
 }
 
-function head(title, meta) {
+// `extra`: what goes at its right (All moves' download)
+function head(title, meta, extra = "") {
     return `<div class="fuad-page-head">
-        <div class="fuad-page-title"><h2>${esc(title)}</h2><span class="fuad-meta" data-meta>${esc(meta)}</span></div>
+        <div class="fuad-page-title"><h2>${esc(title)}</h2><span class="fuad-meta" data-meta>${esc(meta)}</span></div>${extra}
     </div>`;
 }
 
@@ -69,7 +74,7 @@ export function drawAllMoves({context, franchiseId, teamHref}) {
     const state = {team: "", kind: null};
     const known = () => players(context.season);
     const rows = moveRows({context, players: known, teams, teamHref, withBids: Boolean(franchiseId)});
-    mount.innerHTML = `${head("All moves", "")}
+    mount.innerHTML = `${head("All moves", "", downloadButton(movesLabel(0)))}
         <div class="fuad-moves-filters">
             <label class="fuad-select"><span class="fuad-hidden">Team</span><select data-team>
                 <option value="">All teams</option>${[...teams].sort((a, b) => a[1].localeCompare(b[1])).map(([id, name]) => `<option value="${esc(id)}">${esc(name)}</option>`).join("")}
@@ -91,11 +96,22 @@ export function drawAllMoves({context, franchiseId, teamHref}) {
     const list = mount.querySelector(".fuad-moves-days");
     rows.listen(list);
     const meta = mount.querySelector("[data-meta]");
+    const download = mount.querySelector(".fuad-download");
     let all = [];
+    let shown = [];
+    download.disabled = true;
+    // what's listed: the team's and kind's, named in the file
+    download.addEventListener("click", () => {
+        const kind = (KINDS.find(([, each]) => each && each === state.kind) || [""])[0];
+        saveFile(fileName(siteSettings.wordmark, "moves", kind, state.team ? teams.get(state.team) : "", context.season), movesCsv(shown));
+    });
 
     const show = () => {
-        const shown = all.filter((move) => (!state.team || move.teamIds.includes(state.team)) && (!state.kind || move.kind === state.kind));
+        shown = all.filter((move) => (!state.team || move.teamIds.includes(state.team)) && (!state.kind || move.kind === state.kind));
         meta.textContent = plural(shown.length, "move");
+        download.setAttribute("aria-label", movesLabel(shown.length));
+        download.title = movesLabel(shown.length);
+        download.disabled = !shown.length;
         const days = [];
         shown.forEach((move) => {
             if (!days.length || days[days.length - 1].when !== move.when) {

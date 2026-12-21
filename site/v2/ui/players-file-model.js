@@ -1,13 +1,9 @@
 // Rosters › Players' download: the players listed, in the list's order, as a CSV file a spreadsheet
 // opens. Stats shown gives the Stats table's columns; any other Show the desktop's whole table, as a
-// phone's Points, Value and Contract each show only two of its columns. Figures are plain numbers
-// (no $, commas or "yrs") so a spreadsheet sorts and sums them; what isn't known is an empty cell.
+// phone's Points, Value and Contract each show only two of its columns (ui/csv-model.js: its figures).
 
-const known = (value) => typeof value === "number" && Number.isFinite(value);
-const plain = (value, digits = 0) => (known(value) ? value.toFixed(digits) : "");
-// a name a member typed (a team's), which a spreadsheet would run as a formula if it starts with one
-// of these, kept as text by a leading quote; figures aren't, so "+1.5" stays a number
-const text = (value) => (/^[=+\-@\t\r]/.test(value) ? `'${value}` : value);
+import {asText as text, csvText, fileName, known, plain} from "./csv-model.js";
+
 const years = (player) => (player.fa ? "" : player.rfa ? "RFA" : player.years > 0 ? String(player.years) : player.lengthDue ? "length due" : "RFA");
 
 // each column's heading and cell, by the table's key; `layout` is playerLayout's (rosters-view.js)
@@ -40,23 +36,15 @@ function columnsOf(layout) {
         ...projected, points, ...values];
 }
 
-// a cell with a comma, quote or line break quoted, its quotes doubled
-const cell = (value) => (/[",\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value);
-
-// the file's text: a byte order mark, which has Excel read it as UTF-8 (a name's accent or curly
-// apostrophe), and Windows line endings, as Excel writes them
 export function playersCsv(players, layout) {
     const columns = columnsOf(layout);
-    const lines = [columns.map(([heading]) => heading), ...players.map((player) => columns.map(([, of]) => of(player)))];
-    return `\ufeff${lines.map((line) => line.map((value) => cell(String(value))).join(",")).join("\r\n")}\r\n`;
+    return csvText([columns.map(([heading]) => heading), ...players.map((player) => columns.map(([, of]) => of(player)))]);
 }
 
 // "fuad-players-2026-week-15.csv", "fuad-players-stats-wr-2026-week-15.csv"; before the season,
 // the season alone. `wordmark` is the league's (settings), `set` the Stats table's ("All", "WR")
 export function playersFileName({wordmark, season, week, before, set = null}) {
-    const slug = (text) => String(text).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-    const parts = [slug(wordmark) || "league", "players", ...(set ? ["stats", ...(set === "All" ? [] : [slug(set)])] : []), season, ...(before ? [] : ["week", week])];
-    return `${parts.join("-")}.csv`;
+    return fileName(wordmark, "players", ...(set ? ["stats", set === "All" ? "" : set] : []), season, ...(before ? [] : ["week", week]));
 }
 
 // how many the download's label counts ("Download these 855 players")

@@ -674,6 +674,41 @@ body .pagebody button {
     box-shadow: none;
 }
 
+/* a download (ui/csv.js): a quiet 44 px icon; on MFL's pages (All moves, Accounting) over its buttons' accent */
+.fuad-download,
+body .pagebody .fuad-download {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    box-shadow: none;
+    color: var(--fuad-muted);
+    cursor: pointer;
+}
+.fuad-download svg { width: 22px; height: 22px; }
+.fuad-download:disabled,
+body .pagebody .fuad-download:disabled { opacity: 0.4; cursor: default; }
+@media (hover: hover) {
+    /* disabled too, which MFL's button hover would paint the accent */
+    .fuad-download:hover,
+    body .pagebody .fuad-download:hover { background: none; box-shadow: none; color: var(--fuad-muted); }
+    .fuad-download:not(:disabled):hover,
+    body .pagebody .fuad-download:not(:disabled):hover { color: var(--fuad-text); }
+}
+/* at a heading's right: All moves' page head (over MFL's buttons' margin, as above), Draft's board */
+body .fuad-page-head .fuad-download { margin-left: auto; }
+#fuad-rosters .fuad-head-download { flex-wrap: nowrap; align-items: center; }
+/* its tap area over the heading's line, so the heading keeps its height */
+#fuad-rosters .fuad-head-download .fuad-download { margin: -12px 0; }
+
 /* MFL's 3 px !important reaches its input buttons, not v2's buttons */
 body .pagebody input:where([type="button"], [type="submit"]) { padding: 0 18px !important; }
 
@@ -3369,7 +3404,9 @@ body #fuad-home select {
 
 /* Accounting: Summary and Detailed; Detailed's entries listed under each team on phones, a card a team
    on desktop, in columns */
-#fuad-league .fuad-account-modes { margin: 0 0 12px; }
+#fuad-league .fuad-account-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 12px; }
+/* the icon's 44 px tap area over the toggles' row, which is 32 px on phones, rather than taller */
+#fuad-league .fuad-account-bar .fuad-download { margin: -6px 0; }
 
 #fuad-league .fuad-account-entry { display: flex; align-items: center; gap: 12px; padding: 6px 0 6px 16px; }
 
@@ -3669,23 +3706,7 @@ body #fuad-home select {
 /* Players' download, a quiet icon beside the search box, as tall as the box */
 #fuad-rosters .fuad-find-row { display: flex; align-items: flex-start; gap: 8px; }
 #fuad-rosters .fuad-find-row .fuad-find { flex: 1; min-width: 0; }
-#fuad-rosters .fuad-download {
-    display: flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    width: 44px;
-    height: 44px;
-    margin: 2px 0 0;
-    padding: 0;
-    border: 0;
-    border-radius: 10px;
-    background: none;
-    color: var(--fuad-muted);
-    cursor: pointer;
-}
-#fuad-rosters .fuad-download svg { width: 22px; height: 22px; }
-#fuad-rosters .fuad-download:hover { color: var(--fuad-text); }
+#fuad-rosters .fuad-find-row .fuad-download { margin-top: 2px; }
 
 #fuad-rosters .fuad-chips-block { display: flex; flex-direction: column; gap: 10px; margin-bottom: 24px; }
 
