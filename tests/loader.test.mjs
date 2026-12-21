@@ -2,7 +2,7 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {parseHTML} from "./fixtures/dom.mjs";
 import {betaOffer, decide, offeredVersion, previewBase, withParam} from "../site/v1/loader.js";
-import {betaOffer as betaOfferV2, leaveBetaHref} from "../site/v2/loader.js";
+import {betaOffer as betaOfferV2, leaveBetaHref, printerPage} from "../site/v2/loader.js";
 
 const PAGES = "https://bborchardt.github.io/fuadmflsite/";
 const here = `${PAGES}v1/`;
@@ -111,4 +111,11 @@ test("v2's way out of the beta is the page itself, loaded afresh, with no opt-ou
     assert.equal(at("https://www44.myfantasyleague.com/2026/home/50965#home-page"), "/2026/home/50965");
     assert.equal(at("https://www44.myfantasyleague.com/2026/lineup?L=50965"), "/2026/lineup?L=50965");
     assert.doesNotMatch(at("https://www44.myfantasyleague.com/2026/home/50965?X=1#0"), /fuadBeta|#/);
+});
+
+test("MFL's Printer Friendly Page is told by PRINTER in its address, as many times as MFL adds it", () => {
+    assert.equal(printerPage("?L=48571&FRANCHISE=0001&PRINTER=1"), true);
+    assert.equal(printerPage("?L=48571&PRINTER=1&PRINTER=1"), true);
+    assert.equal(printerPage("?L=48571&FRANCHISE=0001"), false);
+    assert.equal(printerPage(""), false);
 });

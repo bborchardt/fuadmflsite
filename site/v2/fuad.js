@@ -4,7 +4,7 @@
 import {pageContext, start} from "./ui/app.js";
 import {pageOf} from "./ui/nav.js";
 import {OWN_RELOAD, OWN_RELOAD_FOR, markDayWriteLanded, markWrite, storage} from "./ui/store.js";
-import {LEAVE_BETA, betaOffer, decide, leaveBetaHref, offeredVersion, withParam} from "./loader.js";
+import {LEAVE_BETA, betaOffer, decide, leaveBetaHref, offeredVersion, printerPage, withParam} from "./loader.js";
 import {applyLook, commishLook, keepResponsive, keepTeamSkin, lookOf, markCommish} from "./ui/looks.js";
 import {LAUNCH, launchedApp, linkWebApp, watchBack} from "./ui/web-app.js";
 import settings from "./lib/settings.js";
@@ -231,7 +231,28 @@ function handOver(target, offer) {
     document.head.append(script);
 }
 
-if (window.fuadLoader) {
+// MFL's Printer Friendly Page keeps the header everywhere but the home page (docs/mfl.md: Layout), so
+// v2 would draw over it, and a screen reading MFL's page would find it changed (no player pop-ups):
+// MFL's page as it prints instead, with none of v2's screens, look or bar
+function leaveForPrint() {
+    window.fuadVersion = versionHere;
+    document.querySelectorAll("link[rel=stylesheet]").forEach((sheet) => {
+        if (sheet.href === `${here}fuad.css`) {
+            sheet.remove();
+        }
+    });
+    const bar = document.getElementById("fuad-preview");
+    if (bar) {
+        bar.remove();
+    }
+    reveal();
+}
+
+if (printerPage(window.location.search)) {
+    // started, so the header doesn't take this for a version that failed to start
+    window.fuadLoader = Object.assign(window.fuadLoader || {}, {started: true});
+    leaveForPrint();
+} else if (window.fuadLoader) {
     // handed this page by the header's version, which drew the bar (unless it's older code)
     window.fuadLoader.started = true;
     if (!window.fuadLoader.barShown) {
