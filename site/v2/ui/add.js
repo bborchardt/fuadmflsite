@@ -42,7 +42,7 @@ import {
     yearsIn
 } from "./add-model.js";
 import {RIGHT_CLOSED, firstLast, readRightsRefusal, surname, teamState} from "./moves-model.js";
-import {addFields, readAddPage} from "./add-form.js";
+import {addFields, addPageProblem, readAddPage} from "./add-form.js";
 import {askedPlayer} from "./nav.js";
 import {drawHere, markSaving} from "./here.js";
 import {
@@ -180,7 +180,8 @@ export async function drawAdd({context, franchiseId, source = document, mount: g
         return;
     }
     // MFL's Add/Drop page itself, should its form name no address to post to
-    const page = readAddPage(source, given ? `${window.location.origin}/${context.season}/add_drop?L=${encodeURIComponent(context.leagueId)}` : window.location.href);
+    const base = given ? `${window.location.origin}/${context.season}/add_drop?L=${encodeURIComponent(context.leagueId)}` : window.location.href;
+    const page = readAddPage(source, base);
     // the teams' add right taken away: a line saying adds are closed; not the page v2 knows (MFL
     // changed it, its picker included): MFL's own page, restyled
     if (!page) {
@@ -189,7 +190,7 @@ export async function drawAdd({context, franchiseId, source = document, mount: g
             show();
             return;
         }
-        pageChanged("Add/Drop page");
+        pageChanged("Add/Drop page", addPageProblem(source, base));
         standAside();
         return;
     }

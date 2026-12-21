@@ -79,7 +79,7 @@ export async function drawDrop({context, franchiseId, source = document, mount: 
     const roster = readRoster(scriptText(source));
     // not the page v2 knows (MFL changed it), or another team's: MFL's own page, restyled
     if (!form || !roster || !form.elements.FRANCHISE) {
-        pageChanged("Drop Players page");
+        pageChanged("Drop Players page", !form ? "no form" : !roster ? "no roster" : "no FRANCHISE");
         standAside();
         return;
     }

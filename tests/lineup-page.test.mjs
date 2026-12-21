@@ -5,7 +5,7 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {parseHTML} from "./fixtures/dom.mjs";
-import {applyInjuries, lineupForm, lineupRefusal, lineupStatus, readLineupPage} from "../site/v2/ui/lineup-model.js";
+import {applyInjuries, lineupForm, lineupPageProblem, lineupRefusal, lineupStatus, readLineupPage} from "../site/v2/ui/lineup-model.js";
 
 const saved = readFileSync(new URL("../tools/verify/screens/lineup.html", import.meta.url), "utf8");
 const pageOf = (html = saved) => parseHTML(html).document;
@@ -87,4 +87,6 @@ test("MFL's Printer Friendly Page has the form without the player pop-ups Lineup
     assert.ok(lineupForm(printer));
     assert.equal(readLineupPage(printer).players.length, 0);
     assert.ok(printer.querySelector("link#default[href$='/printer.css']"));
+    assert.equal(lineupPageProblem(printer), "no player links");
+    assert.equal(lineupPageProblem(pageOf("<p>Submit Lineup</p>")), "no form");
 });
