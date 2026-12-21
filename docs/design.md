@@ -27,9 +27,9 @@ cost in plain view.
 - **The site menu is MFL's site:** its reports (Live Scoring, Weekly Results, Standings, Power Rank,
   Rosters, Draft Results) open MFL's own page in v2's frame, not v2's view (`menu` in `ownHref`,
   `ui/nav.js`), so its Printer Friendly Page prints MFL's page; from a view drawn on the home page
-  it would print the home page (mfl.md: Layout). v2 stays out of a printer page, which MFL serves
-  with the header everywhere but the home page, so it prints as MFL draws it. Members print from it to take rosters, standings
-  and projections into a spreadsheet. Its screens that write
+  it would print the home page (mfl.md: Layout). v2 stays out of a printer page, so it prints as
+  MFL draws it. Members print from it to take rosters, standings and projections into a
+  spreadsheet. Its screens that write
   (Add/Drops, Drop Players, Trades, Injured Reserve) still lead to v2's, so a move goes through
   v2's checks; MFL's page for one is what v2 falls back to. The same page reached from a section is
   v2's view: a report can be in both places, the section's for reading and the menu's for MFL's

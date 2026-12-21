@@ -442,8 +442,7 @@ Each is an ordinary page form, posted from the logged-in browser.
   whatever # it's at (FUAD's Rosters and Standings, logged out, 20 Dec 2026). Any other page keeps
   the menus and the header, with MFL's `printer.css` (`link#default`) for the skin, every link
   carrying `PRINTER=1` and players' names plain links (`player?…&PRINTER=1`), with no pop-up; its own
-  Printer Friendly link adds `PRINTER=1` again (Submit Lineup, as 0001, 20 Dec 2026). v2 stays out
-  of a page with `PRINTER` in its address (`site/v2/fuad.js`), so MFL's page prints as MFL draws it.
+  Printer Friendly link adds `PRINTER=1` again (Submit Lineup, as 0001, 20 Dec 2026).
 - **MFL's app** doesn't run home page messages, so none of this code.
 
 ## GitHub
