@@ -346,7 +346,9 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   shows it couldn't load, or Scores, without a stats feed it can read, draws the week from liveScoring
   alone (MFL's points and seconds left, no game clocks, stats or win chances, and a note saying so),
   and logs `[fuad] MFL's … has changed` as an error, which the header's
-  devices form counts (Devices), so an MFL change is seen without a member reporting it. A page MFL
+  devices form counts (Devices), so an MFL change is seen without a member reporting it. A move's
+  screen adds the first part of MFL's page it didn't find as it knows it (`no player lists`,
+  `picker.js VERSION=2.07`), which tells a page cut short from one MFL changed. A page MFL
   draws in place of the one asked for, for an ordinary reason, is recognised and not logged: Lineup's
   refusal ("You may not set your lineup at this time because …": a roster to fix), another team's IR
   page, MFL's answer to an add made on its own form. MFL's refusal when the commissioner has taken a

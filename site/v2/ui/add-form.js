@@ -67,21 +67,47 @@ function posted(form) {
     return body;
 }
 
-// {form, lists, submit} from MFL's Add/Drop page, or null when it isn't the page v2 knows
-export function readAddPage(doc, base = doc.baseURI) {
+// {form, lists, submit, problem} from MFL's Add/Drop page: `problem` the first thing that isn't as v2
+// knows it, for the devices form (a page cut short has no lists; MFL's change, a picker version), or ""
+function checkAddPage(doc, base) {
     const form = addForm(doc, base);
     const scripts = pageScripts(doc);
     const lists = readPlayerLists(scripts);
     const picker = [...doc.querySelectorAll("script[src]")].map((script) => script.getAttribute("src")).filter((src) => /\/picker\.js(\?|$)/.test(src));
     const squeezed = squeeze(scripts);
     const submit = form && form.named("SUBMIT");
-    if (!form || !lists || !lists.add.length || !submit || submit.id !== "add_drop_submit" || !["add_pid", "drop_pid", "ROUND", "COMMENTS", "BBID_AMT"].every((name) => form.named(name))
-        || picker.length !== 1 || new URL(picker[0], "https://x/").searchParams.get("VERSION") !== PICKER_VERSION
-        || !SET_UP.every((line) => squeezed.includes(squeeze(line)))) {
-        return null;
-    }
-    return {form, lists, submit: submit.value};
+    const problem = (() => {
+        if (!form || !lists || !lists.add.length) {
+            return !form ? "no form" : !lists ? "no player lists" : "no players to add";
+        }
+        if (!submit || submit.id !== "add_drop_submit") {
+            return submit ? "SUBMIT isn't #add_drop_submit" : "no SUBMIT";
+        }
+        const missing = ["add_pid", "drop_pid", "ROUND", "COMMENTS", "BBID_AMT"].find((name) => !form.named(name));
+        if (missing) {
+            return `no ${missing}`;
+        }
+        if (picker.length !== 1) {
+            return `${picker.length} picker.js`;
+        }
+        const version = new URL(picker[0], "https://x/").searchParams.get("VERSION");
+        if (version !== PICKER_VERSION) {
+            return `picker.js VERSION=${version}`;
+        }
+        const setUp = SET_UP.findIndex((line) => !squeezed.includes(squeeze(line)));
+        return setUp >= 0 ? `picker set-up ${setUp + 1} changed` : "";
+    })();
+    return {form, lists, submit: submit ? submit.value : "", problem};
 }
+
+// {form, lists, submit} from MFL's Add/Drop page, or null when it isn't the page v2 knows
+export function readAddPage(doc, base = doc.baseURI) {
+    const {form, lists, submit, problem} = checkAddPage(doc, base);
+    return problem ? null : {form, lists, submit};
+}
+
+// why readAddPage gives null, for the devices form
+export const addPageProblem = (doc, base = doc.baseURI) => checkAddPage(doc, base).problem;
 
 // picker_locked_check's rule: a name marked locked (#), dropped recently (*) or with its game started
 // (!) is added by a blind bid

@@ -334,6 +334,20 @@ test("MFL's Add page is taken only with the picker v2 copies, at its version and
     assert.deepEqual(["Haskins, Hassan#", "Fant, Noah*", "Moreau, Foster!", "Montgomery, Tyren (R)", "White, Mike"].map(asBidOnMfl), [true, true, true, false, false]);
 });
 
+test("MFL's Add page that isn't taken says why, for the devices form: cut short, or changed", async () => {
+    const {parseHTML} = await import("./fixtures/dom.mjs");
+    const {addPageProblem} = await import("../site/v2/ui/add-form.js");
+    const html = readFileSync(new URL("./fixtures/pages/member/add_drop.html", import.meta.url), "utf8");
+    const why = (text) => addPageProblem(parseHTML(text).document);
+    assert.equal(why(html), "");
+    // the lists come before the form, so a page cut short has no form
+    assert.equal(why(html.slice(0, html.indexOf('id="add_pid_field_id"'))), "no form");
+    assert.equal(why(html.replace(/var pdb_add\s*=/, "var other =")), "no player lists");
+    assert.equal(why(html.replace("picker.js?VERSION=2.06", "picker.js?VERSION=2.07")), "picker.js VERSION=2.07");
+    assert.equal(why(html.replace("'add_note_field_id',0,", "'add_note_field_id',1,")), "picker set-up 1 changed");
+    assert.equal(why(html.replace(/name="BBID_AMT"/g, 'name="AMOUNT"')), "no BBID_AMT");
+});
+
 test("free agents sorted by a trade value, highest first, one FantasyCalc doesn't value last; without values, by the projection", () => {
     const player = (id, proj) => ({id, name: id, mflName: id, pos: "RB", proj, pts: 0, mark: ""});
     const agents = [player("a", 9), player("b", 1), player("c", 5)];

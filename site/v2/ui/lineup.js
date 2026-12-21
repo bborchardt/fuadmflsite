@@ -17,7 +17,7 @@ import {closedNote, seasonClosed} from "./closed.js";
 import {relayoutWhenTurned} from "./turned.js";
 import {draftPicked, seasonFacts, seasonStarted, settledPastDraft} from "./context.js";
 import {
-    applyInjuries, lineupForm, lineupRefusal, lineupStatus, lineupWarnings, positionName, rangeText, readLineupPage, sameLineup, tagOf, withKickoff
+    applyInjuries, lineupForm, lineupPageProblem, lineupRefusal, lineupStatus, lineupWarnings, positionName, rangeText, readLineupPage, sameLineup, tagOf, withKickoff
 } from "./lineup-model.js";
 import {backupMessage, backupOffered, choices, heldPairs, keptPairs, kickoffsOf, lockedStarters, pairProblems, pendingPairs, samePairs, teamBackups, weekFacts} from "./lineup-backups.js";
 import {readLineups, readThreads, weekKickoffs} from "./lineup-board.js";
@@ -345,7 +345,7 @@ export async function drawLineup({context, franchiseId, irHref, addHref, source 
     // as a browser with no copy of them yet doesn't know before
     if (!form || !page || !page.players.length) {
         if (!lineupRefusal(doc)) {
-            pageChanged("Submit Lineup page");
+            pageChanged("Submit Lineup page", lineupPageProblem(doc));
         } else if (await seasonFacts(context).then((facts) => Boolean(facts.seasonEnd) && Date.now() >= facts.seasonEnd, () => false)) {
             mount.innerHTML = closedNote(`The ${esc(context.season)} season is over.`);
             return;

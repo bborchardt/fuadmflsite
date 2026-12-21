@@ -165,3 +165,14 @@ test("MFL's answer, the IR page as it now stands, reads as the roster", () => {
     assert.equal(roster.has("gone"), false);
     assert.equal(savedMoves(roster, {toIR: ["hurts"], activate: ["achane"], drop: "gone"}).done.length, 1);
 });
+
+test("MFL's IR page that isn't taken says why, for the devices form", async () => {
+    const {readFileSync} = await import("node:fs");
+    const {parseHTML} = await import("./fixtures/dom.mjs");
+    const {irPageProblem} = await import("../site/v2/ui/ir-model.js");
+    const html = readFileSync(new URL("./fixtures/pages/member/options-O18.html", import.meta.url), "utf8");
+    const why = (text) => irPageProblem(parseHTML(text).document);
+    assert.equal(why(html), "");
+    assert.equal(why(html.replace(/Select Players To Activate/g, "Players")), "no Activate table");
+    assert.equal(why("<p>Injured Reserve</p>"), "no form");
+});

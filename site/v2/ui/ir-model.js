@@ -15,6 +15,15 @@ const IR = "INJURED_RESERVE";
 
 const playerId = (link) => (String(link.getAttribute("href")).match(/launch_player_modal\(\s*'[^']*'\s*,\s*'(\d+)'/) || [])[1];
 
+// why readIRPage gives null for the team's own page, for the devices form
+export function irPageProblem(doc) {
+    const form = [...doc.querySelectorAll("form")].find((node) => /\/ir$/.test(node.getAttribute("action") || "") && node.elements.FRANCHISE_ID);
+    const tables = [...doc.querySelectorAll("table.report > caption")].map((caption) => caption.textContent.trim());
+    const table = (pattern) => tables.some((caption) => pattern.test(caption));
+    return !form ? "no form" : !form.elements.LEAGUE_ID ? "no LEAGUE_ID"
+        : !table(/^Select Players To Deactivate/i) ? "no Deactivate table" : !table(/^Select Players To Activate/i) ? "no Activate table" : "";
+}
+
 // MFL's IR page: its form, and per player listed what its boxes allow. `active` are the rows of
 // "Select Players To Deactivate/Drop", `reserve` those of "Select Players To Activate": each {id,
 // move (a box to IR or to activate), drop (a box to drop), locked (his game has started), tag

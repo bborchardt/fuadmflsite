@@ -50,6 +50,17 @@ export function withKickoff(opp, kickoff, timeText) {
     return match && kickoff ? `${match[1]} ${timeText(kickoff)}` : opp;
 }
 
+// why readLineupPage gives null or no players, for the devices form: rows with boxes and no player
+// pop-ups are MFL's Printer Friendly Page's
+export function lineupPageProblem(doc) {
+    const form = lineupForm(doc);
+    const table = form && form.querySelector("table.report");
+    if (!table) {
+        return form ? "no table.report" : "no form";
+    }
+    return table.querySelector("td input[type=checkbox]") ? "no player links" : "no players";
+}
+
 // {team, week, total, limits, players, ir, irNames (MFL's "Last, First"), prev, next} from MFL's page, or null if it isn't the form
 export function readLineupPage(doc) {
     const form = lineupForm(doc);

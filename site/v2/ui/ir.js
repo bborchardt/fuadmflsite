@@ -11,7 +11,7 @@ import {strict, unlessChanged} from "./checked.js";
 import {pageChanged, placeholders} from "./panel.js";
 import {Refused, WIDE, failedLine, leaveFlash, limitsApply, loadData, loadFailed, readBack, refusal, rosterStatuses, send, takeFlash} from "./moves.js";
 import {RIGHT_CLOSED, readRightsRefusal, teamState} from "./moves-model.js";
-import {checkIR, dropChoices, injuryReport, irBlockText, irFields, irGroups, movesText, readIRPage, rosterFromPage, savedMoves} from "./ir-model.js";
+import {checkIR, dropChoices, injuryReport, irBlockText, irPageProblem, irFields, irGroups, movesText, readIRPage, rosterFromPage, savedMoves} from "./ir-model.js";
 import {controlSelector, irMarkup, loadingMarkup, moveCount} from "./ir-view.js";
 import {replaceEntry} from "./dialog.js";
 import {drawHere, markSaving} from "./here.js";
@@ -72,7 +72,7 @@ export async function drawIR({context, franchiseId, dropHref, source = document,
             return;
         }
         if (!form || form.elements.FRANCHISE_ID.value === franchiseId) {
-            pageChanged("Injured Reserve page");
+            pageChanged("Injured Reserve page", irPageProblem(source));
         }
         standAside();
         return;
