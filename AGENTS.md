@@ -34,6 +34,9 @@ docs/design.md and docs/mfl.md explain why things are as they are; MFL behaves i
   `tests/stored-shapes.test.mjs` checks for what v2 builds from MFL's pages.
 - MFL throttles by machine and doesn't say how much: test against saved exports, make one live run
   at the end, and never send the job's registered User-Agent from a dev machine.
+- A script that loads the real league's pages (48571, not the harnesses' clone) sends rows to the
+  commissioner's devices form as a member's browser does: block the form's address, as
+  `tools/verify/header.py` does, so its rows aren't read as a member's.
 - The repo is public: a page saved from MFL goes in only through the capture bookmark (`site/capture/`)
   or the daily job's saved pages (its cleaning), which take out emails, phone numbers, owners' names,
   private messages, the apiKey and the board's `auth` token. Clean a page saved any other way the same
