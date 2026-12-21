@@ -203,7 +203,8 @@ hit (docs/design.md: Devices). Its responses sheet is the record; nothing reads 
   took on that phone (docs/design.md: Devices says what each part means). Before and after a change
   meant to speed the site up, compare the middle (median) shown and ready of the day's first rows,
   iPhones and Android apart. Your own browsers send rows
-  too, as 0000 or the team you Become, so loading a league page shows the wiring works.
+  too, as 0000 or the team you Become, so loading a league page shows the wiring works. A row whose
+  Browser says `HeadlessChrome` is a script's, not a member's: leave it out.
 
 ## Each season
 
