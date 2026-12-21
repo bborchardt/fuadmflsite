@@ -443,7 +443,9 @@ Each is an ordinary page form, posted from the logged-in browser.
   the menus and the header, with MFL's `printer.css` (`link#default`) for the skin, every link
   carrying `PRINTER=1` and players' names plain links (`player?…&PRINTER=1`), with no pop-up; its own
   Printer Friendly link adds `PRINTER=1` again (Submit Lineup, as 0001, 20 Dec 2026).
-- **MFL's app** doesn't run home page messages, so none of this code.
+- **MFL's app** draws most screens itself, without home page messages, so without this code. A page it
+  opens as MFL's web page runs the header as a browser does: the Fantasy Schedule (`options?O=15`),
+  whose device rows read `MFLPlatinum` as the browser (0009, iPhone, Nov–Dec 2026).
 
 ## GitHub
 

@@ -982,8 +982,9 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   whichever version runs shows it again, v2 once its frame and any view it draws over MFL's page have
   first drawn.
 - Whether the league has moved to a beta before it's promoted is in the devices form's Ran (Devices):
-  `v1`, the beta's version, or `-fallback` when the beta couldn't load or start. MFL's app runs none
-  of this, so a team with no rows may just be using the app.
+  `v1`, the beta's version, or `-fallback` when the beta couldn't load or start. MFL's app draws most
+  screens itself, running none of this, so a team with no rows may just be using the app; a page it
+  opens as MFL's web page runs the header (mfl.md: MFL's app).
 - A beta changes how things look, not the rules: the job follows the version the league's settings
   file names, never v1 (v2's `lib/` holds v1's rules); only a dry run may name another.
 
@@ -1275,4 +1276,5 @@ settings file (docs/settings.md); the numbers below are this league's. A rule ch
 - The commissioner viewing as another team (MFL's Become) is that team to MFL, so a look picked then
   is saved as that team's skin.
 - A preview or beta whose features fail after starting shows their errors, with its bar there to
-  leave. The beta is per browser and isn't in MFL's app.
+  leave. The beta is per browser, and the pages MFL's app opens as web pages are a browser of their
+  own.
