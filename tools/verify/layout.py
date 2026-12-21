@@ -179,8 +179,9 @@ MEASURE = r"""() => {
             if (Math.abs(off) > 2) found.push(['offcentre', `${name(child)} ${off > 0 ? 'down' : 'up'} ${Math.abs(off).toFixed(1)}px in ${name(row)}`]);
         }
     }
-    // only a page that's wider than the window says so; its parts already have
-    if (!found.some(([kind]) => kind === 'offscreen') && document.documentElement.scrollWidth > innerWidth + 1)
+    // only a page that's wider than the window says so; its parts already have. Not a page v2 has
+    // no part in (MFL's printer page), which is MFL's as MFL draws it
+    if (roots.length && !found.some(([kind]) => kind === 'offscreen') && document.documentElement.scrollWidth > innerWidth + 1)
         found.push(['offscreen', `the page, ${document.documentElement.scrollWidth}px wide`]);
     return found;
 }"""
