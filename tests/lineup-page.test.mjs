@@ -81,3 +81,10 @@ test("MFL's refusal in place of the form is read, with its reason, so Lineup sta
     assert.equal(lineupRefusal(refused), "You may not set your lineup at this time because The league does not play during week 23.");
     assert.equal(lineupRefusal(pageOf()), null);
 });
+
+test("MFL's Printer Friendly Page has the form without the player pop-ups Lineup reads, which is why v2 stays out of it", () => {
+    const printer = pageOf(readFileSync(new URL("../tools/verify/screens/lineup-printer.html", import.meta.url), "utf8"));
+    assert.ok(lineupForm(printer));
+    assert.equal(readLineupPage(printer).players.length, 0);
+    assert.ok(printer.querySelector("link#default[href$='/printer.css']"));
+});

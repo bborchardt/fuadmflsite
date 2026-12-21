@@ -115,6 +115,10 @@ SCREENS = {
     # (ui/closed.js), on MFL's page once the facts are read, as a first page has no copy of them yet
     "lineup-renewed": (f"/2026/lineup?L={LEAGUE}", {"renewed": True}),
     "lineup-over": (f"/2026/lineup?L={LEAGUE}", {"now": "2027-01-15T18:00:00Z", "page:lineup": "lineup-refused.html"}),
+    # MFL's Printer Friendly Page (FUAD's, as 0001, its league number the clone's): MFL's page as it
+    # prints, with nothing of v2's, as it's no page to draw over and has none of the player links
+    # Lineup reads
+    "lineup-printer": (f"/2026/lineup?L={LEAGUE}&FRANCHISE=0001&PRINTER=1", {"page:lineup": "lineup-printer.html"}),
     # the same on the home page (`#lineup`), drawn from MFL's lineup page fetched there, as a
     # member's Lineup is
     **{f"{name}-here": (f"/2026/home/{LEAGUE}#lineup", swaps) for name, swaps in [

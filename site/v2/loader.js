@@ -94,6 +94,9 @@ export function decide({here, versionHere, params, preview, beta, offer, offered
 // stored choice cleared as the link is followed (fuad.js). Not ?fuadBeta=off: switching Safari to
 // desktop mode loads the address a page was first opened with, so an opt-out kept there came back
 // after the member had opted in again.
+// MFL's Printer Friendly Page: the page's own address with PRINTER=1 (docs/mfl.md: Layout)
+export const printerPage = (search) => new URLSearchParams(search).has("PRINTER");
+
 export const LEAVE_BETA = "data-fuad-leave-beta";
 export const leaveBetaHref = (location) => location.pathname + location.search;
 

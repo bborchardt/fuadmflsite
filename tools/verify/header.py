@@ -132,6 +132,12 @@ CASES = {
     # uncovered while the header's main script is still to come
     "paused beta": (LINEUP, {"beta": "v2", "pause": True}, {"ran": "v2", "requested": ["v2"], "cloaked": False, "bare": False}),
     "paused v2 main": (LINEUP, {"main": "v2", "offer": False, "pause": True}, {"ran": "v2", "requested": ["v2"], "cloaked": False, "bare": False}),
+    # MFL's Printer Friendly Page (PRINTER=1), which keeps the header: v2 stays out, so no cover, bar
+    # or error, its row saying v2 ran
+    "printer beta": (LINEUP + "&FRANCHISE=0001&PRINTER=1", {"listed": True, "beta": "v2"},
+                     {"ran": "v2", "requested": ["v2"], "beta": "v2", "cloaked": False, "bars": 0, "devices": [{"ran": "v2", "errors": ""}]}),
+    "printer v2 main": (LINEUP + "&PRINTER=1", {"listed": True, "main": "v2", "offer": False},
+                        {"ran": "v2", "requested": ["v2"], "cloaked": False, "bars": 0, "devices": [{"ran": "v2", "errors": ""}]}),
     "twice device row broken beta": (HOME, {"twice": True, "listed": True, "beta": "v2", "fail": ("v2", "syntax")},
                                      {"ran": "v1", "devices": [{"ran": "v1-fallback", "errors": "~uncaught: "}]}),
 }
