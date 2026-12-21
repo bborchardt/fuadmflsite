@@ -65,8 +65,7 @@ names no version is offered to no one.
 - **Retire v1:** remove FUAD from `OLDER` in `site/start.js`. A browser older than the minimum then
   gets MFL's own pages with the unavailable note, instead of v1.
 - MFL's app draws most screens itself, so members using it see MFL's own screens there, whichever
-  version. A page it opens as MFL's web page (its Schedule) runs the header as a browser does; its rows
-  read `MFLPlatinum` in Browser.
+  version; a page it opens as MFL's web page runs the header (docs/mfl.md: MFL's app).
 
 ## The daily job
 
