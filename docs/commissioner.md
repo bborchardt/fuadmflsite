@@ -64,7 +64,8 @@ names no version is offered to no one.
   leagues' version, to it too. Past seasons keep the version their files name.
 - **Retire v1:** remove FUAD from `OLDER` in `site/start.js`. A browser older than the minimum then
   gets MFL's own pages with the unavailable note, instead of v1.
-- MFL's app doesn't run home page messages, so members using it see MFL's own pages, whichever version.
+- MFL's app draws most screens itself, so members using it see MFL's own screens there, whichever
+  version; a page it opens as MFL's web page runs the header (docs/mfl.md: MFL's app).
 
 ## The daily job
 
@@ -195,8 +196,9 @@ hit (docs/design.md: Devices). Its responses sheet is the record; nothing reads 
   pre-filled link: type each question's own name as its answer, Get link, and put the form id and
   each `entry.` number into `DEVICES` and `FIELDS` in `site/start.js` through a pull request.
 - **Reading it, once a season and before a version becomes the default:** Ran says which version each team
-  runs, so whether the league has moved to the beta; the oldest iOS in Browser (an iPhone's reads
-  `iPhone OS 15_8`) says how far back the hand checks need to go; any row with Errors is a bug to look
+  runs, so whether the league has moved to the beta; the oldest iOS in Browser says how far back the
+  hand checks need to go (Safari's line reads `iPhone OS 18_7` on any iOS from 26 on, so its iOS is the
+  `Version/` after it, e.g. `Version/26.4`; Chrome's, with `CriOS`, still gives it as `iPhone OS 27_2_1`); any row with Errors is a bug to look
   into; `-old` in Ran is a member below the minimum, getting v1. Timing says how long the screen
   took on that phone (docs/design.md: Devices says what each part means). Before and after a change
   meant to speed the site up, compare the middle (median) shown and ready of the day's first rows,
