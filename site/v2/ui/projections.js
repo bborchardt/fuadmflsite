@@ -23,10 +23,14 @@ export const weekInjuries = (context, week) => fetchExport(exportUrl(API_BASE, c
         return null;
     });
 
+// each player's status on the report (weekInjuries'), and whether one rules him out
+export const injuryStatuses = (injuries) => new Map(asArray(injuries && injuries.injury).map((injury) => [injury.id, String(injury.status)]));
+export const ruledOut = (status) => RULED_OUT.test(String(status));
+
 // `projections` (readProjections') with those ruled out given no stats, so 0
 export function withoutRuledOut(projections, injuries) {
     for (const injury of asArray(injuries && injuries.injury)) {
-        if (RULED_OUT.test(String(injury.status)) && projections.has(injury.id)) {
+        if (ruledOut(injury.status) && projections.has(injury.id)) {
             projections.set(injury.id, {});
         }
     }

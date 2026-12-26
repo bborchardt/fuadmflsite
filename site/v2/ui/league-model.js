@@ -396,6 +396,56 @@ export function gameText(game, kickoffText) {
     return "Bye";
 }
 
+// The two sides' simulation ({sides, perPlayer}, winProbability's), or null when there's none to run:
+// no feed or projections, nothing left to play, or a score not known
+function cardChances(teams, {stats, games, projections, rules, week}) {
+    if (!(stats && projections && teams.length === 2 && teams.some((team) => !team.done) && teams.every((team) => Number.isFinite(team.score)))) {
+        return null;
+    }
+    const perPlayer = new Map();
+    const side = (team) => ({
+        done: team.done,
+        total: team.score,
+        starters: team.starters.map((line) => ({playerId: line.id, position: line.position, team: line.team, points: line.points || 0, stats: line.stats})),
+        perPlayer
+    });
+    const result = winProbability({away: side(teams[0]), home: side(teams[1])}, {games, projections, rules, week});
+    return {sides: [result.away, result.home], perPlayer};
+}
+
+// A card with the backups the job will start counted in its projections (bylaw 16.5): `swaps`, each
+// team's starter → backup (scores-backups.js comingSwaps); `inputs`, what scoreCards took. The backup's
+// figure goes on his starter's line, marked `standIn`. The scores stay MFL's, so once a side's games
+// are over its projection is what its score will be; the win chance then goes, as on any final card.
+export function cardWithBackups(card, swaps, inputs) {
+    const teams = card.teams.map((team) => {
+        const own = swaps.get(team.id) || new Map();
+        const starters = team.starters.map((line) => (own.has(line.id) ? team.bench.find((each) => each.id === own.get(line.id)) : line));
+        return {
+            own, starters,
+            score: Number.isFinite(team.score) ? sumPoints(starters) : NaN,
+            done: starters.every((line) => line.game.state !== "playing" && line.game.state !== "scheduled")
+        };
+    });
+    const chances = cardChances(teams, inputs);
+    return {...card, teams: card.teams.map((team, i) => {
+        const {own, starters, score, done} = teams[i];
+        const known = own.size && done && Number.isFinite(score);
+        return {
+            ...team,
+            projected: chances ? chances.sides[i].projected : known ? score : null,
+            totals: chances ? chances.sides[i].totals : null,
+            chance: chances ? chances.sides[i].chance : null,
+            starters: team.starters.map((line, at) => {
+                const playing = starters[at];
+                const simulated = chances && chances.perPlayer.has(playing.id) ? chances.perPlayer.get(playing.id) : null;
+                return own.has(line.id) ? {...line, standIn: true, projected: simulated === null && playing.game.state === "over" ? playing.points : simulated}
+                    : {...line, projected: simulated};
+            })
+        };
+    })};
+}
+
 // Each matchup of a week from `liveScoring` (who starts) and the stats feed (points, game states),
 // the viewer's first; `stats` null when the feed couldn't be read: liveScoring's points and seconds
 // left, and no win chance. Scores come from the feed with the league's rules, the way MFL's live page
@@ -433,28 +483,17 @@ export function scoreCards({live, players, stats, games, rules, projections = nu
                 bench
             };
         });
-        let chances = null;
-        if (stats && projections && built.length === 2 && built.some((side) => !side.done) && built.every((side) => Number.isFinite(side.score))) {
-            const perPlayer = new Map();
-            const side = (team) => ({
-                done: team.done,
-                total: team.score,
-                starters: team.starters.map((line) => ({playerId: line.id, position: line.position, team: line.team, points: line.points || 0, stats: line.stats})),
-                perPlayer
-            });
-            const result = winProbability({away: side(built[0]), home: side(built[1])}, {games, projections, rules, week});
-            chances = [result.away, result.home];
-            for (const team of built) {
+        const chances = cardChances(built, {stats, games, projections, rules, week});
+        built.forEach((team, i) => {
+            if (chances) {
                 for (const line of team.starters) {
-                    line.projected = perPlayer.has(line.id) ? perPlayer.get(line.id) : null;
+                    line.projected = chances.perPlayer.has(line.id) ? chances.perPlayer.get(line.id) : null;
                 }
             }
-        }
-        built.forEach((team, i) => {
-            team.projected = chances ? chances[i].projected : null;
+            team.projected = chances ? chances.sides[i].projected : null;
             // the simulated finals, for a ranked playoff round's chances (roundCard)
-            team.totals = chances ? chances[i].totals : null;
-            team.chance = chances ? chances[i].chance : null;
+            team.totals = chances ? chances.sides[i].totals : null;
+            team.chance = chances ? chances.sides[i].chance : null;
         });
         return {teams: built, mine: built.some((team) => team.id === viewer)};
     });

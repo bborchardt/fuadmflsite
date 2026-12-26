@@ -131,10 +131,17 @@ export function drawLeague({context, franchiseId, teamHref, league: pageLeague})
     const rules = once(async () => readRules(await cached(`fuad.rules.${season}`, DAY, () => exp("rules"))), {lasting: true});
     // the projections, read once a page, as MFL's page reads them
     const projected = new Map();
+    const reports = new Map();
+    const injuries = (week) => {
+        if (!reports.has(week)) {
+            reports.set(week, weekInjuries(context, week));
+        }
+        return reports.get(week);
+    };
     const projections = (week) => {
         if (!projected.has(week)) {
             // a player the injury report has ruled out projects 0, as everywhere in v2 (ui/projections.js)
-            projected.set(week, Promise.all([feedText(context, week), weekInjuries(context, week)]).then(([text, injuries]) => {
+            projected.set(week, Promise.all([feedText(context, week), injuries(week)]).then(([text, injuries]) => {
                 const read = readProjections(text);
                 if (!read) {
                     pageChanged("projections feed");
@@ -194,7 +201,7 @@ export function drawLeague({context, franchiseId, teamHref, league: pageLeague})
                 .filter((week) => asArray(week.matchup).length).map((week) => Number(week.week))), () => 0)]);
             return drawScores(mount, {
                 context, viewer, exp, feed, before, lastScheduled, teamHref, lastRegular: Number(window.standingsEndWeek) || 14, basic: basic("Scores"),
-                names: () => namesFor(), players, rules, projections, schedule, league: () => leagueOf(season), refreshes,
+                names: () => namesFor(), players, rules, projections, injuries, schedule, league: () => leagueOf(season), refreshes,
                 showing: () => document.documentElement.classList.contains("fuad-league-on") && viewOf(window.location.hash) === "scores"
             });
         },

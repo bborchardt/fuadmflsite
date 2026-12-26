@@ -132,6 +132,11 @@ SCREENS = {
     "scores-backups": (f"/2026/home/{LEAGUE}#league-scores", {"settings": BACKUPS_ON, "now": "2026-10-18T17:10:00Z", "details": (
         "Week 6: If A.J. Brown is out, start Elic Ayomanor; if Lamar Jackson is out, start Aaron Rodgers; if Xavier Worthy is out, start Tre Harris.",
         "Jackson, Lamar BAL QB, Brown, A.J. NEP WR, Worthy, Xavier KCC WR")}),
+    # the same with A.J. Brown listed as Out, so his backup counts in the projections; Rashee Rice too, on
+    # a closed card, whose team's backups are read for it
+    "scores-backups-out": (f"/2026/home/{LEAGUE}#league-scores", {"settings": BACKUPS_ON, "now": "2026-10-18T17:10:00Z", "injuries": "injuries-out.json", "details": (
+        "Week 6: If A.J. Brown is out, start Elic Ayomanor; if Lamar Jackson is out, start Aaron Rodgers.",
+        "Jackson, Lamar BAL QB, Brown, A.J. NEP WR")}),
     # a first load's reads of one export cut off before MFL answers (a phone's signal dropping), for a
     # moment ("once") or every time ("always"): tried once more (ui/panel.js retryCutOff), the first
     # is drawn and the second says it couldn't load (CUTS: the export, what failing says, what drawn has)

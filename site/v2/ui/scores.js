@@ -5,14 +5,15 @@
 import {API_BASE, asArray} from "../lib/mfl.js";
 import {armRetry, drawPanel, failedMarkup, pageChanged, placeholders, retryCutOff} from "./panel.js";
 import {NO_STATS, gameStates, readStats} from "./live-scoring.js";
-import {allPlayRecords, anyStarter, bestCard, playoffPicture, previewPairs, roundCard, scoreCards, scoresWeeks, standings, starterLimits, teamSeason, weekReads, weekState} from "./league-model.js";
+import {allPlayRecords, anyStarter, bestCard, cardWithBackups, playoffPicture, previewPairs, roundCard, scoreCards, scoresWeeks, standings, starterLimits, teamSeason, weekReads, weekState} from "./league-model.js";
 import {cardsMarkup, scoresFrame, seasonMarkup} from "./league-view.js";
 import {figure, ordinal, dayText} from "./format.js";
 import {DEFAULT_END_WEEK, seasonWeeks} from "../lib/rules.js";
 import {roundOf} from "../lib/rounds.js";
 import {allAtOnce} from "./page-fetch.js";
 import {beforeWrite, upToDate} from "./store.js";
-import {backupMarks, backupReader} from "./scores-backups.js";
+import {backupMarks, backupReader, comingSwaps, isOut} from "./scores-backups.js";
+import {injuryStatuses} from "./projections.js";
 import {keepHere, keptHere, onSectionTap} from "./kept.js";
 import settings from "../lib/settings.js";
 import {relayoutWhenTurned} from "./turned.js";
@@ -91,14 +92,15 @@ export function drawScores(mount, data) {
     // games are over doesn't use them
     const readWeek = async (week, {fresh = false} = {}) => {
         const reads = weekReads(week, {currentWeek, before});
-        const [names, players, rules, limits, nflSchedule, lineup, stats, rosters, schedule, projected] = await allAtOnce([
+        const [names, players, rules, limits, nflSchedule, lineup, stats, rosters, schedule, projected, injuries] = await allAtOnce([
             namesFor(), data.players(), data.rules(), data.league().then(starterLimits, () => null),
             exp("nflSchedule", {W: week}, {base: API_BASE, optional: true}),
             reads.lineup ? lineupOf(week, fresh) : null,
             reads.stats ? statsOf(week) : null,
             reads.rosters ? exp("rosters", {}, {optional: true}) : null,
             reads.schedule ? data.schedule() : null,
-            reads.projections ? data.projections(week).catch(() => null) : null
+            reads.projections ? data.projections(week).catch(() => null) : null,
+            pairsOf && reads.projections && !reads.next ? data.injuries(week) : null
         ]);
         // the next week is a preview too without starters, or without its NFL schedule's games, which
         // would have every starter on a bye and the week final
@@ -134,7 +136,9 @@ export function drawScores(mount, data) {
         const shownCards = round ? cards.map((card) => ({...card, ranked: true})) : cards;
         // the next week's state is its first kickoff's date, as its preview's, so it isn't taken for this week's
         const shownState = reads.next ? {text: firstKickoff(nflSchedule), live: false} : weekState(cards, games, weekday);
-        return {cards: shownCards, round, names, games, limits, state: shownState, noFeed: !weekStats};
+        // what the projections are worked out again from once the backups are read (this week's only)
+        const inputs = {stats: weekStats, games, projections, rules, week};
+        return {cards: shownCards, round, names, games, limits, state: shownState, noFeed: !weekStats, inputs, statuses: injuryStatuses(injuries)};
     };
 
     const loadWeek = (week, options) => {
@@ -163,9 +167,38 @@ export function drawScores(mount, data) {
         return roundCard(cards, {week, weeks, ytd, seeds});
     };
 
-    // a team's lines with its backups' marks, once read; asked for when not, the cards drawn again
-    // once a read changes them
-    const withBackups = (team, week) => {
+    // a card with its teams' backups, once read; asked for when not, the cards drawn again once a read
+    // changes them. An open card reads both teams; a closed one only a team starting a player listed as
+    // Out, whose backup counts in its projections (this week's; a ranked round's card has none of its
+    // own). Until that's read the projections and win chance are held back, rather than change once shown
+    const backed = new WeakMap();
+    const withBackups = (card, shown, isOpen) => {
+        const counts = !card.ranked && state.week === currentWeek;
+        const needs = (team) => counts && team.starters.some((line) => isOut(line, shown.statuses));
+        const reading = card.teams.filter((team) => isOpen || needs(team));
+        if (!reading.length) {
+            return card;
+        }
+        reading.forEach((team) => askBackups(team, state.week));
+        const marks = new Map(card.teams.map((team) => [team.id, backupMarks(team, pairs.get(`${state.week}|${team.id}`) || [])]));
+        const swaps = new Map(card.teams.filter(needs).map((team) => [team.id, comingSwaps(team, marks.get(team.id), shown.statuses, shown.limits)])
+            .filter(([, found]) => found.size));
+        const held = reading.some((team) => needs(team) && !pairs.has(`${state.week}|${team.id}`) && !failed.has(`${state.week}|${team.id}`));
+        // the simulation runs once for the same swaps, not at each draw
+        const key = JSON.stringify([...swaps].map(([id, found]) => [id, ...found]));
+        let counted = backed.get(card);
+        if (swaps.size && !(counted && counted.key === key)) {
+            counted = {key, card: cardWithBackups(card, swaps, shown.inputs)};
+            backed.set(card, counted);
+        }
+        const from = swaps.size ? counted.card : card;
+        return {...from, held, teams: from.teams.map((team) => {
+            const own = marks.get(team.id);
+            const mark = (line) => (own.has(line.id) ? {...line, ...own.get(line.id)} : line);
+            return {...team, held, starters: team.starters.map(held ? (line) => ({...mark(line), projected: null}) : mark), bench: team.bench.map(mark)};
+        })};
+    };
+    const askBackups = (team, week) => {
         const key = `${week}|${team.id}`;
         if (!(Date.now() - (failed.get(key) || 0) < LINEUP_POLL)) {
             pairsOf(week, team.id, team.starters.concat(team.bench)).then((found) => {
@@ -177,13 +210,15 @@ export function drawScores(mount, data) {
                     }
                 }
             }, (error) => {
+                const first = !failed.has(key) && !pairs.has(key);
                 failed.set(key, Date.now());
                 console.warn("[fuad] couldn't read the backups:", error);
+                // what waited for them shows without them
+                if (first && lastShown && state.week === week && !state.season) {
+                    draw(lastShown);
+                }
             });
         }
-        const marks = backupMarks(team, pairs.get(key) || []);
-        const mark = (line) => (marks.has(line.id) ? {...line, ...marks.get(line.id)} : line);
-        return marks.size ? {...team, starters: team.starters.map(mark), bench: team.bench.map(mark)} : team;
     };
 
     // what the cards' clicks act on: the week drawn and the cards open in it
@@ -198,7 +233,7 @@ export function drawScores(mount, data) {
         const open = state.open || new Set(shown.preview ? [] : shown.cards.flatMap((card, i) => (card.mine ? [i] : [])));
         // backups only for a week up to the current one, the next having no deadline passed
         const cards = best ? shown.cards.map((card) => bestCard(card, shown.limits))
-            : pairsOf && !shown.preview && state.week <= currentWeek ? shown.cards.map((card, i) => (open.has(i) ? {...card, teams: card.teams.map((team) => withBackups(team, state.week))} : card))
+            : pairsOf && !shown.preview && state.week <= currentWeek ? shown.cards.map((card, i) => withBackups(card, shown, open.has(i)))
                 : shown.cards;
         drawn = {shown, open};
         body.innerHTML = (shown.noFeed ? '<p class="fuad-muted fuad-empty">MFL’s live stats couldn’t be read, so points are MFL’s, with no game clocks, stats or win chances.</p>' : "")
