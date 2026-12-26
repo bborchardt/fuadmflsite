@@ -1138,7 +1138,7 @@ settings file (docs/settings.md); the numbers below are this league's. A rule ch
     The score stays MFL's until the job makes the swap, so with every game over the side shows its
     projection in place of "Final". The swaps are worked out with the job's `weekLineup`, so one it
     wouldn't make (the backup ruled out too, the position ranges broken) isn't counted; nor is one
-    for a starter on IR or suspended, whom the job leaves to the commissioner, or who has scored. A
+    for a starter on IR or suspended, whom the job leaves to the commissioner, or who has played. A
     ranked playoff round's cards don't count them.
   - So that a closed card shows what it shows open, it reads the backups of a team starting a player
     listed as Out, and no other. Until they're read, the card's projections and win chance are blank,

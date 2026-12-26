@@ -144,7 +144,7 @@ export function drawScores(mount, data) {
 
     const loadWeek = (week, options) => {
         const readAt = Date.now();
-        return readWeek(week, options).then((shown) => ({...shown, readAt}));
+        return readWeek(week, options).then((shown) => ({...shown, week, readAt}));
     };
 
     // a ranked playoff round's card (league-model.js roundCard), its earlier weeks and the seeds read only
@@ -199,6 +199,9 @@ export function drawScores(mount, data) {
             return {...team, held, starters: team.starters.map(held ? (line) => ({...mark(line), projected: null}) : mark), bench: team.bench.map(mark)};
         })};
     };
+    // whether a week's read may draw it again: its own cards are on screen, not another week's, nor
+    // placeholders or Retry
+    const redraws = (week) => state.week === week && !state.season && Boolean(lastShown) && lastShown.week === week && drawnWeek();
     const askBackups = (team, week) => {
         const key = `${week}|${team.id}`;
         if (!(Date.now() - (failed.get(key) || 0) < LINEUP_POLL)) {
@@ -206,7 +209,7 @@ export function drawScores(mount, data) {
                 failed.delete(key);
                 if (JSON.stringify(found) !== JSON.stringify(pairs.get(key))) {
                     pairs.set(key, found);
-                    if (lastShown && state.week === week && !state.season) {
+                    if (redraws(week)) {
                         draw(lastShown);
                     }
                 }
@@ -215,7 +218,7 @@ export function drawScores(mount, data) {
                 failed.set(key, Date.now());
                 console.warn("[fuad] couldn't read the backups:", error);
                 // what waited for them shows without them
-                if (first && lastShown && state.week === week && !state.season) {
+                if (first && redraws(week)) {
                     draw(lastShown);
                 }
             });

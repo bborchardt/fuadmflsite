@@ -50,9 +50,10 @@ export function backupMarks(team, pairs) {
 }
 
 // A starter the injury report (`statuses`, by id) lists as Out: one on IR or suspended the job leaves to
-// the commissioner, and one with points played, whatever the report says
-const scored = (line) => line.points > 0;
-export const isOut = (line, statuses) => /^Out/.test(statuses.get(line.id) || "") && !scored(line);
+// the commissioner, and one the stats feed has a line for played, whatever the report says (docs/mfl.md),
+// as did one with points, should the feed be unread
+const played = (line) => Boolean(line.stats) || line.points > 0;
+export const isOut = (line, statuses) => /^Out/.test(statuses.get(line.id) || "") && !played(line);
 
 // The swaps the job is set to make for a team once the week's over, starter → backup, as far as the
 // injury report tells: its own weekLineup's, so one that wouldn't fit MFL's position ranges (`limits`)
@@ -67,7 +68,7 @@ export function comingSwaps(team, marks, statuses, limits, kickoffs) {
     }
     const out = new Set(pairs.flatMap(({starter, backup}) => {
         const benched = lines.get(backup);
-        return [isOut(lines.get(starter), statuses) ? starter : null, benched.ir || (ruledOut(statuses.get(backup)) && !scored(benched)) ? backup : null];
+        return [isOut(lines.get(starter), statuses) ? starter : null, benched.ir || (ruledOut(statuses.get(backup)) && !played(benched)) ? backup : null];
     }).filter(Boolean));
     const {swaps} = weekLineup({
         pairs, final, out, rules: limits, positionOf: (id) => lines.get(id).position, kickoff: (id) => kickoffs.get(lines.get(id).team) || null

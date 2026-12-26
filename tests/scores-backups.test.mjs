@@ -99,7 +99,9 @@ test("a locked backup counts once his starter is listed as Out, by the job's own
         assert.deepEqual(swapsOf(team, [pair("w1", "w3")], {w1: "Out", w3: status}), [], status);
     }
     assert.deepEqual(swapsOf(team, [pair("w1", "w3")], {w1: "Out", w3: "Questionable"}), [["w1", "w3"]]);
-    // he scored, so he played
+    // he played, if without a catch: the feed has a line for him, as it does for no one who sat
+    assert.equal(isOut({...brown, points: 0, stats: {DIF: "7", Team: "NEP"}}, new Map([["w1", "Out"]])), false);
+    // he scored, with no feed
     assert.equal(isOut({...brown, points: 4.2}, new Map([["w1", "Out"]])), false);
     assert.deepEqual(swapsOf({...team, starters: [{...brown, points: 4.2}, barner]}, [pair("w1", "w3")], {w1: "Out"}), []);
     // MFL's ranges not known
