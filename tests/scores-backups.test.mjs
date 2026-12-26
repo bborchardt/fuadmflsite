@@ -181,6 +181,12 @@ test("before he plays the backup's projection counts, in the side's and in the w
     assert.ok(counted.teams[0].projected > 10, String(counted.teams[0].projected));
     assert.equal((counted.teams[0].projected - 7.7).toFixed(6), counted.teams[0].starters[0].projected.toFixed(6));
     assert.ok(counted.teams[0].chance > 50);
+    // who's left counts the backup, not the starter: his game over, none is
+    const left = ({playing, toPlay, minutes, done}) => [playing, toPlay, minutes, done];
+    assert.deepEqual(left(counted.teams[0]), [0, 1, 60, false]);
+    mine.bench[0] = {...mine.bench[0], game: OVER, points: 5.9};
+    assert.deepEqual(left(cardWithBackups(card, new Map(), inputs).teams[0]), [0, 1, 60, false]);
+    assert.deepEqual(left(cardWithBackups(card, new Map([["0001", new Map([["101", "103"]])]]), inputs).teams[0]), [0, 0, 0, true]);
     assert.equal(counted.teams[0].chance + counted.teams[1].chance, 100);
 });
 

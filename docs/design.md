@@ -1133,7 +1133,7 @@ settings file (docs/settings.md); the numbers below are this league's. A rule ch
   the deadline): "If out → B" under a starter still starting, "in for A" on a backup starting in his
   place. It stays shown once the week is over, used or not. Best's lineups show none.
   - In the current week, once the injury report lists the starter as Out, the note reads "Out → B" and
-    B's points count in the side's projection and win chance (`comingSwaps`, `cardWithBackups`): his
+    B counts in the side's projection, win chance and players left (`comingSwaps`, `cardWithBackups`): his
     projection until he plays, on the starter's line, where it stays once the starter's game is over.
     The score stays MFL's until the job makes the swap, so with every game over the side shows its
     projection in place of "Final". The swaps are worked out with the job's `weekLineup`, so one it

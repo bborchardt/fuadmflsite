@@ -396,6 +396,18 @@ export function gameText(game, kickoffText) {
     return "Bye";
 }
 
+// what a side's starters have left: {playing, toPlay, minutes, done}
+function leftToPlay(starters) {
+    const secondsLeft = starters.reduce((sum, line) => sum + (line.game.state === "playing" ? line.game.secondsLeft
+        : line.game.state === "scheduled" ? 3600 : 0), 0);
+    return {
+        playing: starters.filter((line) => line.game.state === "playing").length,
+        toPlay: starters.filter((line) => line.game.state === "scheduled").length,
+        minutes: minutes(secondsLeft),
+        done: secondsLeft === 0
+    };
+}
+
 // The two sides' simulation ({sides, perPlayer}, winProbability's), or null when there's none to run:
 // no feed or projections, nothing left to play, or a score not known
 function cardChances(teams, {stats, games, projections, rules, week}) {
@@ -413,7 +425,8 @@ function cardChances(teams, {stats, games, projections, rules, week}) {
     return {sides: [result.away, result.home], perPlayer};
 }
 
-// A card with the backups the job will start counted in its projections (bylaw 16.5): `swaps`, each
+// A card with the backups the job will start counted in its projections and in who's
+// left to play (bylaw 16.5): `swaps`, each
 // team's starter → backup (scores-backups.js comingSwaps); `inputs`, what scoreCards took. The backup's
 // figure goes on his starter's line, marked `standIn`. The scores stay MFL's, so once a side's games
 // are over its projection is what its score will be; the win chance then goes, as on any final card.
@@ -424,15 +437,15 @@ export function cardWithBackups(card, swaps, inputs) {
         return {
             own, starters,
             score: Number.isFinite(team.score) ? sumPoints(starters) : NaN,
-            done: starters.every((line) => line.game.state !== "playing" && line.game.state !== "scheduled")
+            left: leftToPlay(starters)
         };
     });
-    const chances = cardChances(teams, inputs);
+    const chances = cardChances(teams.map((team) => ({...team, done: team.left.done})), inputs);
     return {...card, teams: card.teams.map((team, i) => {
-        const {own, starters, score, done} = teams[i];
-        const known = own.size && done && Number.isFinite(score);
+        const {own, starters, score, left} = teams[i];
+        const known = own.size && left.done && Number.isFinite(score);
         return {
-            ...team,
+            ...team, ...left,
             projected: chances ? chances.sides[i].projected : known ? score : null,
             totals: chances ? chances.sides[i].totals : null,
             chance: chances ? chances.sides[i].chance : null,
@@ -470,16 +483,12 @@ export function scoreCards({live, players, stats, games, rules, projections = nu
             const bench = lineup.filter((line) => !line.starter)
                 .concat(irOf(side.id).filter((id) => !lineup.some((line) => line.id === id)).map((id) => ({...playerLine({id}, {players, stats, games, rules, ir: true}), starter: false})))
                 .sort((a, b) => Number(a.ir) - Number(b.ir) || (b.points || 0) - (a.points || 0) || sorted(a, b));
-            const secondsLeft = starters.reduce((sum, line) => sum + (["playing"].includes(line.game.state) ? line.game.secondsLeft
-                : line.game.state === "scheduled" ? 3600 : 0), 0);
+            const left = leftToPlay(starters);
             return {
                 id: side.id,
                 home: side.isHome === "1",
                 score: entries.some((entry) => entry.status === null) ? NaN : sumPoints(starters),
-                playing: starters.filter((line) => line.game.state === "playing").length,
-                toPlay: starters.filter((line) => line.game.state === "scheduled").length,
-                minutes: minutes(secondsLeft),
-                done: secondsLeft === 0,
+                ...left,
                 started: starters.some((line) => line.game.state === "playing" || line.game.state === "over"),
                 starters,
                 bench
