@@ -464,6 +464,7 @@ export function drawScores(mount, data) {
             if (state.season) {
                 seasonRuns.forEach((run) => run());
             } else if ((state.week === currentWeek || state.week === currentWeek + 1) && drawnWeek()) {
+                data.renewInjuries(state.week);
                 // cards drawn before a write on this device (a lineup saved) give way to placeholders
                 if (beforeWrite(drawnAt, 0)) {
                     showWeek(lastShown);
