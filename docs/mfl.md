@@ -88,6 +88,8 @@ MFL documents little of this.
   returns inside them (`DIF 7\r|EA 1\r`). It answers 403 without a referrer from MFL's pages. A
   past week's file stays readable. A week with no games played yet has its file, with only the
   `DATE` and `REFRESH|3600000` lines (week 11, 17 Nov 2026), while its projections are already in.
+  A player who was on the field has a line even with no stats (`|DIF 7|Team TEN`); one who sat has none
+  (none of the 211 QBs, RBs, WRs, TEs and kickers listed as Out in weeks 13–15, Dec 2026).
 - **The projections feed** is a line per player: `16619,WR,RA=0.18,CC=1.92,ARY=3.44,…`, stats only.
   It changes during the week (week 12's file last changed Tuesday afternoon), and it projects players
   ruled out or on IR. `projectedScores` did too on the Wednesday of week 12, but by the Sunday of week

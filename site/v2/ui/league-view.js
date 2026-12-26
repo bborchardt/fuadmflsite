@@ -20,7 +20,7 @@ const bothNames = (name) => `<span class="fuad-short">${esc(shortName(name))}</s
 
 function teamHead(team, {names, viewer, leader, side, started, preview}) {
     const tone = leader === null || leader === side ? "" : " fuad-trailing";
-    const projection = team.actual !== undefined ? `actual ${figure(team.actual, 1)}`
+    const projection = team.held ? "\u00a0" : team.actual !== undefined ? `actual ${figure(team.actual, 1)}`
         : team.projected !== null ? `proj ${team.projected.toFixed(1)}` : team.done && team.started ? "Final" : "";
     return `<span class="fuad-face fuad-face-${side ? "right" : "left"}${tone}">
         <span class="fuad-face-name${team.id === viewer ? " fuad-face-mine" : ""}">${withIcon(team.id, esc(names.get(team.id) || team.id), {after: Boolean(side)})}</span>
@@ -33,7 +33,14 @@ function chips(team, side) {
     return `<span class="fuad-chips fuad-chips-${side ? "right" : "left"}"><span class="fuad-chip-stat"><b class="${team.playing ? "fuad-live" : ""}">${team.playing}</b> playing</span><span class="fuad-chip-stat"><b>${team.toPlay}</b> to play</span><span class="fuad-chip-stat"><b>${team.minutes}</b> min</span></span>`;
 }
 
-function winBar(teams) {
+// `held`: the backups still being read, so the bar keeps its place with no figures
+function winBar(teams, held) {
+    if (held) {
+        return `<span class="fuad-winbar" aria-hidden="true">
+        <span class="fuad-winbar-labels"><span>&nbsp;</span><span class="fuad-label">to win</span><span>&nbsp;</span></span>
+        <span class="fuad-winbar-track"><span style="flex: 1 1 0"></span><span style="flex: 1 1 0"></span></span>
+    </span>`;
+    }
     const [left, right] = teams.map((team) => team.chance);
     const tone = (value) => (value >= 50 ? "fuad-ahead" : "");
     return `<span class="fuad-winbar" role="img" aria-label="${esc(`Win chance ${left}% to ${right}%`)}">
@@ -50,13 +57,14 @@ function lineCells(line, side, {bench = false} = {}) {
     }
     const state = line.ir ? "IR" : gameText(line.game, kickoffText);
     const live = line.game.state === "playing" ? " fuad-live" : "";
-    // no projections in Best's lineups (`tag` set)
-    const projected = !bench && line.tag === undefined && typeof line.projected === "number" && line.game.state !== "over" ? line.projected.toFixed(1) : "";
+    // no projections in Best's lineups (`tag` set); a backup's, on his starter's line (`standIn`), stays
+    // once that starter's game is over, as it's still to count
+    const projected = !bench && line.tag === undefined && typeof line.projected === "number" && (line.game.state !== "over" || line.standIn) ? line.projected.toFixed(1) : "";
     // Best's marks: "in" off the bench, "started" left out; a backup's, in for his starter
     const tag = line.tag ? ` <span class="fuad-ln-tag fuad-ln-tag-${esc(line.tag)}">${esc(line.tag)}</span>`
         : line.inFor ? ` <span class="fuad-ln-tag fuad-ln-tag-in">in for ${esc(line.inFor)}</span>` : "";
     // a starter's backup, under his grey line
-    const backup = line.backup ? `<span class="fuad-ln-if">${LOCK}If out → <b>${bothNames(line.backup)}</b></span>` : "";
+    const backup = line.backup ? `<span class="fuad-ln-if">${LOCK}${line.standIn ? "Out" : "If out"} → <b>${bothNames(line.backup)}</b></span>` : "";
     const player = `<button type="button" class="fuad-ln fuad-ln-${side}" data-player="${esc(line.id)}">
             <span class="fuad-ln-pos">${esc(line.position)}</span>
             <span class="fuad-ln-name"><span class="fuad-short">${esc(shortName(line.name))}</span><span class="fuad-full">${esc(line.name)}</span></span>
@@ -83,7 +91,7 @@ function cardMarkup(card, i, {names, viewer, open, benchOpen, preview, best = fa
     const showBar = !best && !card.ranked && a.chance !== null && b;
     const head = b
         ? `<span class="fuad-faces">${teamHead(a, {names, viewer, leader, side: 0, started, preview})}${teamHead(b, {names, viewer, leader, side: 1, started, preview})}</span>
-           ${showBar ? `<span class="fuad-card-middle">${winBar(card.teams)}</span>` : ""}
+           ${showBar ? `<span class="fuad-card-middle">${winBar(card.teams, card.held)}</span>` : ""}
            ${live ? `<span class="fuad-chip-row">${chips(a, 0)}${chips(b, 1)}</span>` : ""}`
         : `<span class="fuad-faces">${teamHead(a, {names, viewer, leader, side: 0, started, preview})}</span>`;
     const body = open && b ? `

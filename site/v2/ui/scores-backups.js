@@ -1,11 +1,13 @@
 // Scores' backup starters (bylaw 16.5; with the `backupStarters` setting): an open card's pairs as the
 // daily job reads them (lineup-backups.js), shown once locked: "If out → B" on a starter still
-// starting, "in for A" on a backup the job swapped in.
+// starting ("Out → B" once he's listed as Out, B's points counted in the projection), "in for A" on a
+// backup the job swapped in.
 
-import {DEADLINE_BEFORE_KICKOFF, lineupAt} from "../lib/backups.js";
+import {DEADLINE_BEFORE_KICKOFF, lineupAt, weekLineup} from "../lib/backups.js";
 import {mflTime} from "../lib/zone.js";
 import {kickoffsOf, teamBackups, weekFacts} from "./lineup-backups.js";
 import {readLineups, readThreads, weekKickoffs} from "./lineup-board.js";
+import {ruledOut} from "./projections.js";
 
 // A team's pairs locked by `now`, from its lineups and the board as the job reads them, each with
 // `counted`: whether its starter started and its backup sat at its deadline (16.5.3). With no lineup
@@ -28,7 +30,7 @@ export function lockedPairs(lines, {posts, lineups, team, week, kickoffs, before
         });
 }
 
-// What the pairs put on a team's lines, by player: {backup} on a starter still starting, {inFor} on
+// What the pairs put on a team's lines, by player: {backup, backupId} on a starter still starting, {inFor} on
 // a backup starting in his starter's place. Two pairs with one backup count for neither, as the job
 // uses neither.
 export function backupMarks(team, pairs) {
@@ -39,12 +41,39 @@ export function backupMarks(team, pairs) {
     const shared = (pair) => counted.filter((each) => each.backup === pair.backup).length > 1;
     for (const pair of counted.filter((each) => !shared(each) && all.has(each.starter) && all.has(each.backup))) {
         if (starting.has(pair.starter) && !starting.has(pair.backup)) {
-            marks.set(pair.starter, {backup: all.get(pair.backup).name});
+            marks.set(pair.starter, {backup: all.get(pair.backup).name, backupId: pair.backup});
         } else if (!starting.has(pair.starter) && starting.has(pair.backup)) {
             marks.set(pair.backup, {inFor: all.get(pair.starter).name});
         }
     }
     return marks;
+}
+
+// A starter the injury report (`statuses`, by id) lists as Out: one on IR or suspended the job leaves to
+// the commissioner, and one the stats feed has a line for played, whatever the report says (docs/mfl.md),
+// as did one with points, should the feed be unread
+const played = (line) => Boolean(line.stats) || line.points > 0;
+export const isOut = (line, statuses) => /^Out/.test(statuses.get(line.id) || "") && !played(line);
+
+// The swaps the job is set to make for a team once the week's over, starter → backup, as far as the
+// injury report tells: its own weekLineup's, so one that wouldn't fit MFL's position ranges (`limits`)
+// is left out, as is a backup ruled out himself. `marks`: backupMarks'; `kickoffs`: kickoffsOf's, as the
+// job takes the earlier starter's swap first and a line's game keeps no kickoff once it has started.
+export function comingSwaps(team, marks, statuses, limits, kickoffs) {
+    const lines = new Map(team.starters.concat(team.bench).map((line) => [line.id, line]));
+    const final = team.starters.map((line) => line.id);
+    const pairs = [...marks].filter(([, mark]) => mark.backupId).map(([starter, mark]) => ({starter, backup: mark.backupId, starting: final}));
+    if (!pairs.length || !limits || !limits.count) {
+        return new Map();
+    }
+    const out = new Set(pairs.flatMap(({starter, backup}) => {
+        const benched = lines.get(backup);
+        return [isOut(lines.get(starter), statuses) ? starter : null, benched.ir || (ruledOut(statuses.get(backup)) && !played(benched)) ? backup : null];
+    }).filter(Boolean));
+    const {swaps} = weekLineup({
+        pairs, final, out, rules: limits, positionOf: (id) => lines.get(id).position, kickoff: (id) => kickoffs.get(lines.get(id).team) || null
+    });
+    return new Map(swaps.map((pair) => [pair.starter, pair.backup]));
 }
 
 // Scores' reads: `pairsOf(week, team, lines)`, nothing before the week's first deadline, then once

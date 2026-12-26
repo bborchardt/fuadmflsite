@@ -129,24 +129,43 @@ export function drawLeague({context, franchiseId, teamHref, league: pageLeague})
     const beforeSeason = once(() => beforeWeek1(season), {lasting: true});
     const players = once(async () => playersMap(await playerList(season)), {lasting: true});
     const rules = once(async () => readRules(await cached(`fuad.rules.${season}`, DAY, () => exp("rules"))), {lasting: true});
-    // the projections, read once a page, as MFL's page reads them
+    // the week's injury report, read again when Scores is shown again or goes to a week
+    // (`renewInjuries`), as a starter can be ruled out meanwhile; one that can't be read then leaves the last
+    const reports = new Map();
+    const injuries = (week) => {
+        if (!reports.has(week)) {
+            reports.set(week, weekInjuries(context, week));
+        }
+        return reports.get(week);
+    };
+    const renewInjuries = (week) => {
+        const last = reports.get(week);
+        if (last) {
+            reports.set(week, weekInjuries(context, week).then((report) => report || last));
+        }
+    };
+    // the projections feed, read once a page, as MFL's page reads it
     const projected = new Map();
-    const projections = (week) => {
+    const feedOf = (week) => {
         if (!projected.has(week)) {
-            // a player the injury report has ruled out projects 0, as everywhere in v2 (ui/projections.js)
-            projected.set(week, Promise.all([feedText(context, week), weekInjuries(context, week)]).then(([text, injuries]) => {
+            projected.set(week, feedText(context, week).then((text) => {
                 const read = readProjections(text);
                 if (!read) {
                     pageChanged("projections feed");
                     throw new Error("MFL's projections feed has changed");
                 }
-                return withoutRuledOut(read, injuries);
+                return read;
             }).catch((error) => {
                 projected.delete(week);
                 throw error;
             }));
         }
         return projected.get(week);
+    };
+    // a player the injury report has ruled out projects 0, as everywhere in v2 (ui/projections.js)
+    const projections = async (week) => {
+        const [read, report] = await Promise.all([feedOf(week), injuries(week)]);
+        return withoutRuledOut(new Map(read), report);
     };
     const leagueOf = (year) => exp("league", {}, {year});
     const namesFor = (year = season) => leagueOf(year).catch(() => null).then(namesOf);
@@ -194,7 +213,7 @@ export function drawLeague({context, franchiseId, teamHref, league: pageLeague})
                 .filter((week) => asArray(week.matchup).length).map((week) => Number(week.week))), () => 0)]);
             return drawScores(mount, {
                 context, viewer, exp, feed, before, lastScheduled, teamHref, lastRegular: Number(window.standingsEndWeek) || 14, basic: basic("Scores"),
-                names: () => namesFor(), players, rules, projections, schedule, league: () => leagueOf(season), refreshes,
+                names: () => namesFor(), players, rules, projections, injuries, renewInjuries, schedule, league: () => leagueOf(season), refreshes,
                 showing: () => document.documentElement.classList.contains("fuad-league-on") && viewOf(window.location.hash) === "scores"
             });
         },

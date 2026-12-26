@@ -1128,10 +1128,23 @@ settings file (docs/settings.md); the numbers below are this league's. A rule ch
   after, to check MFL kept them.
 - **Scores' backups** (v2, `ui/scores-backups.js`; with the `backupStarters` setting): an open card
   reads both teams' Lineup Details and the thread, as Lineup does, from the week's first deadline,
-  and again once another deadline has passed; a closed card reads nothing. A pair shows from its
+  and again once another deadline has passed; a closed card mostly reads nothing (below). A pair shows from its
   deadline, to everyone, if it counts (its starter starting and its backup sitting in the lineup at
   the deadline): "If out → B" under a starter still starting, "in for A" on a backup starting in his
   place. It stays shown once the week is over, used or not. Best's lineups show none.
+  - In the current week, once the injury report lists the starter as Out, the note reads "Out → B" and
+    B counts in the side's projection, win chance and players left (`comingSwaps`, `cardWithBackups`): his
+    projection until he plays, on the starter's line, where it stays once the starter's game is over.
+    The score stays MFL's until the job makes the swap, so with every game over the side shows its
+    projection in place of "Final". The swaps are worked out with the job's `weekLineup`, so one it
+    wouldn't make (the backup ruled out too, the position ranges broken) isn't counted; nor is one
+    for a starter on IR or suspended, whom the job leaves to the commissioner, or who has played. A
+    ranked playoff round's cards don't count them.
+  - So that a closed card shows what it shows open, it reads the backups of a team starting a player
+    listed as Out, and no other. Until they're read, the card's projections and win chance are blank,
+    rather than change once shown; if they can't be, it shows them without the backup.
+  - The injury report is read again when Scores is shown again or goes to a week, as the lineups and stats are, but not
+    while it stays open.
 - **Watch list** (v2's player popup, Moves › Add and Rosters › Players, `ui/watch.js`): MFL's own My
   Watch List, so it follows a member across devices and MFL's app, read with its export and changed with
   its import from the member's own page. A star in the popup changes it; a Watching chip filters Add's
