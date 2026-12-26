@@ -341,6 +341,7 @@ export function drawScores(mount, data) {
         timer = null;
         label(null);
         const week = state.week;
+        data.renewInjuries(week);
         body.setAttribute("aria-busy", "true");
         body.innerHTML = `<div class="fuad-panel">${placeholders(6)}</div>`;
         // a read cut off is tried once more before Retry (ui/panel.js retryCutOff)
@@ -443,6 +444,7 @@ export function drawScores(mount, data) {
         const week = state.week;
         clearTimeout(timer);
         timer = null;
+        data.renewInjuries(week);
         return loadWeek(week, {fresh: true}).then((shown) => {
             if (week === state.week && !state.season) {
                 label(shown);
@@ -464,7 +466,6 @@ export function drawScores(mount, data) {
             if (state.season) {
                 seasonRuns.forEach((run) => run());
             } else if ((state.week === currentWeek || state.week === currentWeek + 1) && drawnWeek()) {
-                data.renewInjuries(state.week);
                 // cards drawn before a write on this device (a lineup saved) give way to placeholders
                 if (beforeWrite(drawnAt, 0)) {
                     showWeek(lastShown);

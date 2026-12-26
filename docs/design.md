@@ -1143,7 +1143,7 @@ settings file (docs/settings.md); the numbers below are this league's. A rule ch
   - So that a closed card shows what it shows open, it reads the backups of a team starting a player
     listed as Out, and no other. Until they're read, the card's projections and win chance are blank,
     rather than change once shown; if they can't be, it shows them without the backup.
-  - The injury report is read again when Scores is shown again, as the lineups and stats are, but not
+  - The injury report is read again when Scores is shown again or goes to a week, as the lineups and stats are, but not
     while it stays open.
 - **Watch list** (v2's player popup, Moves › Add and Rosters › Players, `ui/watch.js`): MFL's own My
   Watch List, so it follows a member across devices and MFL's app, read with its export and changed with

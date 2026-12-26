@@ -129,8 +129,8 @@ export function drawLeague({context, franchiseId, teamHref, league: pageLeague})
     const beforeSeason = once(() => beforeWeek1(season), {lasting: true});
     const players = once(async () => playersMap(await playerList(season)), {lasting: true});
     const rules = once(async () => readRules(await cached(`fuad.rules.${season}`, DAY, () => exp("rules"))), {lasting: true});
-    // the week's injury report, read again when Scores is shown again (`renewInjuries`), as a starter can be
-    // ruled out meanwhile; one that can't be read then leaves the last
+    // the week's injury report, read again when Scores is shown again or goes to a week
+    // (`renewInjuries`), as a starter can be ruled out meanwhile; one that can't be read then leaves the last
     const reports = new Map();
     const injuries = (week) => {
         if (!reports.has(week)) {
