@@ -1,0 +1,33 @@
+# requests.py: that a change to v2 doesn't ask MFL for more. Apart from browser-checks.yml, as only
+# this check reads the "more requests" label (it then passes when v2 asks MFL for more on purpose), so
+# only it runs again when a label is added or removed. Re-running a failed job wouldn't do: it keeps
+# the labels the pull request had when it first ran.
+name: Requests check
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+# a new push or a label change replaces this check's run still going, and only this check's
+concurrency:
+  group: requests-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # the name master's ruleset requires, so it stays as it is
+  requests:
+    runs-on: ubuntu-latest
+    # it runs in under 10 minutes: a hang fails it rather than holding the pull request for hours
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # requests.py reads the base branch's files to compare against
+          fetch-depth: 0
+      - uses: ./.github/actions/browser-check
+        with:
+          run: tools/verify/requests.py --built --base "origin/$BASE_REF" ${{ contains(github.event.pull_request.labels.*.name, 'more requests') && '--more-intended' || '' }}
+          browsers: webkit

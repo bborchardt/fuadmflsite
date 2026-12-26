@@ -1,15 +1,14 @@
 # The browser harnesses that pass or fail on their own, from the saved samples in tools/verify/screens/
 # and tests/fixtures/pages/; every request is answered by the harness, so nothing reaches MFL.
+# requests.py runs in requests-check.yml, as a label changes its answer.
 # screens.py compare and phases.py list differences for a person to read, so they're run by hand.
 name: Browser checks
 
 # Runs on every pull request so its checks can be required: when nothing they cover changed, each job
-# passes without running the harness, as a paths filter would leave them waiting forever instead.
-# Adding or removing a label runs them again, so the "more requests" label (requests.py passing when v2
-# asks MFL for more on purpose) takes effect.
+# passes without running the harness (.github/actions/browser-check).
 on:
   pull_request:
-    types: [opened, synchronize, reopened, labeled, unlabeled]
+    types: [opened, synchronize, reopened]
 
 permissions:
   contents: read
@@ -32,7 +31,6 @@ jobs:
           - {name: header, run: "tools/verify/header.py --built", browsers: "chromium webkit"}
           # Add's form filled as MFL's picker script fills it, on every saved Add/Drop page
           - {name: picker, run: "tools/verify/picker.py", browsers: "chromium webkit"}
-          - {name: requests, run: "tools/verify/requests.py --built --base \"origin/$BASE_REF\" ${MORE_INTENDED:+--more-intended}", browsers: webkit}
           # WebKit, which iPhones draw with, at every width, in four jobs to stay within 10 minutes;
           # Chromium and Firefox at a phone's and a desktop's
           - {name: layout webkit small phones, run: "tools/verify/layout.py --built --widths 320,360,375", browsers: webkit}
@@ -47,54 +45,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # requests.py reads the base branch's files to compare against
+          # to see what changed since the base branch
           fetch-depth: 0
-      - name: See if anything checked changed
-        id: changed
-        run: |
-          if git diff --name-only "origin/$BASE_REF...HEAD" |
-             grep -qE '^(site/|settings/|mfl/|tools/verify/|tools/build\.mjs$|tools/settings-data\.mjs$|tools/start\.mjs$|tests/fixtures/pages/|package(-lock)?\.json$|\.github/workflows/browser-checks\.yml$)'; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "Nothing these checks cover changed; passing without running them."
-          fi
-        env:
-          BASE_REF: ${{ github.base_ref }}
-      - if: steps.changed.outputs.run
-        uses: actions/setup-node@v7
+      - uses: ./.github/actions/browser-check
         with:
-          node-version: 24
-          cache: npm
-      - if: steps.changed.outputs.run
-        run: npm ci
-      - if: steps.changed.outputs.run
-        uses: astral-sh/setup-uv@v10.3.3
-      # MFL's skins, which the fallback screens are drawn in (screens.py fetches one it doesn't have
-      # once): restored from master's cache, which skins-cache.yml keeps, so a pull request doesn't
-      # ask MFL for them
-      - if: steps.changed.outputs.run
-        uses: actions/cache@v6
-        with:
-          path: tools/verify/mfl-skins
-          key: mfl-skins-${{ hashFiles('tools/verify/skins.json') }}
-      - if: steps.changed.outputs.run
-        name: Install ${{ matrix.browsers }}
-        # about 30 seconds, but a download or package mirror sometimes stalls: give up on a try after 3
-        # minutes and try again
-        run: |
-          for try in 1 2 3; do
-            timeout -k 10 180 uv run --no-project --with playwright==1.64.1 playwright install --with-deps ${{ matrix.browsers }} && exit 0
-            echo "Install try $try didn't finish; trying again."
-            # timeout stops playwright, not the apt-get it started as root, which goes on holding the
-            # package lock, so the next try couldn't install: stop it and wait for it and its dpkg to end
-            sudo pkill -x apt-get || true
-            timeout 60 bash -c 'while pgrep -x "apt-get|dpkg" > /dev/null; do sleep 2; done' || true
-            # what a stopped try left half installed
-            sudo dpkg --configure -a || true
-          done
-          exit 1
-      - if: steps.changed.outputs.run
-        run: uv run --no-project --with playwright==1.64.1 python ${{ matrix.run }}
-        env:
-          BASE_REF: ${{ github.base_ref }}
-          MORE_INTENDED: ${{ contains(github.event.pull_request.labels.*.name, 'more requests') && 'yes' || '' }}
+          run: ${{ matrix.run }}
+          browsers: ${{ matrix.browsers }}
