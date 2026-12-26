@@ -84,7 +84,7 @@ test("the card draws the lock line and the tag", () => {
 
 const pair = (starter, backup) => ({starter, backup, deadline: NOON - 300, counted: true});
 const limits = {count: 2, limits: {WR: [1, 2], TE: [0, 1]}};
-const swapsOf = (team, pairs, statuses, rules = limits) => [...comingSwaps(team, backupMarks(team, pairs), new Map(Object.entries(statuses)), rules)];
+const swapsOf = (team, pairs, statuses, rules = limits) => [...comingSwaps(team, backupMarks(team, pairs), new Map(Object.entries(statuses)), rules, kickoffs)];
 
 test("a locked backup counts once his starter is listed as Out, by the job's own rules", () => {
     const team = {starters: [brown, barner], bench: [patrick, franklin]};
@@ -111,6 +111,26 @@ test("a swap that would break MFL's position ranges isn't counted, alone or afte
     assert.deepEqual(swapsOf(team, [pair("t1", "w3")], {t1: "Out"}, {count: 2, limits: {WR: [1, 1], TE: [1, 1]}}), []);
     const three = {starters: [barner, {...barner, id: "t2"}, brown], bench: [patrick, franklin]};
     assert.deepEqual(swapsOf(three, [pair("t1", "w3"), pair("t2", "w4")], {t1: "Out", t2: "Out"}, {count: 3, limits: {WR: [1, 2], TE: [0, 2]}}), [["t1", "w3"]]);
+});
+
+test("with room for one swap of two, the earlier kickoff's counts, as the job's does, once the games have started too", () => {
+    // Barner's game is late, Franklin's early; each backup is a WR, with room for one more
+    const two = {count: 2, limits: {WR: [0, 2], TE: [0, 1], RB: [0, 1]}};
+    const early = {...franklin, id: "r1", position: "RB"};
+    const pairs = [pair("t1", "w3"), pair("r1", "w1")];
+    for (const game of [{state: "scheduled", kickoff: NOON}, {state: "over", secondsLeft: 0}]) {
+        const at = (each) => ({...each, game: game.state === "over" ? game : each.game});
+        const team = {starters: [at(barner), at(early)], bench: [at(patrick), at(brown)]};
+        assert.deepEqual(swapsOf(team, pairs, {t1: "Out", r1: "Out"}, {...two, limits: {...two.limits, WR: [0, 1]}}), [["r1", "w1"]], game.state);
+    }
+});
+
+test("a backup whose points aren't known shows no figure", () => {
+    const card = finalCard();
+    card.teams[0].bench[0].points = NaN;
+    const counted = cardWithBackups(card, new Map([["0001", new Map([["w1", "w3"]])]]), {stats: null, games: {of: () => OVER}, projections: null, rules: null, week: 9});
+    assert.deepEqual([counted.teams[0].projected, counted.teams[0].starters[0].projected], [null, null]);
+    assert.doesNotMatch(draw(counted), /NaN/);
 });
 
 // a card whose first team's Brown is out, Patrick behind him; every game over

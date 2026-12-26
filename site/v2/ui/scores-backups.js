@@ -56,8 +56,9 @@ export const isOut = (line, statuses) => /^Out/.test(statuses.get(line.id) || ""
 
 // The swaps the job is set to make for a team once the week's over, starter → backup, as far as the
 // injury report tells: its own weekLineup's, so one that wouldn't fit MFL's position ranges (`limits`)
-// is left out, as is a backup ruled out himself. `marks`: backupMarks'.
-export function comingSwaps(team, marks, statuses, limits) {
+// is left out, as is a backup ruled out himself. `marks`: backupMarks'; `kickoffs`: kickoffsOf's, as the
+// job takes the earlier starter's swap first and a line's game keeps no kickoff once it has started.
+export function comingSwaps(team, marks, statuses, limits, kickoffs) {
     const lines = new Map(team.starters.concat(team.bench).map((line) => [line.id, line]));
     const final = team.starters.map((line) => line.id);
     const pairs = [...marks].filter(([, mark]) => mark.backupId).map(([starter, mark]) => ({starter, backup: mark.backupId, starting: final}));
@@ -69,7 +70,7 @@ export function comingSwaps(team, marks, statuses, limits) {
         return [isOut(lines.get(starter), statuses) ? starter : null, benched.ir || (ruledOut(statuses.get(backup)) && !scored(benched)) ? backup : null];
     }).filter(Boolean));
     const {swaps} = weekLineup({
-        pairs, final, out, rules: limits, positionOf: (id) => lines.get(id).position, kickoff: (id) => lines.get(id).game.kickoff || null
+        pairs, final, out, rules: limits, positionOf: (id) => lines.get(id).position, kickoff: (id) => kickoffs.get(lines.get(id).team) || null
     });
     return new Map(swaps.map((pair) => [pair.starter, pair.backup]));
 }

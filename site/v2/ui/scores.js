@@ -13,6 +13,7 @@ import {roundOf} from "../lib/rounds.js";
 import {allAtOnce} from "./page-fetch.js";
 import {beforeWrite, upToDate} from "./store.js";
 import {backupMarks, backupReader, comingSwaps, isOut} from "./scores-backups.js";
+import {kickoffsOf} from "./lineup-backups.js";
 import {injuryStatuses} from "./projections.js";
 import {keepHere, keptHere, onSectionTap} from "./kept.js";
 import settings from "../lib/settings.js";
@@ -138,7 +139,7 @@ export function drawScores(mount, data) {
         const shownState = reads.next ? {text: firstKickoff(nflSchedule), live: false} : weekState(cards, games, weekday);
         // what the projections are worked out again from once the backups are read (this week's only)
         const inputs = {stats: weekStats, games, projections, rules, week};
-        return {cards: shownCards, round, names, games, limits, state: shownState, noFeed: !weekStats, inputs, statuses: injuryStatuses(injuries)};
+        return {cards: shownCards, round, names, games, limits, state: shownState, noFeed: !weekStats, inputs, statuses: injuryStatuses(injuries), kickoffs: kickoffsOf(nflSchedule)};
     };
 
     const loadWeek = (week, options) => {
@@ -181,7 +182,7 @@ export function drawScores(mount, data) {
         }
         reading.forEach((team) => askBackups(team, state.week));
         const marks = new Map(card.teams.map((team) => [team.id, backupMarks(team, pairs.get(`${state.week}|${team.id}`) || [])]));
-        const swaps = new Map(card.teams.filter(needs).map((team) => [team.id, comingSwaps(team, marks.get(team.id), shown.statuses, shown.limits)])
+        const swaps = new Map(card.teams.filter(needs).map((team) => [team.id, comingSwaps(team, marks.get(team.id), shown.statuses, shown.limits, shown.kickoffs)])
             .filter(([, found]) => found.size));
         const held = reading.some((team) => needs(team) && !pairs.has(`${state.week}|${team.id}`) && !failed.has(`${state.week}|${team.id}`));
         // the simulation runs once for the same swaps, not at each draw

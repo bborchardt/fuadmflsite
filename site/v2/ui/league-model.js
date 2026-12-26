@@ -438,8 +438,10 @@ export function cardWithBackups(card, swaps, inputs) {
             chance: chances ? chances.sides[i].chance : null,
             starters: team.starters.map((line, at) => {
                 const playing = starters[at];
+                // not known without the stats feed, when MFL left his score out
+                const scored = playing.game.state === "over" && Number.isFinite(playing.points) ? playing.points : null;
                 const simulated = chances && chances.perPlayer.has(playing.id) ? chances.perPlayer.get(playing.id) : null;
-                return own.has(line.id) ? {...line, standIn: true, projected: simulated === null && playing.game.state === "over" ? playing.points : simulated}
+                return own.has(line.id) ? {...line, standIn: true, projected: simulated === null ? scored : simulated}
                     : {...line, projected: simulated};
             })
         };
