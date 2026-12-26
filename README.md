@@ -90,7 +90,8 @@ A second league can try the site with no code change, and any setting can be tri
 - On a pull request that touches the site, the header or the harness, GitHub runs `pages.py`,
   `header.py --built`, `requests.py --built` against the pull request's base, and `layout.py` in
   WebKit at every width, in Chromium and Firefox, and with `--minimum`
-  (`.github/workflows/browser-checks.yml`); the others list differences to read, and are run by hand.
+  (`.github/workflows/browser-checks.yml`, and `requests-check.yml` for `requests.py`, which a label
+  change runs again); the others list differences to read, and are run by hand.
 
 ## What's where
 

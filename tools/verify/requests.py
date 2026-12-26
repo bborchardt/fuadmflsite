@@ -15,7 +15,7 @@ pages are (they have MFL's Become Commissioner link); a member's Home, without t
 nothing outside. Either failing fails the run, --more-intended or not. The clock is
 fixed, so the returning visit is one moments later: what v2 keeps answers it, however long it keeps
 it. MFL's answers are screens.py's saved clone samples. --more-intended lists the same and passes: a
-pull request labelled "more requests" (.github/workflows/browser-checks.yml), whose description says
+pull request labelled "more requests" (.github/workflows/requests-check.yml), whose description says
 why each is needed.
 """
 import argparse

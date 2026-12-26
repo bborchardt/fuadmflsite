@@ -1,0 +1,70 @@
+# One browser harness's run, shared by browser-checks.yml and requests-check.yml: the caller checks out
+# the pull request, with its history, first. When nothing the harnesses cover changed, it passes
+# without running, as a paths filter would leave a required check waiting forever instead.
+name: Browser check
+description: Runs one of tools/verify's harnesses when the pull request changes something they cover
+
+inputs:
+  run:
+    description: The harness and its options, as the shell reads them; $BASE_REF is the pull request's base branch
+    required: true
+  browsers:
+    description: Playwright's names for the browsers it draws in, with spaces between
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: See if anything checked changed
+      id: changed
+      shell: bash
+      # not grep -q: it stops at the first match, and git, still writing, would then fail the pipe
+      run: |
+        if git diff --name-only "origin/$BASE_REF...HEAD" |
+           grep -E '^(site/|settings/|mfl/|tools/verify/|tools/build\.mjs$|tools/settings-data\.mjs$|tools/start\.mjs$|tests/fixtures/pages/|package(-lock)?\.json$|\.github/actions/browser-check/|\.github/workflows/(browser-checks|requests-check)\.yml$)' > /dev/null; then
+          echo "run=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "Nothing these checks cover changed; passing without running them."
+        fi
+      env:
+        BASE_REF: ${{ github.base_ref }}
+    - if: steps.changed.outputs.run
+      uses: actions/setup-node@v7
+      with:
+        node-version: 24
+        cache: npm
+    - if: steps.changed.outputs.run
+      shell: bash
+      run: npm ci
+    - if: steps.changed.outputs.run
+      uses: astral-sh/setup-uv@v10.3.3
+    # MFL's skins, which the fallback screens are drawn in (screens.py fetches one it doesn't have
+    # once): restored from master's cache, which skins-cache.yml keeps, so a pull request doesn't
+    # ask MFL for them
+    - if: steps.changed.outputs.run
+      uses: actions/cache@v6
+      with:
+        path: tools/verify/mfl-skins
+        key: mfl-skins-${{ hashFiles('tools/verify/skins.json') }}
+    - if: steps.changed.outputs.run
+      name: Install ${{ inputs.browsers }}
+      shell: bash
+      # about 30 seconds, but a download or package mirror sometimes stalls: give up on a try after 3
+      # minutes and try again
+      run: |
+        for try in 1 2 3; do
+          timeout -k 10 180 uv run --no-project --with playwright==1.64.1 playwright install --with-deps ${{ inputs.browsers }} && exit 0
+          echo "Install try $try didn't finish; trying again."
+          # timeout stops playwright, not the apt-get it started as root, which goes on holding the
+          # package lock, so the next try couldn't install: stop it and wait for it and its dpkg to end
+          sudo pkill -x apt-get || true
+          timeout 60 bash -c 'while pgrep -x "apt-get|dpkg" > /dev/null; do sleep 2; done' || true
+          # what a stopped try left half installed
+          sudo dpkg --configure -a || true
+        done
+        exit 1
+    - if: steps.changed.outputs.run
+      shell: bash
+      run: uv run --no-project --with playwright==1.64.1 python ${{ inputs.run }}
+      env:
+        BASE_REF: ${{ github.base_ref }}
