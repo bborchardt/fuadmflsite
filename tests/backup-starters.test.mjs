@@ -173,6 +173,12 @@ test("mid-week: what isn't certain waits for the week's end", async () => {
     const both = {pairs: [["t1", "q2", 1000], ["w1", "q3", 900]]};
     assert.equal(await earlyOf({...both, kickoffs: {w1: 1200}}), null);
     assert.deepEqual(await earlyOf(both), ["q1", "q2", "w1", "r1"]);
+    // the same kickoff: the pair asked for first goes in first, as at the week's end
+    const [first, second] = both.pairs;
+    assert.equal(await earlyOf({pairs: [second, first], kickoffs: {w1: 1300}}), null);
+    assert.deepEqual(await earlyOf({pairs: [first, second], kickoffs: {w1: 1300}}), ["q1", "q2", "w1", "r1"]);
+    // the same backup, but in a pair not locked yet, which can't stand once his game has begun
+    assert.deepEqual(await earlyOf({pairs: [["t1", "q2", 1000], ["w1", "q2", 5001]]}), ["q1", "q2", "w1", "r1"]);
 });
 
 test("the week a moment is in: the one whose games are still to come", async () => {

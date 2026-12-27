@@ -231,10 +231,12 @@ export async function earlyChange({team, week, pairs, submissions, statuses, pos
         return null;
     }
     const waiting = pairs.filter((pair) => !isOver(pair) && pair.deadline <= now).map((pair) => ({...pair, starting: lineupAt(submissions, pair.deadline, carried)}));
+    // in the pairs' own order, as the week's end has them: it settles a tie between kickoffs
+    const locked = pairs.flatMap((pair) => [...usable, ...waiting].filter((each) => each.starter === pair.starter));
     // every way the waiting pairs can turn out: each swapped or not
     for (let ways = 0; ways < 2 ** waiting.length; ways++) {
         const swapped = waiting.filter((pair, i) => Math.floor(ways / 2 ** i) % 2).map((pair) => pair.starter);
-        const end = weekLineup({pairs: [...usable, ...waiting], final, out: new Set([...out, ...swapped]), positionOf, rules, kickoff: kickoffOf});
+        const end = weekLineup({pairs: locked, final, out: new Set([...out, ...swapped]), positionOf, rules, kickoff: kickoffOf});
         swaps = swaps.filter((pair) => end.swaps.some((each) => each.starter === pair.starter));
     }
     const lineup = final.map((id) => (swaps.find((pair) => pair.starter === id) || {backup: id}).backup);
@@ -447,14 +449,25 @@ export async function run(ctx, {league, playerNames, built}) {
         }
         const headers = await session.asCommissioner(season);
         for (const {team, name, final, lineup, what, message} of swaps) {
-            const form = await lineupForm(team, week, headers);
-            // the member can be changing the rest of it meanwhile: theirs goes first
-            if (!sameLineup(form.checked, final) || lineup.some((id) => !form.boxes.has(id))) {
-                log(`Backup starters: ${name}'s week ${week} lineup isn't as it was read, or MFL's form can't take the backup, so it's left for the next run (${what}).`);
-                continue;
+            // the member can be changing the rest of it meanwhile, and theirs goes first: a post MFL
+            // turns away isn't sent again before the lineup is read again
+            for (let tries = 3; tries > 0; tries--) {
+                const form = await lineupForm(team, week, headers);
+                if (!sameLineup(form.checked, final) || lineup.some((id) => !form.boxes.has(id))) {
+                    log(`Backup starters: ${name}'s week ${week} lineup isn't as it was read, or MFL's form can't take the backup, so it's left for the next run (${what}).`);
+                    break;
+                }
+                try {
+                    await mflForm({what: "Submit Lineup", path: `/${season}/lineup`, fields: lineupFields(form, lineup, message), ok: lineupSaved},
+                        {dryRun, host, headers, fetchImpl: (url, init) => session.ask(url, init, {waits: []})});
+                    choreLog(`Backup starters: set ${name}'s week ${week} lineup: ${what}.`);
+                    break;
+                } catch (error) {
+                    if (!(error.cause && error.cause.fromMfl) || tries === 1) {
+                        throw error;
+                    }
+                }
             }
-            await mflForm({what: "Submit Lineup", path: `/${season}/lineup`, fields: lineupFields(form, lineup, message), ok: lineupSaved}, {dryRun, host, headers, fetchImpl: session.ask});
-            choreLog(`Backup starters: set ${name}'s week ${week} lineup: ${what}.`);
         }
     };
     const weeks = [...new Set([...byWeek.keys(), ...Array.from({length: Math.min(current, championship)}, (_, i) => i + 1)])]

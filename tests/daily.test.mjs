@@ -1275,8 +1275,16 @@ test("backup starters: before the week's end a run waits, saying nothing for the
     // the inactive lists not in yet
     const unlisted = backups(EARLY);
     const rosters = Object.keys(unlisted.files)[0];
-    unlisted.files[rosters] = unlisted.files[rosters].split("\n").filter((row) => !/,INA,/.test(row)).join("\n");
+    // Allen's team's not in yet, Warren's in
+    unlisted.files[rosters] = unlisted.files[rosters].split("\n").filter((row) => !/,BUF,.*,INA,/.test(row)).join("\n");
+    assert.match(unlisted.files[rosters], /,INA,/);
     early(unlisted);
+    // the pair's game under four hours old
+    early(backups(EARLY), undefined, new Date((WEEK6 + 4 * 3600 - 60) * 1000).toISOString());
+    // MFL's form has no box for the backup
+    const boxless = backups(EARLY);
+    boxless.pages["/2026/lineup?L=48571&WEEK=6&F=0002"] = boxless.pages["/2026/lineup?L=48571&WEEK=6&F=0002"].replace(/<input type="checkbox" name="QB0002"[^>]*>/, "");
+    assert.match(early(boxless).stdout, /MFL's form can't take the backup/);
     // a request it can't read is told at the week's end
     early(backups({...EARLY, post: "If B0 Player maybe"}));
     // the starter was active, or scored
@@ -1288,6 +1296,33 @@ test("backup starters: before the week's end a run waits, saying nothing for the
     assert.match(early(changed).stdout, /Beta's week 6 lineup isn't as it was read/);
     // only logging: said in the run's log, not each day in the chore log
     assert.match(early(backups(EARLY), {BACKUP_STARTERS: "log"}).stdout, /BACKUP_STARTERS isn't "apply": would set Beta's week 6 lineup: Josh Allen started for Tyler Warren, who was inactive\./);
+});
+
+test("backup starters: a mid-week lineup MFL turns away is read again before it's sent again", () => {
+    const apply = {...LOGIN, BACKUP_STARTERS: "apply"};
+    const lineupRequests = (result) => result.requests.filter((request) => request.url && new URL(request.url).pathname === "/2026/lineup").map((request) => request.method || "GET");
+    const once = run({scenario: {...backups(EARLY), turnedAway: {"/2026/lineup": 1}}, files: EARLY_FILES, env: apply, now: MID_WEEK});
+    assert.equal(once.status, 0, once.stdout);
+    assert.deepEqual(lineupRequests(once), ["GET", "POST", "GET", "POST"]);
+    assert.ok(once.entries.includes("Backup starters: set Beta's week 6 lineup: Josh Allen started for Tyler Warren, who was inactive."), once.entries.join("\n"));
+    // each time: something's broken, the next run tries again
+    const always = run({scenario: {...backups(EARLY), turnedAway: {"/2026/lineup": 3}}, files: EARLY_FILES, env: apply, now: MID_WEEK});
+    assert.equal(always.status, 1);
+    assert.equal(lineupRequests(always).length, 6);
+    assert.ok(always.entries.some((entry) => entry.startsWith("Backup starters: week 6 stopped: MFL's Submit Lineup form failed: MFL turned it away")), always.entries.join("\n"));
+});
+
+test("backup starters: a team without a matchup in a playoff week has its lineup read too", () => {
+    const scenario = backups();
+    // nothing submitted, so MFL's results have the lineup, beside the matchups
+    const details = "/2026/options?L=48571&O=210&FRANCHISE=0002&W=6";
+    scenario.pages[details] = scenario.pages[details].replace(/<tr class="oddtablerow">[\s\S]*?<\/tr>/, "");
+    const beside = (results) => ({matchup: [], franchise: results.matchup[0].franchise});
+    scenario.exports["weeklyResults:6"] = beside(scenario.exports["weeklyResults:6"]);
+    scenario.recalculated["weeklyResults:6"] = beside(scenario.recalculated["weeklyResults:6"]);
+    const result = run({scenario, files: BACKUP_FILES, env: {...LOGIN, BACKUP_STARTERS: "apply"}});
+    assert.equal(result.status, 0, result.stdout);
+    assert.deepEqual(posted(result, "lineup").map(lineupOf), [[["QB0002", "13589"], ["WR0002", "200"]]]);
 });
 
 test("backup starters: a run that set the lineup but failed before recalculating is finished by the next", () => {

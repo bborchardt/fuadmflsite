@@ -97,7 +97,11 @@ export function choreContext({lib, session, run, config}) {
         return schedules.get(week);
     };
 
-    const weekResults = async (week) => asArray((await fetchFrom(host, "weeklyResults", {L: leagueId, W: week})).matchup).flatMap((matchup) => asArray(matchup.franchise));
+    // every team's: in a playoff week, those without a matchup are listed beside the matchups
+    const weekResults = async (week) => {
+        const results = await fetchFrom(host, "weeklyResults", {L: leagueId, W: week});
+        return [...asArray(results.matchup).flatMap((matchup) => asArray(matchup.franchise)), ...asArray(results.franchise)];
+    };
 
     // a chore that only logs says why, so a switch left off isn't taken for a dry run
     const wouldPrefix = (name) => (dryRun ? "Dry run: would" : `${name} isn't "apply": would`);
