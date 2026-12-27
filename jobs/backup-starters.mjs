@@ -46,7 +46,7 @@ const attribute = (tag, name) => {
 };
 
 // The commissioner's Submit Lineup form for a team's week: its own fields, and a box per player
-// that can start (a disabled one, a bye, has no name)
+// that can start (a disabled one, a bye, has no name). `checked`: the lineup MFL has now
 export function readLineupForm(html, {team, week}) {
     const form = [...String(html).matchAll(/<form\b[^>]*>[\s\S]*?<\/form>/gi)].map((match) => match[0])
         .find((each) => /\/lineup["']/.test(each.slice(0, 200)) && /name=["']?WEEK\b/.test(each));
@@ -55,6 +55,7 @@ export function readLineupForm(html, {team, week}) {
     }
     const fields = [];
     const boxes = new Map();
+    const checked = [];
     for (const tag of form.match(/<input\b[^>]*>/gi) || []) {
         const type = (attribute(tag, "type") || "text").toLowerCase();
         const name = attribute(tag, "name");
@@ -62,6 +63,9 @@ export function readLineupForm(html, {team, week}) {
             fields.push([name, attribute(tag, "value") || ""]);
         } else if (type === "checkbox" && name) {
             boxes.set(attribute(tag, "value"), name);
+            if (/\schecked\b/i.test(tag)) {
+                checked.push(attribute(tag, "value"));
+            }
         }
     }
     const source = /<select\b[^>]*name=["']?PROJSRC[\s\S]*?<\/select>/i.exec(form);
@@ -73,7 +77,7 @@ export function readLineupForm(html, {team, week}) {
     if (own.FRANCHISE !== team || Number(own.WEEK) !== week) {
         throw new Error(`MFL's Submit Lineup page gave team ${own.FRANCHISE}, week ${own.WEEK}, not team ${team}, week ${week}`);
     }
-    return {fields, boxes};
+    return {fields, boxes, checked};
 }
 
 // the form's fields for a lineup of these players
@@ -112,30 +116,9 @@ export const sameLineup = (a, b) => a.length === b.length && a.every((id) => b.i
 // a team's starters in MFL's saved results for a week
 export const startersIn = (results, team) => String((results.find((each) => each.id === team) || {}).starters || "").split(",").filter(Boolean);
 
-// What a team's week comes to (bylaw 16.5), once its pairs stand: `change`, the lineup to put in
-// ({lineup, submit, what}; `submit` false when only the week's recalculation is still to come), or
-// null; `flags`, for the commissioner; and `notes`, for the log, the pairs that changed nothing and
-// why. `submissions`: the week's Lineup Details, with times in seconds and starters as ids;
-// `statuses`: nflverse's (weekStatuses); `rules`, `lineupAt` and `weekLineup` are the version's lib's.
-// `results` reads MFL as needed: `saved()` the week's results, `lastWeek()` the week before's,
-// `scores(ids)` the players' scores ([{id, score}]).
-export async function teamChange({team, week, pairs, submissions, statuses, positionOf, rules, kickoffOf, nameOf}, {lineupAt, weekLineup}, results) {
-    const flags = [];
-    const flag = (why) => flags.push(why);
-    // MFL's page not read as expected: something broken, not the team's to settle (`misread`)
-    if (submissions.some((submission) => submission.unread || submission.at === null)) {
-        return {flags, misread: "a lineup on MFL's Lineup Details couldn't be read", change: null, notes: []};
-    }
-    if (submissions.some((submission) => submission.starters.includes(undefined))) {
-        return {flags, misread: "a lineup on MFL's Lineup Details names a player not on the team's roster that week", change: null, notes: []};
-    }
-    const saved = startersIn(await results.saved(), team);
-    // without a lineup of the week's, MFL keeps last week's: what it scored, when nothing
-    // was submitted all week, else last week's result
-    const carried = submissions.length ? startersIn(week > 1 ? await results.lastWeek() : [], team) : saved;
-    // MFL's own record of what the team's lineup was, unless the job's change is still to be scored
-    const latest = submissions.filter((submission) => !submission.failed).at(-1);
-    const final = latest && latest.commish || !saved.length ? lineupAt(submissions, Infinity, carried) : saved;
+// The pairs that count by the lineup at their deadline and whose players' status nflverse has, each
+// with that lineup (`starting`), and `out`, their players who can't play; `flag` hears why one doesn't
+async function pairsInEffect({pairs, week, submissions, carried, statuses, nameOf, flag}, lineupAt, readScores) {
     const usable = [];
     for (const pair of pairs) {
         const starting = lineupAt(submissions, pair.deadline, carried);
@@ -163,7 +146,7 @@ export async function teamChange({team, week, pairs, submissions, statuses, posi
     const out = new Set([...usable.map((pair) => pair.starter).filter((id) => statuses.get(id).status === "INA"),
         ...usable.map((pair) => pair.backup).filter((id) => (statuses.get(id) || {}).status !== "ACT")]);
     if (out.size) {
-        const scores = await results.scores([...out]);
+        const scores = await readScores([...out]);
         for (const id of [...out]) {
             const score = Number((scores.find((each) => each.id === id) || {}).score);
             if (score > 0) {
@@ -172,6 +155,34 @@ export async function teamChange({team, week, pairs, submissions, statuses, posi
             }
         }
     }
+    return {usable, out};
+}
+
+// What a team's week comes to (bylaw 16.5), once its pairs stand: `change`, the lineup to put in
+// ({lineup, submit, what}; `submit` false when only the week's recalculation is still to come), or
+// null; `flags`, for the commissioner; and `notes`, for the log, the pairs that changed nothing and
+// why. `submissions`: the week's Lineup Details, with times in seconds and starters as ids;
+// `statuses`: nflverse's (weekStatuses); `rules`, `lineupAt` and `weekLineup` are the version's lib's.
+// `results` reads MFL as needed: `saved()` the week's results, `lastWeek()` the week before's,
+// `scores(ids)` the players' scores ([{id, score}]).
+export async function teamChange({team, week, pairs, submissions, statuses, positionOf, rules, kickoffOf, nameOf}, {lineupAt, weekLineup}, results) {
+    const flags = [];
+    const flag = (why) => flags.push(why);
+    // MFL's page not read as expected: something broken, not the team's to settle (`misread`)
+    if (submissions.some((submission) => submission.unread || submission.at === null)) {
+        return {flags, misread: "a lineup on MFL's Lineup Details couldn't be read", change: null, notes: []};
+    }
+    if (submissions.some((submission) => submission.starters.includes(undefined))) {
+        return {flags, misread: "a lineup on MFL's Lineup Details names a player not on the team's roster that week", change: null, notes: []};
+    }
+    const saved = startersIn(await results.saved(), team);
+    // without a lineup of the week's, MFL keeps last week's: what it scored, when nothing
+    // was submitted all week, else last week's result
+    const carried = submissions.length ? startersIn(week > 1 ? await results.lastWeek() : [], team) : saved;
+    // MFL's own record of what the team's lineup was, unless the job's change is still to be scored
+    const latest = submissions.filter((submission) => !submission.failed).at(-1);
+    const final = latest && latest.commish || !saved.length ? lineupAt(submissions, Infinity, carried) : saved;
+    const {usable, out} = await pairsInEffect({pairs, week, submissions, carried, statuses, nameOf, flag}, lineupAt, results.scores);
     // a pair left as it was, for the log, so a request read is seen to have been
     const notes = usable.flatMap((pair) => {
         if (statuses.get(pair.starter).status === "ACT") {
@@ -196,6 +207,38 @@ export async function teamChange({team, week, pairs, submissions, statuses, posi
         ? {lineup: result.lineup, submit: !sameLineup(result.lineup, final), what: changeText({swaps, restored: result.restored}, nameOf)}
         : null;
     return {flags, change, notes};
+}
+
+// The swaps to make while the week goes on, as teamChange's {lineup, what}, or null: only of pairs
+// whose games are both over (`over(id)`: his game is, and nflverse has his team's list), and only ones
+// the week's end makes too, however the other locked pairs turn out. Anything else, a lineup to put
+// back or to flag included, is the week's end's. A pair not locked yet can't change one of these: both
+// its games are later, and weekLineup goes by kickoff.
+export async function earlyChange({team, week, pairs, submissions, statuses, positionOf, rules, kickoffOf, nameOf, over, now}, {fits, lineupAt, weekLineup}, results) {
+    if (submissions.some((submission) => submission.unread || submission.at === null || submission.starters.includes(undefined))) {
+        return null;
+    }
+    const isOver = (pair) => over(pair.starter) && over(pair.backup);
+    if (!pairs.some(isOver)) {
+        return null;
+    }
+    // without a lineup of the week's, MFL's results have the one it carried from last week
+    const carried = submissions.length ? startersIn(week > 1 ? await results.lastWeek() : [], team) : startersIn(await results.saved(), team);
+    const final = lineupAt(submissions, Infinity, carried);
+    const {usable, out} = await pairsInEffect({pairs: pairs.filter(isOver), week, submissions, carried, statuses, nameOf, flag: () => {}}, lineupAt, results.scores);
+    let swaps = usable.filter((pair) => out.has(pair.starter) && !out.has(pair.backup) && final.includes(pair.starter) && !final.includes(pair.backup));
+    if (!swaps.length) {
+        return null;
+    }
+    const waiting = pairs.filter((pair) => !isOver(pair) && pair.deadline <= now).map((pair) => ({...pair, starting: lineupAt(submissions, pair.deadline, carried)}));
+    // every way the waiting pairs can turn out: each swapped or not
+    for (let ways = 0; ways < 2 ** waiting.length; ways++) {
+        const swapped = waiting.filter((pair, i) => Math.floor(ways / 2 ** i) % 2).map((pair) => pair.starter);
+        const end = weekLineup({pairs: [...usable, ...waiting], final, out: new Set([...out, ...swapped]), positionOf, rules, kickoff: kickoffOf});
+        swaps = swaps.filter((pair) => end.swaps.some((each) => each.starter === pair.starter));
+    }
+    const lineup = final.map((id) => (swaps.find((pair) => pair.starter === id) || {backup: id}).backup);
+    return swaps.length && fits(lineup.map(positionOf), rules) ? {final, lineup, what: changeText({swaps, restored: []}, nameOf)} : null;
 }
 
 // The week whose games are still to come at a moment (seconds), or null after the championship: a post
@@ -272,12 +315,14 @@ export async function loadNflverse(season) {
 
 // Bylaw 16.5: once a week's games are over and nflverse has every team's inactive list, each team's
 // backups for inactive starters go in, each pair locked as it was at its deadline, and the week is
-// recalculated. Resolves to {changed, openFrom}: whether league-data changed, and the first week
-// whose backups are still to go in, which payouts wait for. docs/design.md has the rules.
+// recalculated. Before that, each run puts in the backups that are already certain (earlyChange),
+// which MFL scores as it does any lineup, and leaves the week open. Resolves to {changed, openFrom}:
+// whether league-data changed, and the first week whose backups are still to go in, which payouts wait
+// for. docs/design.md has the rules.
 export async function run(ctx, {league, playerNames, built}) {
     const {lib, session, loggedIn, dryRun, now, season, host, leagueId, dataIsThisLeagues, backupsOff, log, choreLog, needsAttention, forCommissioner, fetchFrom, weekResults} = ctx;
     const {GAME_HOURS, asArray, displayName} = lib.mfl;
-    const {THREAD_TITLE, backupMessages, lineupAt, lineupRules, matchPlayer, namedWeek, pairDeadline, postAsks, postWeek, readLineupDetails, readTopicPage,
+    const {THREAD_TITLE, backupMessages, fits, lineupAt, lineupRules, matchPlayer, namedWeek, pairDeadline, postAsks, postWeek, readLineupDetails, readTopicPage,
         sourceRequests, standingPairs, weekLineup} = lib.backups;
     const {DEFAULT_END_WEEK} = lib.rules;
     const {WEEK_ROSTERS} = lib.shapes;
@@ -390,7 +435,29 @@ export async function run(ctx, {league, playerNames, built}) {
         everyone = everyone || new Map([...playerNames].map(([id, player]) => [`${player.name}|${player.position}`, id]));
         return everyone;
     };
-    const weeks = [...new Set([...byWeek.keys(), ...Array.from({length: Math.max(0, current - 1)}, (_, i) => i + 1)])]
+    const lineupForm = async (team, week, headers) => readLineupForm(await session.page(`/${season}/lineup?L=${leagueId}&WEEK=${week}&F=${team}`, `Submit Lineup for team ${team}, week ${week}`, headers), {team, week});
+    const makeEarlySwaps = async (week, swaps) => {
+        if (!swaps.length) {
+            log(`Backup starters: week ${week} isn't over, and no other swap is certain yet.`);
+            return;
+        }
+        if (!applyBackups) {
+            swaps.forEach(({name, what}) => log(`Backup starters: ${dryRun ? "dry run, would" : `BACKUP_STARTERS isn't "apply": would`} set ${name}'s week ${week} lineup: ${what}.`));
+            return;
+        }
+        const headers = await session.asCommissioner(season);
+        for (const {team, name, final, lineup, what, message} of swaps) {
+            const form = await lineupForm(team, week, headers);
+            // the member can be changing the rest of it meanwhile: theirs goes first
+            if (!sameLineup(form.checked, final) || lineup.some((id) => !form.boxes.has(id))) {
+                log(`Backup starters: ${name}'s week ${week} lineup isn't as it was read, or MFL's form can't take the backup, so it's left for the next run (${what}).`);
+                continue;
+            }
+            await mflForm({what: "Submit Lineup", path: `/${season}/lineup`, fields: lineupFields(form, lineup, message), ok: lineupSaved}, {dryRun, host, headers, fetchImpl: session.ask});
+            choreLog(`Backup starters: set ${name}'s week ${week} lineup: ${what}.`);
+        }
+    };
+    const weeks = [...new Set([...byWeek.keys(), ...Array.from({length: Math.min(current, championship)}, (_, i) => i + 1)])]
         .filter((week) => !done.has(week)).sort((a, b) => a - b);
     for (const week of weeks) {
         // a week that fails is flagged and left for the next run; the others go on
@@ -401,8 +468,11 @@ export async function run(ctx, {league, playerNames, built}) {
                 continue;
             }
             const end = Math.max(...games.map((game) => Number(game.kickoff))) + GAME_HOURS * 3600;
-            if (!(end * 1000 < now.getTime())) {
-                log(`Backup starters: week ${week}'s games aren't over yet.`);
+            const gameOver = (game) => (Number(game.kickoff) + GAME_HOURS * 3600) * 1000 < now.getTime();
+            // some of the week's games over, not all
+            const early = !(end * 1000 < now.getTime());
+            if (early && !games.some(gameOver)) {
+                log(`Backup starters: none of week ${week}'s games are over yet.`);
                 continue;
             }
             // every team's lineups for the week, each with its Optional Message
@@ -427,14 +497,16 @@ export async function run(ctx, {league, playerNames, built}) {
             }
             // a week without backups doesn't wait for nflverse
             if (!sources.size) {
-                settled.push(week);
+                if (!early) {
+                    settled.push(week);
+                }
                 continue;
             }
             const {rosters: rosterRows, ids} = await nflverseFiles();
             const {statuses, reported} = weekStatuses(rosterRows, ids, week);
             const playing = games.flatMap((game) => asArray(game.team).map((team) => team.id));
             const missing = playing.filter((team) => !reported.has(team));
-            if (missing.length) {
+            if (missing.length && !early) {
                 const days = (now.getTime() / 1000 - end) / 86400;
                 const message = `Backup starters: nflverse doesn't have week ${week}'s inactive players for ${missing.join(", ")} yet`;
                 if (days > 4) {
@@ -445,8 +517,9 @@ export async function run(ctx, {league, playerNames, built}) {
                 continue;
             }
             const teamOf = (id) => (statuses.get(id) || {}).team || (playerNames.get(id) || {}).team;
+            const gameOf = (id) => games.find((each) => asArray(each.team).some((team) => team.id === teamOf(id)));
             const kickoffOf = (id) => {
-                const game = games.find((each) => asArray(each.team).some((team) => team.id === teamOf(id)));
+                const game = gameOf(id);
                 return game ? Number(game.kickoff) : null;
             };
             const rostersThen = asArray((await fetchFrom(host, "rosters", {L: leagueId, W: week}, "rosters", season, WEEK_ROSTERS)).franchise);
@@ -456,7 +529,9 @@ export async function run(ctx, {league, playerNames, built}) {
             const problems = [];
             for (const [team, teamSources] of sources) {
                 const name = teamNames.get(team) || team;
-                const flag = (why) => problems.push(`${name}, week ${week}: ${why}`);
+                // what a request comes to is told once, at the week's end
+                const flag = (why) => (early ? null : problems.push(`${name}, week ${week}: ${why}`));
+                const tell = early ? () => {} : choreLog;
                 const roster = asArray((rostersThen.find((each) => each.id === team) || {}).player)
                     .map((entry) => ({id: entry.id, name: (playerNames.get(entry.id) || {name: ""}).name}));
                 const who = (phrase, source) => {
@@ -466,7 +541,7 @@ export async function run(ctx, {league, playerNames, built}) {
                     }
                     // a player since dropped or traded: what named him no longer applies
                     if (!found.ambiguous && formerPlayer(phrase)) {
-                        choreLog(`Backup starters: ${name}, week ${week}: "${phrase.trim()}" in ${source.label} isn't on the team, so that request doesn't apply.`);
+                        tell(`Backup starters: ${name}, week ${week}: "${phrase.trim()}" in ${source.label} isn't on the team, so that request doesn't apply.`);
                         return null;
                     }
                     flag(`couldn't tell who "${phrase.trim()}" is in ${source.label}${found.ambiguous ? ` (${found.ambiguous.map((player) => displayName(player.name)).join(" or ")})` : ""}`);
@@ -487,7 +562,7 @@ export async function run(ctx, {league, playerNames, built}) {
                     if (!request.noGame && !request.source.dated) {
                         flag(`${why}; ${request.source.label} names no week, so it was taken as week ${week}'s`);
                     } else {
-                        choreLog(`Backup starters: ${name}, week ${week}: ${why}.`);
+                        tell(`Backup starters: ${name}, week ${week}: ${why}.`);
                     }
                 }
                 if (!pairs.length) {
@@ -498,7 +573,8 @@ export async function run(ctx, {league, playerNames, built}) {
                     || roster.find((player) => player.name === entry.name) || {}).id || anyPlayer().get(`${entry.name}|${entry.pos}`);
                 const submissions = (details.get(team) || [])
                     .map((submission) => ({...submission, at: mflTime(submission.at), starters: submission.starters.map(byName)}));
-                const {flags, misread, change, notes} = await teamChange({team, week, pairs, submissions, statuses, positionOf, rules, kickoffOf, nameOf}, {lineupAt, weekLineup}, {
+                const facts = {team, week, pairs, submissions, statuses, positionOf, rules, kickoffOf, nameOf};
+                const results = {
                     saved: async () => {
                         if (savedResults === null) {
                             savedResults = await weekResults(week);
@@ -512,7 +588,17 @@ export async function run(ctx, {league, playerNames, built}) {
                         return lastWeek;
                     },
                     scores: async (ids) => asArray((await fetchFrom(host, "playerScores", {L: leagueId, W: week, PLAYERS: ids.join(",")})).playerScore)
-                });
+                };
+                if (early) {
+                    const over = (id) => Boolean(gameOf(id)) && gameOver(gameOf(id)) && reported.has(teamOf(id));
+                    const swap = await earlyChange({...facts, over, now: now.getTime() / 1000}, {fits, lineupAt, weekLineup}, results);
+                    if (swap) {
+                        const latest = submissions.filter((submission) => !submission.failed).at(-1);
+                        changed.push({team, name, ...swap, message: latest ? latest.message : ""});
+                    }
+                    continue;
+                }
+                const {flags, misread, change, notes} = await teamChange(facts, {lineupAt, weekLineup}, results);
                 flags.forEach(flag);
                 if (misread) {
                     needsAttention(`Backup starters: ${name}, week ${week}: ${misread}.`);
@@ -521,6 +607,10 @@ export async function run(ctx, {league, playerNames, built}) {
                 if (change) {
                     changed.push({team, name, ...change});
                 }
+            }
+            if (early) {
+                await makeEarlySwaps(week, changed);
+                continue;
             }
             for (const problem of problems) {
                 forCommissioner(`Backup starters: ${problem}.`);
@@ -535,7 +625,7 @@ export async function run(ctx, {league, playerNames, built}) {
                 const unsaved = new Set();
                 const skipped = new Set();
                 for (const each of changed.filter((entry) => entry.submit)) {
-                    const form = readLineupForm(await session.page(`/${season}/lineup?L=${leagueId}&WEEK=${week}&F=${each.team}`, `Submit Lineup for team ${each.team}, week ${week}`, headers), {team: each.team, week});
+                    const form = await lineupForm(each.team, week, headers);
                     // a player on a bye, or gone from the team since, has no box: the commissioner's to finish
                     const missing = each.lineup.filter((id) => !form.boxes.has(id));
                     if (missing.length) {

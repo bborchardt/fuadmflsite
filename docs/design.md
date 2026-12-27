@@ -674,6 +674,15 @@ mode, translation, content blockers, password managers). Items marked *(to do)* 
   or a backup claimed twice flags, never guessed, as is a late request in a post naming no week (it
   may have meant the next); a name of a player no longer on the team is logged, as a lineup message
   carried forward can name one.
+  - While the week goes on, each run after its first game puts in the backups that are already certain
+    (`earlyChange`), so MFL scores them as it does any lineup and nothing is recalculated. A pair is
+    looked at once both its games are over and nflverse has both teams' lists; its swap is made only if
+    the week's end would make it however the team's other locked pairs turn out (a backup claimed
+    twice, the last place at a position). Anything else waits for the week's end, which checks every
+    lineup afresh: a locked player to put back, a flag, or why a pair did nothing. The rest of the
+    lineup stays the member's: the job submits theirs with the one change and their last message, and
+    leaves it for the next run if MFL's form shows another lineup than the one it read. A lineup saved
+    later that undoes the swap is swapped again by the next run.
   - A lineup message counts only when it reads as backups ("If … is out, start …", "No backups"), so
     one an app leaves empty or writes for itself changes nothing. It's the lineup's week's, unless it
     names another week, when it's one carried forward and changes nothing either; one the same as
