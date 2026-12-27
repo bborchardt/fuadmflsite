@@ -116,6 +116,20 @@ export const sameLineup = (a, b) => a.length === b.length && a.every((id) => b.i
 // a team's starters in MFL's saved results for a week
 export const startersIn = (results, team) => String((results.find((each) => each.id === team) || {}).starters || "").split(",").filter(Boolean);
 
+// The lineup a team had before its first of the week, as MFL keeps last week's: what MFL's results have,
+// when nothing was submitted all week, else last week's result. When the first is the job's own, with a
+// mid-week swap in it, it's that one without the swap.
+async function carriedLineup({team, week, pairs, submissions, statuses}, results) {
+    if (!submissions.length) {
+        return startersIn(await results.saved(), team);
+    }
+    const first = submissions.find((submission) => !submission.failed);
+    const swapped = first && first.commish ? pairs.filter((pair) => (statuses.get(pair.starter) || {}).status === "INA"
+        && first.starters.includes(pair.backup) && !first.starters.includes(pair.starter)) : [];
+    return swapped.length ? first.starters.map((id) => (swapped.find((pair) => pair.backup === id) || {starter: id}).starter)
+        : startersIn(week > 1 ? await results.lastWeek() : [], team);
+}
+
 // The pairs that count by the lineup at their deadline and whose players' status nflverse has, each
 // with that lineup (`starting`), and `out`, their players who can't play; `flag` hears why one doesn't
 async function pairsInEffect({pairs, week, submissions, carried, statuses, nameOf, flag}, lineupAt, readScores) {
@@ -176,9 +190,7 @@ export async function teamChange({team, week, pairs, submissions, statuses, posi
         return {flags, misread: "a lineup on MFL's Lineup Details names a player not on the team's roster that week", change: null, notes: []};
     }
     const saved = startersIn(await results.saved(), team);
-    // without a lineup of the week's, MFL keeps last week's: what it scored, when nothing
-    // was submitted all week, else last week's result
-    const carried = submissions.length ? startersIn(week > 1 ? await results.lastWeek() : [], team) : saved;
+    const carried = await carriedLineup({team, week, pairs, submissions, statuses}, results);
     // MFL's own record of what the team's lineup was, unless the job's change is still to be scored
     const latest = submissions.filter((submission) => !submission.failed).at(-1);
     const final = latest && latest.commish || !saved.length ? lineupAt(submissions, Infinity, carried) : saved;
@@ -222,8 +234,7 @@ export async function earlyChange({team, week, pairs, submissions, statuses, pos
     if (!pairs.some(isOver)) {
         return null;
     }
-    // without a lineup of the week's, MFL's results have the one it carried from last week
-    const carried = submissions.length ? startersIn(week > 1 ? await results.lastWeek() : [], team) : startersIn(await results.saved(), team);
+    const carried = await carriedLineup({team, week, pairs, submissions, statuses}, results);
     const final = lineupAt(submissions, Infinity, carried);
     const unswapped = (pair) => final.includes(pair.starter) && !final.includes(pair.backup);
     // nothing left to swap: MFL isn't asked for scores

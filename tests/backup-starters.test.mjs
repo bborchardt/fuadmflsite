@@ -111,6 +111,15 @@ test("a team's week: an active starter, or one nflverse can't vouch for, keeps h
     assert.deepEqual([scored.flags, scored.change], [["nflverse lists T1 as inactive, but he scored 4.5, so he's taken as active"], null]);
 });
 
+test("a team's week: with the job's mid-week swap the week's only lineup, its other pairs count by the lineup carried before it", async () => {
+    const swapped = {at: 2000, starters: ["q1", "q2"], commish: true};
+    const {change, flags, reads} = await changeOf({statuses: {t1: {status: "INA"}, q2: {status: "ACT"}}, saved: "q1,q2,", submissions: [swapped]});
+    assert.deepEqual([change, flags], [null, []]);
+    assert.ok(!reads.includes("lastWeek"));
+    // the commissioner's own lineup, with no swap in it, says nothing of the one before
+    assert.ok((await changeOf({statuses: {t1: {status: "ACT"}, q2: {status: "ACT"}}, saved: "q1,q2,", submissions: [swapped]})).reads.includes("lastWeek"));
+});
+
 test("a team's week: a pair that changes nothing says why, for the log", async () => {
     const active = await changeOf({statuses: {t1: {status: "ACT"}, q2: {status: "ACT"}}});
     assert.deepEqual([active.change, active.notes], [null, ["T1 was active, so Q2 wasn't started for him"]]);
@@ -153,6 +162,10 @@ test("mid-week: a backup goes in once both games are over, the member's later ch
     assert.deepEqual(await earlyOf({since: [{at: 3000, starters: ["q1", "t1", "w2", "r1"]}]}), ["q1", "q2", "w2", "r1"]);
     // nothing submitted this week: the lineup MFL carried
     assert.deepEqual(await earlyOf({submissions: []}), ["q1", "q2", "w1", "r1"]);
+    // and the week's first is the job's own swap: another pair still counts by the one carried, not last
+    // week's result (q3 starting, q1 not)
+    assert.deepEqual(await earlyOf({submissions: [{at: 3000, commish: true, starters: ["q1", "q2", "w1", "r1"]}], out: ["t1", "q1"], over: ["t1", "q2", "q1", "w2"],
+        pairs: [["t1", "q2", 1000], ["q1", "w2", 1000]]}), ["w2", "q2", "w1", "r1"]);
     // done already, and done again when a later lineup undoes it
     const swapped = {at: 3000, commish: true, starters: ["q1", "q2", "w1", "r1"]};
     scoresRead = 0;
@@ -170,6 +183,7 @@ test("mid-week: what isn't certain waits for the week's end", async () => {
     assert.equal(await earlyOf({since: [{at: 3000, starters: ["q1", "w1", "w2", "r1"]}]}), null);
     // a lineup it can't read, or naming a player it can't place
     assert.equal(await earlyOf({since: [{at: null, starters: []}]}), null);
+    assert.equal(await earlyOf({since: [{at: 3000, starters: ["q1", "t1", "w1", "r1"], unread: true}]}), null);
     assert.equal(await earlyOf({since: [{at: 3000, starters: ["q1", "t1", undefined, "r1"]}]}), null);
     // q3's place is certain, but whose it is isn't: q1's or, once w4 has played, q2's; alone it'd be a third QB
     assert.equal(await earlyOf({lineup: ["q1", "q2", "t1", "r1"], out: ["q1", "t1"], over: ["q1", "q2", "q3", "t1", "w3"], kickoffs: {q2: 1200},
