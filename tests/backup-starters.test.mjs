@@ -131,18 +131,19 @@ test("a team's week: a Lineup Details row it can't read stops the team, asking M
 
 // Mid-week (now 5000): t1's and q2's games are over, w1's and w2's aren't. The team starts q1, t1, w1
 // and r1 (QB 1-2, TE 0-1, WR 0-2, RB 1), and t1 was inactive.
+let scoresRead = 0;
 const earlyOf = async ({pairs = [["t1", "q2", 1000]], lineup = ["q1", "t1", "w1", "r1"], since = [], out = ["t1"], over = ["t1", "q2"], kickoffs = {}, submissions} = {}) => {
     const position = (id) => ({q: "QB", t: "TE", w: "WR", r: "RB"}[id[0]]);
     const {lineup: change = null} = await earlyChange({
         team: "0002", week: 6, submissions: submissions || [{at: 500, starters: lineup}, ...since],
-        statuses: new Map(["q1", "q2", "q3", "t1", "w1", "w2", "r1"].map((id) => [id, {status: out.includes(id) ? "INA" : "ACT"}])),
+        statuses: new Map(["q1", "q2", "q3", "t1", "w1", "w2", "w3", "w4", "r1"].map((id) => [id, {status: out.includes(id) ? "INA" : "ACT"}])),
         pairs: pairs.map(([starter, backup, deadline]) => ({starter, backup, at: 400, deadline})),
         positionOf: position, rules: lineupRules({starters: {count: "4", position: Object.entries({QB: "1-2", TE: "0-1", WR: "0-2", RB: "1"}).map(([name, limit]) => ({name, limit}))}}),
         kickoffOf: (id) => kickoffs[id] || (over.includes(id) ? 1300 : 6000), nameOf: (id) => id, over: (id) => over.includes(id), now: 5000
     }, {fits, lineupAt, weekLineup}, {
         saved: async () => [{id: "0002", starters: lineup.join(",")}],
         lastWeek: async () => [{id: "0002", starters: "q3,t1,w1,r1"}],
-        scores: async () => []
+        scores: async () => (scoresRead++, [])
     }) || {};
     return change;
 };
@@ -154,7 +155,9 @@ test("mid-week: a backup goes in once both games are over, the member's later ch
     assert.deepEqual(await earlyOf({submissions: []}), ["q1", "q2", "w1", "r1"]);
     // done already, and done again when a later lineup undoes it
     const swapped = {at: 3000, commish: true, starters: ["q1", "q2", "w1", "r1"]};
+    scoresRead = 0;
     assert.equal(await earlyOf({since: [swapped]}), null);
+    assert.equal(scoresRead, 0);
     assert.deepEqual(await earlyOf({since: [swapped, {at: 4000, starters: ["q1", "t1", "w1", "r1"]}]}), ["q1", "q2", "w1", "r1"]);
 });
 
@@ -165,8 +168,12 @@ test("mid-week: what isn't certain waits for the week's end", async () => {
     assert.equal(await earlyOf({over: ["t1"]}), null);
     // a locked pair changed since is put back at the week's end
     assert.equal(await earlyOf({since: [{at: 3000, starters: ["q1", "w1", "w2", "r1"]}]}), null);
-    // a lineup it can't read
+    // a lineup it can't read, or naming a player it can't place
     assert.equal(await earlyOf({since: [{at: null, starters: []}]}), null);
+    assert.equal(await earlyOf({since: [{at: 3000, starters: ["q1", "t1", undefined, "r1"]}]}), null);
+    // q3's place is certain, but whose it is isn't: q1's or, once w4 has played, q2's; alone it'd be a third QB
+    assert.equal(await earlyOf({lineup: ["q1", "q2", "t1", "r1"], out: ["q1", "t1"], over: ["q1", "q2", "q3", "t1", "w3"], kickoffs: {q2: 1200},
+        pairs: [["q2", "w4", 1000], ["q1", "w3", 1000], ["t1", "q3", 1000]]}), null);
     // the same backup for another starter, still to play: neither goes in (16.5.2)
     assert.equal(await earlyOf({pairs: [["t1", "q2", 1000], ["w1", "q2", 1000]]}), null);
     // another locked pair, whose starter played first, may take the last QB place; one who plays later can't

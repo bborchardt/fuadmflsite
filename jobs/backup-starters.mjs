@@ -225,8 +225,13 @@ export async function earlyChange({team, week, pairs, submissions, statuses, pos
     // without a lineup of the week's, MFL's results have the one it carried from last week
     const carried = submissions.length ? startersIn(week > 1 ? await results.lastWeek() : [], team) : startersIn(await results.saved(), team);
     const final = lineupAt(submissions, Infinity, carried);
+    const unswapped = (pair) => final.includes(pair.starter) && !final.includes(pair.backup);
+    // nothing left to swap: MFL isn't asked for scores
+    if (!pairs.some((pair) => isOver(pair) && unswapped(pair))) {
+        return null;
+    }
     const {usable, out} = await pairsInEffect({pairs: pairs.filter(isOver), week, submissions, carried, statuses, nameOf, flag: () => {}}, lineupAt, results.scores);
-    let swaps = usable.filter((pair) => out.has(pair.starter) && !out.has(pair.backup) && final.includes(pair.starter) && !final.includes(pair.backup));
+    let swaps = usable.filter((pair) => out.has(pair.starter) && !out.has(pair.backup) && unswapped(pair));
     if (!swaps.length) {
         return null;
     }
@@ -448,26 +453,30 @@ export async function run(ctx, {league, playerNames, built}) {
             return;
         }
         const headers = await session.asCommissioner(season);
-        for (const {team, name, final, lineup, what, message} of swaps) {
+        const swapIn = async ({team, name, final, lineup, what, message}) => {
             // the member can be changing the rest of it meanwhile, and theirs goes first: a post MFL
             // turns away isn't sent again before the lineup is read again
             for (let tries = 3; tries > 0; tries--) {
                 const form = await lineupForm(team, week, headers);
                 if (!sameLineup(form.checked, final) || lineup.some((id) => !form.boxes.has(id))) {
                     log(`Backup starters: ${name}'s week ${week} lineup isn't as it was read, or MFL's form can't take the backup, so it's left for the next run (${what}).`);
-                    break;
+                    return;
                 }
                 try {
                     await mflForm({what: "Submit Lineup", path: `/${season}/lineup`, fields: lineupFields(form, lineup, message), ok: lineupSaved},
                         {dryRun, host, headers, fetchImpl: (url, init) => session.ask(url, init, {waits: []})});
                     choreLog(`Backup starters: set ${name}'s week ${week} lineup: ${what}.`);
-                    break;
+                    return;
                 } catch (error) {
                     if (!(error.cause && error.cause.fromMfl) || tries === 1) {
                         throw error;
                     }
                 }
             }
+        };
+        for (const swap of swaps) {
+            // one team's failure doesn't hold up the others'
+            await swapIn(swap).catch((error) => needsAttention(`Backup starters: ${swap.name}'s week ${week} lineup wasn't set (${swap.what}); the next run tries again: ${error.message}`));
         }
     };
     const weeks = [...new Set([...byWeek.keys(), ...Array.from({length: Math.min(current, championship)}, (_, i) => i + 1)])]

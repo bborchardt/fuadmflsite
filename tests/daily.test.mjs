@@ -1309,7 +1309,20 @@ test("backup starters: a mid-week lineup MFL turns away is read again before it'
     const always = run({scenario: {...backups(EARLY), turnedAway: {"/2026/lineup": 3}}, files: EARLY_FILES, env: apply, now: MID_WEEK});
     assert.equal(always.status, 1);
     assert.equal(lineupRequests(always).length, 6);
-    assert.ok(always.entries.some((entry) => entry.startsWith("Backup starters: week 6 stopped: MFL's Submit Lineup form failed: MFL turned it away")), always.entries.join("\n"));
+    assert.ok(always.entries.some((entry) => entry.startsWith("Backup starters: Beta's week 6 lineup wasn't set (Josh Allen started for Tyler Warren, who was inactive); the next run tries again: MFL's Submit Lineup form failed: MFL turned it away")), always.entries.join("\n"));
+
+    // Alpha's fails first: Beta's still goes in
+    const two = backups(EARLY);
+    two.exports["rosters:6"].franchise[0].player.push(...two.exports["rosters:6"].franchise[1].player);
+    const topic = "/2026/mb/topic_show.pl?bid=202648571&tid=8001";
+    two.pages[topic] = two.pages[topic] + two.pages[topic].replace("F=0002", "F=0001").replace("pid1", "pid2");
+    const details = "/2026/options?L=48571&O=210&FRANCHISE=0002&W=6";
+    two.pages[details.replace("0002", "0001")] = two.pages[details];
+    two.pages["/2026/lineup?L=48571&WEEK=6&F=0001"] = "<title>Submit Lineup</title>";
+    const both = run({scenario: two, files: EARLY_FILES, env: apply, now: MID_WEEK});
+    assert.equal(both.status, 1);
+    assert.ok(both.entries.some((entry) => /^Backup starters: Alpha's week 6 lineup wasn't set .*no lineup form/.test(entry)), both.entries.join("\n"));
+    assert.equal(posted(both, "lineup").length, 1);
 });
 
 test("backup starters: a team without a matchup in a playoff week has its lineup read too", () => {
