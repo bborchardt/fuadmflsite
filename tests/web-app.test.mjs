@@ -82,6 +82,8 @@ test("the page links the manifest, and the icon and name an iPhone takes, in pla
     assert.equal(touch[0].getAttribute("href"), `${ICONS}apple-touch-icon.png`);
     assert.equal(doc.querySelector('meta[name="apple-mobile-web-app-title"]').getAttribute("content"), "FUAD");
     assert.equal(doc.querySelector('meta[name="apple-mobile-web-app-capable"]').getAttribute("content"), "yes");
+    // no launch picture in a look it isn't drawn in
+    assert.equal(doc.querySelectorAll('link[rel="apple-touch-startup-image"]').length, 0);
     // Chrome's install bar stays away
     let prevented = false;
     browser.listeners.beforeinstallprompt({preventDefault: () => {
@@ -344,4 +346,39 @@ test("an iPhone's browser shows the steps, as it can't start them; nothing in it
     assert.equal(installBlock({standalone: false, maxTouchPoints: 0}).block.hidden, true);
     // Firefox: no offer, no step
     assert.equal(installBlock({userAgent: "Mozilla/5.0 Firefox/140.0"}).block.hidden, true);
+});
+
+test("the launch picture is linked for its own league and look alone, at its screen's exact size", () => {
+    const pictures = (doc) => [...doc.querySelectorAll('link[rel="apple-touch-startup-image"]')];
+    const doc = page("");
+    const browser = browserAt(`${ORIGIN}/2026/home/48571`);
+    // twice, as a page may link the app again: one picture
+    linkWebApp(doc, {context, wordmark: "FUAD", iconBase: ICONS, look: "night", browser});
+    linkWebApp(doc, {context, wordmark: "FUAD", iconBase: ICONS, look: "night", browser});
+    assert.deepEqual(pictures(doc).map((link) => [link.getAttribute("href"), link.getAttribute("media")]), [
+        [`${ICONS}launch-402x874.png`, "(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)"]
+    ]);
+    // another look, as its colours would flash before the page's: the picture goes
+    linkWebApp(doc, {context, wordmark: "FUAD", iconBase: ICONS, look: "day", browser});
+    assert.equal(pictures(doc).length, 0);
+    // another league's wordmark, as the picture's says FUAD
+    const other = page("");
+    linkWebApp(other, {context, wordmark: "MFL", iconBase: ICONS, look: "night", browser});
+    assert.equal(pictures(other).length, 0);
+});
+
+test("a look picked on the page relinks the launch picture, as the app may be added from that page next", async () => {
+    const pictures = (doc) => doc.querySelectorAll('link[rel="apple-touch-startup-image"]').length;
+    const doc = page("");
+    doc.documentElement.setAttribute("data-fuad-look", "night");
+    linkWebApp(doc, {context, wordmark: "FUAD", iconBase: ICONS, look: "night", browser: browserAt(`${ORIGIN}/2026/home/48571`)});
+    assert.equal(pictures(doc), 1);
+    // as applyLook marks a pick
+    const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
+    doc.documentElement.setAttribute("data-fuad-look", "day");
+    await settled();
+    assert.equal(pictures(doc), 0);
+    doc.documentElement.setAttribute("data-fuad-look", "night");
+    await settled();
+    assert.equal(pictures(doc), 1);
 });

@@ -13,6 +13,11 @@ const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 const YEAR = 365 * DAY;
 
+// the launch pictures (site/v2/app/launch-<width>x<height>.png, 3 pixels a point): the screens they're
+// for, in points, and the wordmark and look drawn in them, as a picture shows before the page can say
+// whose league it is or how it looks
+const LAUNCH_PICTURES = {screens: [[402, 874]], wordmark: "FUAD", look: "night"};
+
 // where the icon opens: a season's home page, as a launch
 const launchUrl = (origin, season, leagueId) => `${origin}/${season}/home/${leagueId}?${LAUNCH}=1`;
 
@@ -39,7 +44,31 @@ function meta(doc, name, content) {
     tag.setAttribute("content", content);
 }
 
-export function linkWebApp(doc, {context, wordmark, iconBase, browser = globalThis}) {
+// what an iPhone's app shows as it starts, in place of black until MFL's page can be drawn: the
+// frame without the page, so Home fills in over it. iOS shows one only at its screen's exact size
+// in pixels, and only from a file (from iOS 17.6.1, not a blob or data URL). Upright, for the
+// screens listed, and only for the league and look it's drawn in, so none flashes another's
+// wordmark or colours first; a page in another takes any away.
+function linkLaunchPictures(doc, {wordmark, iconBase, look}) {
+    const shown = wordmark === LAUNCH_PICTURES.wordmark && look === LAUNCH_PICTURES.look;
+    if (!shown) {
+        doc.querySelectorAll('link[rel="apple-touch-startup-image"]').forEach((picture) => picture.remove());
+    }
+    for (const [width, height] of shown ? LAUNCH_PICTURES.screens : []) {
+        const href = `${iconBase}launch-${width}x${height}.png`;
+        if (!doc.querySelector(`link[rel="apple-touch-startup-image"][href="${href}"]`)) {
+            const launch = doc.head.appendChild(doc.createElement("link"));
+            launch.setAttribute("rel", "apple-touch-startup-image");
+            launch.setAttribute("media", `(device-width: ${width}px) and (device-height: ${height}px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)`);
+            launch.setAttribute("href", href);
+        }
+    }
+}
+
+// pages whose look changes relink the launch pictures
+const watchedLooks = new WeakSet();
+
+export function linkWebApp(doc, {context, wordmark, iconBase, look = null, browser = globalThis}) {
     // a past season's page, once a newer season is known, offers the newer one, so it can't take an
     // installed app back a season
     const manifest = webAppManifest({
@@ -58,6 +87,15 @@ export function linkWebApp(doc, {context, wordmark, iconBase, browser = globalTh
         touch.setAttribute("rel", "apple-touch-icon");
     }
     touch.setAttribute("href", `${iconBase}apple-touch-icon.png`);
+    linkLaunchPictures(doc, {wordmark, iconBase, look});
+    // and again whenever the page's look changes (a pick on the team sheet, Franchise setup), as the app
+    // may be added from that page next
+    const Observer = doc.defaultView && doc.defaultView.MutationObserver;
+    if (Observer && !watchedLooks.has(doc)) {
+        watchedLooks.add(doc);
+        new Observer(() => linkLaunchPictures(doc, {wordmark, iconBase, look: doc.documentElement.getAttribute("data-fuad-look")}))
+            .observe(doc.documentElement, {attributes: true, attributeFilter: ["data-fuad-look"]});
+    }
     meta(doc, "apple-mobile-web-app-title", wordmark);
     // full screen on iPhones before iOS 26, which may not read the manifest
     meta(doc, "apple-mobile-web-app-capable", "yes");
