@@ -13,7 +13,7 @@ const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 const YEAR = 365 * DAY;
 
-// an iPhone's launch pictures (site/v2/app/launch-<width>x<height>@<scale>x.png, drawn by
+// an iPhone's launch pictures (site/v2/app/launch-<pixels wide>x<pixels high>.png, drawn by
 // tools/app-icons.py, whose LAUNCH_SCREENS these are): the screens upright, in points, and pixels a
 // point, and the wordmark drawn in them, as a picture shows before the page can say whose league it is
 const LAUNCH_PICTURES = {wordmark: "FUAD", screens: [
@@ -56,7 +56,7 @@ function linkLaunchPictures(doc, {wordmark, iconBase}) {
         return;
     }
     for (const [width, height, scale] of LAUNCH_PICTURES.screens) {
-        const href = `${iconBase}launch-${width}x${height}@${scale}x.png`;
+        const href = `${iconBase}launch-${width * scale}x${height * scale}.png`;
         if (!doc.querySelector(`link[rel="apple-touch-startup-image"][href="${href}"]`)) {
             const launch = doc.head.appendChild(doc.createElement("link"));
             launch.setAttribute("rel", "apple-touch-startup-image");

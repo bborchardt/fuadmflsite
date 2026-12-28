@@ -36,8 +36,9 @@ LAUNCH_SCREENS = [
 ]
 
 
+# named by the screen's size in pixels, with no "@", as an iPhone showed a picture named so and not one with it
 def launch_name(width, height, scale):
-    return f"launch-{width}x{height}@{scale}x.png"
+    return f"launch-{width * scale}x{height * scale}.png"
 
 PAGE = """<!doctype html>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&display=block" rel="stylesheet">
