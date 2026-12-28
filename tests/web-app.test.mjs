@@ -1,3 +1,4 @@
+import {readdirSync} from "node:fs";
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {parseHTML} from "./fixtures/dom.mjs";
@@ -82,8 +83,8 @@ test("the page links the manifest, and the icon and name an iPhone takes, in pla
     assert.equal(touch[0].getAttribute("href"), `${ICONS}apple-touch-icon.png`);
     assert.equal(doc.querySelector('meta[name="apple-mobile-web-app-title"]').getAttribute("content"), "FUAD");
     assert.equal(doc.querySelector('meta[name="apple-mobile-web-app-capable"]').getAttribute("content"), "yes");
-    // no launch picture in a look it isn't drawn in
-    assert.equal(doc.querySelectorAll('link[rel="apple-touch-startup-image"]').length, 0);
+    // a launch picture for each iPhone screen, in FUAD's wordmark
+    assert.equal(doc.querySelectorAll('link[rel="apple-touch-startup-image"]').length, 13);
     // Chrome's install bar stays away
     let prevented = false;
     browser.listeners.beforeinstallprompt({preventDefault: () => {
@@ -348,37 +349,26 @@ test("an iPhone's browser shows the steps, as it can't start them; nothing in it
     assert.equal(installBlock({userAgent: "Mozilla/5.0 Firefox/140.0"}).block.hidden, true);
 });
 
-test("the launch picture is linked for its own league and look alone, at its screen's exact size", () => {
+test("the launch pictures are linked for their own league alone, each at its screen's exact size", () => {
     const pictures = (doc) => [...doc.querySelectorAll('link[rel="apple-touch-startup-image"]')];
     const doc = page("");
     const browser = browserAt(`${ORIGIN}/2026/home/48571`);
-    // twice, as a page may link the app again: one picture
-    linkWebApp(doc, {context, wordmark: "FUAD", iconBase: ICONS, look: "night", browser});
-    linkWebApp(doc, {context, wordmark: "FUAD", iconBase: ICONS, look: "night", browser});
-    assert.deepEqual(pictures(doc).map((link) => [link.getAttribute("href"), link.getAttribute("media")]), [
-        [`${ICONS}launch-402x874.png`, "(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)"]
+    // twice, as a page may link the app again: one of each
+    linkWebApp(doc, {context, wordmark: "FUAD", iconBase: ICONS, browser});
+    linkWebApp(doc, {context, wordmark: "FUAD", iconBase: ICONS, browser});
+    const linked = pictures(doc).map((link) => [link.getAttribute("href"), link.getAttribute("media")]);
+    assert.equal(linked.length, 13);
+    assert.equal(new Set(linked.map(([href]) => href)).size, 13);
+    assert.deepEqual(linked.find(([href]) => href.endsWith("launch-402x874@3x.png")), [
+        `${ICONS}launch-402x874@3x.png`, "(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)"
     ]);
-    // another look, as its colours would flash before the page's: the picture goes
-    linkWebApp(doc, {context, wordmark: "FUAD", iconBase: ICONS, look: "day", browser});
-    assert.equal(pictures(doc).length, 0);
-    // another league's wordmark, as the picture's says FUAD
+    // two iPhones share a screen in points and differ in pixels a point
+    assert.deepEqual(linked.filter(([href]) => href.includes("414x896")).map(([, media]) => media.match(/ratio: (\d)/)[1]), ["2", "3"]);
+    // every picture drawn is linked, and every link has its picture
+    const drawn = readdirSync(new URL("../site/v2/app/", import.meta.url)).filter((name) => name.startsWith("launch-")).sort();
+    assert.deepEqual(linked.map(([href]) => href.slice(ICONS.length)).sort(), drawn);
+    // another league's wordmark, as the pictures say FUAD
     const other = page("");
-    linkWebApp(other, {context, wordmark: "MFL", iconBase: ICONS, look: "night", browser});
+    linkWebApp(other, {context, wordmark: "MFL", iconBase: ICONS, browser});
     assert.equal(pictures(other).length, 0);
-});
-
-test("a look picked on the page relinks the launch picture, as the app may be added from that page next", async () => {
-    const pictures = (doc) => doc.querySelectorAll('link[rel="apple-touch-startup-image"]').length;
-    const doc = page("");
-    doc.documentElement.setAttribute("data-fuad-look", "night");
-    linkWebApp(doc, {context, wordmark: "FUAD", iconBase: ICONS, look: "night", browser: browserAt(`${ORIGIN}/2026/home/48571`)});
-    assert.equal(pictures(doc), 1);
-    // as applyLook marks a pick
-    const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
-    doc.documentElement.setAttribute("data-fuad-look", "day");
-    await settled();
-    assert.equal(pictures(doc), 0);
-    doc.documentElement.setAttribute("data-fuad-look", "night");
-    await settled();
-    assert.equal(pictures(doc), 1);
 });
