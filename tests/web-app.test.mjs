@@ -359,11 +359,11 @@ test("the launch pictures are linked for their own league alone, each at its scr
     const linked = pictures(doc).map((link) => [link.getAttribute("href"), link.getAttribute("media")]);
     assert.equal(linked.length, 13);
     assert.equal(new Set(linked.map(([href]) => href)).size, 13);
-    assert.deepEqual(linked.find(([href]) => href.endsWith("launch-402x874@3x.png")), [
-        `${ICONS}launch-402x874@3x.png`, "(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)"
+    assert.deepEqual(linked.find(([href]) => href.endsWith("launch-1206x2622.png")), [
+        `${ICONS}launch-1206x2622.png`, "(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)"
     ]);
     // two iPhones share a screen in points and differ in pixels a point
-    assert.deepEqual(linked.filter(([href]) => href.includes("414x896")).map(([, media]) => media.match(/ratio: (\d)/)[1]), ["2", "3"]);
+    assert.deepEqual(linked.filter(([href]) => /launch-(828x1792|1242x2688)/.test(href)).map(([, media]) => media.match(/ratio: (\d)/)[1]), ["2", "3"]);
     // every picture drawn is linked, and every link has its picture
     const drawn = readdirSync(new URL("../site/v2/app/", import.meta.url)).filter((name) => name.startsWith("launch-")).sort();
     assert.deepEqual(linked.map(([href]) => href.slice(ICONS.length)).sort(), drawn);
