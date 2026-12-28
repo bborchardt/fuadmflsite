@@ -202,9 +202,12 @@ cost in plain view.
   shows a launch picture (`site/v2/app/launch-402x874.png`) in place of black: the frame's top bar
   and tab bar on the default look's page, with no week, team badge or panels, so Home fills in over
   it. iOS shows one only at its screen's exact size, from a file; there's one so far, for a 402×874
-  screen, made from a screenshot of that phone. It's linked only where its wordmark and look are the
-  page's (FUAD, the default look), so no other league, and no member on another look, sees it flash
-  first. MFL serves the pages, so there's no service worker: nothing works
+  screen, made from a screenshot of that phone on iOS 27. It's linked only where its wordmark and
+  look are the page's (FUAD, the default look), so another league's pages and a member's on another
+  look don't offer it. Not yet known, until it's tried on an iPhone: whether iOS shows a picture the
+  page links at all, whether it keeps the one it took when the app was added (so a member who picks
+  another look later would still see it), and whether the top bar is at the same height on other iOS
+  versions, which give the page a different top inset. MFL serves the pages, so there's no service worker: nothing works
   offline and there's no push. The icon opens the season's home page on the league's host, with the
   whole host in the app, so the manifest is made in the page, as a blob: a file on Pages can't know
   the host or season. Its `id` names neither, so Android takes the next season's as the same app.
