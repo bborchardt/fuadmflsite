@@ -130,10 +130,9 @@ function boot(beta) {
         console.warn("[fuad] couldn't restore the phone layout:", error);
     }
     // before the page shows: the member's look is in MFL's page already
-    let look = null;
     try {
         keepTeamSkin(document);
-        look = applyLook(document, window.franchise_id === "0000" ? commishLook(document) : lookOf(document));
+        applyLook(document, window.franchise_id === "0000" ? commishLook(document) : lookOf(document));
         markCommish(document);
     } catch (error) {
         console.warn("[fuad] couldn't apply the look:", error);
@@ -143,7 +142,7 @@ function boot(beta) {
     const launched = new URLSearchParams(window.location.search).has(LAUNCH);
     if (context) {
         try {
-            linkWebApp(document, {context, wordmark: settings.wordmark, iconBase: `${here}app/`, look: look && look.id});
+            linkWebApp(document, {context, wordmark: settings.wordmark, iconBase: `${here}app/`});
         } catch (error) {
             console.warn("[fuad] couldn't link the home screen app:", error);
         }
