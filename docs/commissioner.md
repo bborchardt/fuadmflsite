@@ -92,10 +92,11 @@ which holds its schedule, secrets, variables and data. It:
 - after your contract-year rollover, sets the new RFAs (1 year to 0) to $0.01, once a season, so a
   salary you set later stays. Left for you: nothing, unless it flags that too many look like RFAs;
 - puts in the backup starters members give in their lineup's Optional Message, or post in the
-  "Conditional starters" thread (bylaw 16.5): once a week's games are over, a starter who was on his
-  team's inactive list gets his backup, the lineup is put back where it changed after a pair's
-  deadline, and the week's standings are recalculated (no email to the owners); nothing is posted,
-  and the chore log says what changed. Left for you: what it flags (a name it can't place, an
+  "Conditional starters" thread (bylaw 16.5): a starter who was on his team's inactive list gets his
+  backup, in the first run once both their games are over, or at the week's end if anything about it
+  could still change. Once the week's games are over, the lineup is also put back where it changed
+  after a pair's deadline, and the week's standings are recalculated if a lineup changed then (no
+  email to the owners); nothing is posted, and the chore log says what changed. Left for you: what it flags (a name it can't place, an
   inactive starter who scored);
 - flags rule problems (cap, the roster limit, IR) and anything it can't decide;
 - once the championship week's games are over, moves every player on injured reserve back to his

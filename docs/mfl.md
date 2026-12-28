@@ -181,7 +181,12 @@ MFL documents little of this.
   `logout?L=<league>&BECOME=0000`, which answers a 302 setting `MFL_IS_COMMISH`; without that cookie
   the commissioner's pages show no form.
 - **The `lineup` import** refuses a past week ("Error(s) submitting lineup: The lineup deadline for
-  Adams, Davante LAR WR has passed …"), even for the commissioner.
+  Adams, Davante LAR WR has passed …"), even for the commissioner. The commissioner's Submit Lineup
+  page takes it, and takes players whose games are over while the week goes on: "Week 16 lineup
+  SUBMITTED", with "The lineup deadline for Smith, DeVonta PHI WR has passed" as a warning.
+  `liveScoring` and `weeklyResults` have the new lineup at once, without a recalculation (the clone,
+  26 Dec 2026). In a playoff week `weeklyResults` lists the
+  teams without a matchup in `franchise`, beside `matchup`, with their starters.
 
 - **My Watch List** (a member's own): the `myWatchList` export lists it, and the `myWatchList` import
   changes it (`ADD` or `REMOVE`, comma-separated player ids, posted as the owner), answering

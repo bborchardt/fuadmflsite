@@ -55,7 +55,7 @@ export function backupMarks(team, pairs) {
 const played = (line) => Boolean(line.stats) || line.points > 0;
 export const isOut = (line, statuses) => /^Out/.test(statuses.get(line.id) || "") && !played(line);
 
-// The swaps the job is set to make for a team once the week's over, starter → backup, as far as the
+// The swaps the job is set to make for a team once the games are over, starter → backup, as far as the
 // injury report tells: its own weekLineup's, so one that wouldn't fit MFL's position ranges (`limits`)
 // is left out, as is a backup ruled out himself. `marks`: backupMarks'; `kickoffs`: kickoffsOf's, as the
 // job takes the earlier starter's swap first and a line's game keeps no kickoff once it has started.

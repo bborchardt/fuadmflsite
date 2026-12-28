@@ -30,7 +30,7 @@ export async function mflForm({what, path, fields, ok}, {dryRun, host, headers, 
         body = await response.text();
     } catch (error) {
         // the job's fetch says when MFL turned the post away or sent it somewhere odd (`fromMfl`)
-        throw new Error(`MFL's ${what} form failed: ${error.fromMfl ? error.message : networkError(error)}`);
+        throw new Error(`MFL's ${what} form failed: ${error.fromMfl ? error.message : networkError(error)}`, {cause: error});
     }
     const homePage = response.ok && mflHomePage(body);
     if (homePage) {
