@@ -366,3 +366,19 @@ test("the launch picture is linked for its own league and look alone, at its scr
     linkWebApp(other, {context, wordmark: "MFL", iconBase: ICONS, look: "night", browser});
     assert.equal(pictures(other).length, 0);
 });
+
+test("a look picked on the page relinks the launch picture, as the app may be added from that page next", async () => {
+    const pictures = (doc) => doc.querySelectorAll('link[rel="apple-touch-startup-image"]').length;
+    const doc = page("");
+    doc.documentElement.setAttribute("data-fuad-look", "night");
+    linkWebApp(doc, {context, wordmark: "FUAD", iconBase: ICONS, look: "night", browser: browserAt(`${ORIGIN}/2026/home/48571`)});
+    assert.equal(pictures(doc), 1);
+    // as applyLook marks a pick
+    const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
+    doc.documentElement.setAttribute("data-fuad-look", "day");
+    await settled();
+    assert.equal(pictures(doc), 0);
+    doc.documentElement.setAttribute("data-fuad-look", "night");
+    await settled();
+    assert.equal(pictures(doc), 1);
+});
