@@ -13,8 +13,10 @@ const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 const YEAR = 365 * DAY;
 
-// the screens, in points, with a launch picture (site/v2/app/launch-<width>x<height>.png, 3 pixels a point)
-const LAUNCH_SCREENS = [[402, 874]];
+// the launch pictures (site/v2/app/launch-<width>x<height>.png, 3 pixels a point): the screens they're
+// for, in points, and the wordmark and look drawn in them, as a picture shows before the page can say
+// whose league it is or how it looks
+const LAUNCH_PICTURES = {screens: [[402, 874]], wordmark: "FUAD", look: "night"};
 
 // where the icon opens: a season's home page, as a launch
 const launchUrl = (origin, season, leagueId) => `${origin}/${season}/home/${leagueId}?${LAUNCH}=1`;
@@ -42,7 +44,7 @@ function meta(doc, name, content) {
     tag.setAttribute("content", content);
 }
 
-export function linkWebApp(doc, {context, wordmark, iconBase, browser = globalThis}) {
+export function linkWebApp(doc, {context, wordmark, iconBase, look = null, browser = globalThis}) {
     // a past season's page, once a newer season is known, offers the newer one, so it can't take an
     // installed app back a season
     const manifest = webAppManifest({
@@ -63,9 +65,14 @@ export function linkWebApp(doc, {context, wordmark, iconBase, browser = globalTh
     touch.setAttribute("href", `${iconBase}apple-touch-icon.png`);
     // what an iPhone's app shows as it starts, in place of black until MFL's page can be drawn: the
     // frame without the page, so Home fills in over it. iOS shows one only at its screen's exact size
-    // in pixels, and only from a file (from iOS 17.6.1, not a blob or data URL). The default look's
-    // only, upright, for the screens listed.
-    for (const [width, height] of LAUNCH_SCREENS) {
+    // in pixels, and only from a file (from iOS 17.6.1, not a blob or data URL). Upright, for the
+    // screens listed, and only for the league and look it's drawn in, so none flashes another's
+    // wordmark or colours first; a page in another takes any away.
+    const shown = wordmark === LAUNCH_PICTURES.wordmark && look === LAUNCH_PICTURES.look;
+    if (!shown) {
+        doc.querySelectorAll('link[rel="apple-touch-startup-image"]').forEach((picture) => picture.remove());
+    }
+    for (const [width, height] of shown ? LAUNCH_PICTURES.screens : []) {
         const href = `${iconBase}launch-${width}x${height}.png`;
         if (!doc.querySelector(`link[rel="apple-touch-startup-image"][href="${href}"]`)) {
             const launch = doc.head.appendChild(doc.createElement("link"));
