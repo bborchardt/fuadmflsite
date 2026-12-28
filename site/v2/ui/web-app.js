@@ -13,6 +13,9 @@ const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 const YEAR = 365 * DAY;
 
+// the screens, in points, with a launch picture (site/v2/app/launch-<width>x<height>.png, 3 pixels a point)
+const LAUNCH_SCREENS = [[402, 874]];
+
 // where the icon opens: a season's home page, as a launch
 const launchUrl = (origin, season, leagueId) => `${origin}/${season}/home/${leagueId}?${LAUNCH}=1`;
 
@@ -58,6 +61,19 @@ export function linkWebApp(doc, {context, wordmark, iconBase, browser = globalTh
         touch.setAttribute("rel", "apple-touch-icon");
     }
     touch.setAttribute("href", `${iconBase}apple-touch-icon.png`);
+    // what an iPhone's app shows as it starts, in place of black until MFL's page can be drawn: the
+    // frame without the page, so Home fills in over it. iOS shows one only at its screen's exact size
+    // in pixels, and only from a file (from iOS 17.6.1, not a blob or data URL). The default look's
+    // only, upright, for the screens listed.
+    for (const [width, height] of LAUNCH_SCREENS) {
+        const href = `${iconBase}launch-${width}x${height}.png`;
+        if (!doc.querySelector(`link[rel="apple-touch-startup-image"][href="${href}"]`)) {
+            const launch = doc.head.appendChild(doc.createElement("link"));
+            launch.setAttribute("rel", "apple-touch-startup-image");
+            launch.setAttribute("media", `(device-width: ${width}px) and (device-height: ${height}px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)`);
+            launch.setAttribute("href", href);
+        }
+    }
     meta(doc, "apple-mobile-web-app-title", wordmark);
     // full screen on iPhones before iOS 26, which may not read the manifest
     meta(doc, "apple-mobile-web-app-capable", "yes");

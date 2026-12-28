@@ -82,6 +82,12 @@ test("the page links the manifest, and the icon and name an iPhone takes, in pla
     assert.equal(touch[0].getAttribute("href"), `${ICONS}apple-touch-icon.png`);
     assert.equal(doc.querySelector('meta[name="apple-mobile-web-app-title"]').getAttribute("content"), "FUAD");
     assert.equal(doc.querySelector('meta[name="apple-mobile-web-app-capable"]').getAttribute("content"), "yes");
+    // the launch picture, for its screen's exact size, once however often the page links the app
+    linkWebApp(doc, {context, wordmark: "FUAD", iconBase: ICONS, browser});
+    const launch = doc.querySelectorAll('link[rel="apple-touch-startup-image"]');
+    assert.equal(launch.length, 1);
+    assert.equal(launch[0].getAttribute("href"), `${ICONS}launch-402x874.png`);
+    assert.equal(launch[0].getAttribute("media"), "(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)");
     // Chrome's install bar stays away
     let prevented = false;
     browser.listeners.beforeinstallprompt({preventDefault: () => {
